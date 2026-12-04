@@ -1,0 +1,283 @@
+import React from 'react';
+import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
+import type {
+  CatalogEquipmentModel,
+  EquipmentDiagnostic,
+  PlacedNode,
+  PortSpec,
+  WiringDiagnostic,
+} from '../contracts';
+import { NormalizedSymbolSvg } from './NormalizedSymbolSvg';
+
+export interface RitsNodeData extends Record<string, unknown> {
+  placedNode: PlacedNode;
+  model: CatalogEquipmentModel;
+  equipmentDiagnostics: EquipmentDiagnostic[];
+  wiringDiagnostics: WiringDiagnostic[];
+  portCompatibility: Record<string, { compatible: boolean; reason?: string }>;
+  pendingSourcePortKey: string | null;
+}
+
+export type RitsFlowNode = Node<RitsNodeData, 'ritsEquipment'>;
+
+interface PortPlacement {
+  position: Position;
+  offsetPct: number;
+  shortTag: string;
+}
+
+function getShortPortTag(port: PortSpec): string {
+  switch (port.id) {
+    case 'rf_in_a':
+      return 'IN A';
+    case 'rf_in_b':
+      return 'IN B';
+    case 'rf_out_a':
+      return 'OUT A';
+    case 'rf_out_b':
+      return 'OUT B';
+    case 'rf_in':
+      return 'IN';
+    case 'rf_out':
+      return 'OUT';
+    case 'rf_out_1':
+      return 'OUT 1';
+    case 'rf_out_2':
+      return 'OUT 2';
+    case 'rf_term':
+      return '75 Ω';
+    case 'dc_in':
+      return '24V';
+    case 'dc_out':
+      return '+24V';
+    default:
+      return port.labelCa.slice(0, 6).toUpperCase();
+  }
+}
+
+function computePortPlacements(model: CatalogEquipmentModel): Record<string, PortPlacement> {
+  const placements: Record<string, PortPlacement> = {};
+
+  if (model.family === 'monocanal_uhf') {
+    for (const port of model.ports) {
+      if (port.id === 'rf_in_a') {
+        placements[port.id] = { position: Position.Left, offsetPct: 30, shortTag: 'IN A' };
+      } else if (port.id === 'rf_in_b') {
+        placements[port.id] = { position: Position.Right, offsetPct: 30, shortTag: 'IN B' };
+      } else if (port.id === 'rf_out_a') {
+        placements[port.id] = { position: Position.Left, offsetPct: 72, shortTag: 'OUT A' };
+      } else if (port.id === 'rf_out_b') {
+        placements[port.id] = { position: Position.Right, offsetPct: 72, shortTag: 'OUT B' };
+      } else if (port.role === 'dc_power') {
+        placements[port.id] = { position: Position.Bottom, offsetPct: 50, shortTag: '24V' };
+      }
+    }
+    return placements;
+  }
+
+  if (model.family === 'accessory_power' || model.subtype === 'power_supply') {
+    model.ports.forEach((port, idx) => {
+      placements[port.id] = {
+        position: Position.Top,
+        offsetPct: model.ports.length === 1 ? 50 : 25 + idx * 50,
+        shortTag: getShortPortTag(port),
+      };
+    });
+    return placements;
+  }
+
+  if (model.subtype === 'load_75ohm') {
+    model.ports.forEach((port) => {
+      placements[port.id] = {
+        position: Position.Left,
+        offsetPct: 50,
+        shortTag: '75 Ω',
+      };
+    });
+    return placements;
+  }
+
+  const leftPorts = model.ports.filter(
+    (p) => p.role === 'rf' && (p.direction === 'in' || p.direction === 'mix_in'),
+  );
+  const rightPorts = model.ports.filter(
+    (p) =>
+      p.role === 'rf' &&
+      (p.direction === 'out' || p.direction === 'loop_out' || p.direction === 'bidirectional'),
+  );
+  const dcPorts = model.ports.filter((p) => p.role === 'dc_power');
+
+  leftPorts.forEach((p, idx) => {
+    const step = 100 / (leftPorts.length + 1);
+    placements[p.id] = {
+      position: Position.Left,
+      offsetPct: Math.round(step * (idx + 1)),
+      shortTag: getShortPortTag(p),
+    };
+  });
+
+  rightPorts.forEach((p, idx) => {
+    const step = 100 / (rightPorts.length + 1);
+    placements[p.id] = {
+      position: Position.Right,
+      offsetPct: Math.round(step * (idx + 1)),
+      shortTag: getShortPortTag(p),
+    };
+  });
+
+  dcPorts.forEach((p, idx) => {
+    const step = 100 / (dcPorts.length + 1);
+    placements[p.id] = {
+      position: p.direction === 'out' ? Position.Top : Position.Bottom,
+      offsetPct: Math.round(step * (idx + 1)),
+      shortTag: getShortPortTag(p),
+    };
+  });
+
+  return placements;
+}
+
+function getHandleStyle(placement: PortPlacement): React.CSSProperties {
+  if (placement.position === Position.Left || placement.position === Position.Right) {
+    return { top: `${placement.offsetPct}%` };
+  }
+  return { left: `${placement.offsetPct}%` };
+}
+
+function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel): string | null {
+  if (model.family === 'monocanal_uhf') {
+    const ch = placedNode.settings.channel !== undefined ? `C${placedNode.settings.channel}` : 'C--';
+    const gain =
+      placedNode.settings.gainDb !== undefined ? `${placedNode.settings.gainDb.toFixed(1)} dB` : '';
+    return gain ? `${ch} · ${gain}` : ch;
+  }
+  if (model.subtype === 'attenuator_variable') {
+    const att = placedNode.settings.attenuationDb ?? model.rfSpecs.variableAttenuationRangeDb?.[0] ?? 0;
+    return `-${att.toFixed(1)} dB`;
+  }
+  if (model.subtype === 'attenuator_fixed' && model.rfSpecs.fixedAttenuationDb !== undefined) {
+    return `-${model.rfSpecs.fixedAttenuationDb} dB`;
+  }
+  if (model.family === 'antenna_uhf' && model.rfSpecs.gainDbi !== undefined) {
+    return `${model.rfSpecs.gainDbi} dBi`;
+  }
+  if (model.subtype === 'power_supply' && model.powerSpecs?.maxOutputCurrentMa !== undefined) {
+    return `24V · ${model.powerSpecs.maxOutputCurrentMa} mA`;
+  }
+  return null;
+}
+
+export const RitsEquipmentNode: React.FC<NodeProps<RitsFlowNode>> = ({ data, selected }) => {
+  const {
+    placedNode,
+    model,
+    equipmentDiagnostics,
+    wiringDiagnostics,
+    portCompatibility,
+    pendingSourcePortKey,
+  } = data;
+
+  const placements = computePortPlacements(model);
+  const badgeText = getPortBadgeText(placedNode, model);
+
+  const hasError =
+    equipmentDiagnostics.some((d) => d.severity === 'error') ||
+    wiringDiagnostics.some((d) => d.severity === 'error');
+  const hasWarning =
+    !hasError && (equipmentDiagnostics.length > 0 || wiringDiagnostics.length > 0);
+
+  const zFamily = model.ports.find((p) => p.zBridgeFamily)?.zBridgeFamily;
+  const isCompactNode = model.subtype === 'load_75ohm';
+
+  return (
+    <div
+      className={[
+        'rits-node',
+        isCompactNode ? 'rits-node-compact' : '',
+        selected ? 'rits-node-selected' : '',
+        hasError ? 'rits-node-error' : hasWarning ? 'rits-node-warning' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      data-testid={`rits-node-${placedNode.id}`}
+      aria-label={`${model.nameCa} (${placedNode.id})`}
+    >
+      <div className="rits-node-header">
+        <span className="rits-node-id">{placedNode.settings.label || placedNode.id}</span>
+        <span className="rits-node-ref">{model.reference}</span>
+      </div>
+
+      <div className="rits-node-body">
+        <NormalizedSymbolSvg
+          family={model.family}
+          subtype={model.subtype}
+          width={isCompactNode ? 44 : 56}
+          height={isCompactNode ? 34 : 42}
+        />
+        <div className="rits-node-title">{model.nameCa}</div>
+        {(badgeText || zFamily) && (
+          <div className="rits-node-chips">
+            {badgeText && <span className="rits-node-chip">{badgeText}</span>}
+            {zFamily && <span className="rits-node-chip rits-node-chip-z">Z:{zFamily}</span>}
+          </div>
+        )}
+      </div>
+
+      {(equipmentDiagnostics.length > 0 || wiringDiagnostics.length > 0) && (
+        <div
+          className={`rits-node-status ${hasError ? 'status-error' : 'status-warning'}`}
+          title={[...equipmentDiagnostics, ...wiringDiagnostics].map((d) => d.messageCa).join(' | ')}
+        >
+          {equipmentDiagnostics[0]?.messageCa ?? wiringDiagnostics[0]?.messageCa}
+        </div>
+      )}
+
+      {model.ports.map((port) => {
+        const placement = placements[port.id] ?? {
+          position: Position.Left,
+          offsetPct: 50,
+          shortTag: port.id,
+        };
+        const portKey = `${placedNode.id}:${port.id}`;
+        const isSourceActive = pendingSourcePortKey === portKey;
+        const compat = portCompatibility[portKey];
+        const compatClass = isSourceActive
+          ? 'rits-handle-active-source'
+          : compat
+            ? compat.compatible
+              ? 'rits-handle-compatible'
+              : 'rits-handle-incompatible'
+            : '';
+
+        const titleParts = [
+          `${port.labelCa} (${port.role === 'dc_power' ? '+24 Vcc' : 'RF 75 Ω'})`,
+          port.zBridgeFamily ? `Família Z: ${port.zBridgeFamily}` : null,
+          compat && !compat.compatible && compat.reason ? `Incompatible: ${compat.reason}` : null,
+        ].filter(Boolean);
+
+        return (
+          <Handle
+            key={port.id}
+            id={port.id}
+            type="source"
+            position={placement.position}
+            style={getHandleStyle(placement)}
+            className={[
+              'rits-handle',
+              port.role === 'dc_power' ? 'rits-handle-dc' : 'rits-handle-rf',
+              compatClass,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            title={titleParts.join(' · ')}
+            data-testid={`port-handle-${placedNode.id}-${port.id}`}
+          >
+            <span className={`port-tag port-tag-${placement.position.toLowerCase()}`}>
+              {placement.shortTag}
+            </span>
+          </Handle>
+        );
+      })}
+    </div>
+  );
+};

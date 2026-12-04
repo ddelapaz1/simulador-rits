@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "practica-01",
+  "scenarioVersion": "1.0.0",
+  "catalogVersion": "1.0.0",
+  "ictProfileId": "ict-rd346-2025-vigente",
+  "statementDate": "2026-12-04",
+  "student": {
+    "nameOrId": "Alumne Referència",
+    "group": "2n STI"
+  },
+  "effectiveSeed": "P01-2026-9afb96e2",
+  "nodes": [
+    {
+      "id": "ant-1",
+      "modelId": "televes-149221",
+      "position": {
+        "x": 60,
+        "y": 140
+      },
+      "settings": {}
+    },
+    {
+      "id": "psu-1",
+      "modelId": "televes-549812",
+      "position": {
+        "x": 260,
+        "y": 330
+      },
+      "settings": {}
+    },
+    {
+      "id": "mono-1",
+      "modelId": "televes-509812",
+      "position": {
+        "x": 260,
+        "y": 80
+      },
+      "settings": {
+        "channel": 22,
+        "gainDb": 40.5
+      }
+    },
+    {
+      "id": "mono-2",
+      "modelId": "televes-509812",
+      "position": {
+        "x": 440,
+        "y": 80
+      },
+      "settings": {
+        "channel": 28,
+        "gainDb": 30
+      }
+    },
+    {
+      "id": "mono-3",
+      "modelId": "televes-509812",
+      "position": {
+        "x": 620,
+        "y": 80
+      },
+      "settings": {
+        "channel": 35,
+        "gainDb": 45.5
+      }
+    },
+    {
+      "id": "mono-4",
+      "modelId": "televes-509812",
+      "position": {
+        "x": 800,
+        "y": 80
+      },
+      "settings": {
+        "channel": 44,
+        "gainDb": 39.5
+      }
+    },
+    {
+      "id": "load-in",
+      "modelId": "televes-4061",
+      "position": {
+        "x": 960,
+        "y": 40
+      },
+      "settings": {}
+    },
+    {
+      "id": "load-out",
+      "modelId": "televes-4061",
+      "position": {
+        "x": 110,
+        "y": 235
+      },
+      "settings": {}
+    },
+    {
+      "id": "rits-out",
+      "modelId": "rits-dist-out",
+      "position": {
+        "x": 980,
+        "y": 200
+      },
+      "settings": {}
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "sourceNodeId": "ant-1",
+      "sourcePortId": "rf_out",
+      "targetNodeId": "mono-1",
+      "targetPortId": "rf_in_a",
+      "linkType": "coax_rg6",
+      "catalogModelId": "televes-214102",
+      "lengthMeters": 10
+    },
+    {
+      "id": "l2",
+      "sourceNodeId": "mono-1",
+      "sourcePortId": "rf_in_b",
+      "targetNodeId": "mono-2",
+      "targetPortId": "rf_in_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l3",
+      "sourceNodeId": "mono-2",
+      "sourcePortId": "rf_in_b",
+      "targetNodeId": "mono-3",
+      "targetPortId": "rf_in_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l4",
+      "sourceNodeId": "mono-3",
+      "sourcePortId": "rf_in_b",
+      "targetNodeId": "mono-4",
+      "targetPortId": "rf_in_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l5",
+      "sourceNodeId": "mono-4",
+      "sourcePortId": "rf_in_b",
+      "targetNodeId": "load-in",
+      "targetPortId": "rf_term",
+      "linkType": "direct_f"
+    },
+    {
+      "id": "l6",
+      "sourceNodeId": "load-out",
+      "sourcePortId": "rf_term",
+      "targetNodeId": "mono-1",
+      "targetPortId": "rf_out_a",
+      "linkType": "direct_f"
+    },
+    {
+      "id": "l7",
+      "sourceNodeId": "mono-1",
+      "sourcePortId": "rf_out_b",
+      "targetNodeId": "mono-2",
+      "targetPortId": "rf_out_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l8",
+      "sourceNodeId": "mono-2",
+      "sourcePortId": "rf_out_b",
+      "targetNodeId": "mono-3",
+      "targetPortId": "rf_out_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l9",
+      "sourceNodeId": "mono-3",
+      "sourcePortId": "rf_out_b",
+      "targetNodeId": "mono-4",
+      "targetPortId": "rf_out_a",
+      "linkType": "bridge_z",
+      "catalogModelId": "televes-5074"
+    },
+    {
+      "id": "l10",
+      "sourceNodeId": "mono-4",
+      "sourcePortId": "rf_out_b",
+      "targetNodeId": "rits-out",
+      "targetPortId": "rf_in",
+      "linkType": "coax_rg6",
+      "catalogModelId": "televes-214102",
+      "lengthMeters": 1
+    },
+    {
+      "id": "p1",
+      "sourceNodeId": "psu-1",
+      "sourcePortId": "dc_out",
+      "targetNodeId": "mono-1",
+      "targetPortId": "dc_in",
+      "linkType": "dc_power"
+    },
+    {
+      "id": "p2",
+      "sourceNodeId": "psu-1",
+      "sourcePortId": "dc_out",
+      "targetNodeId": "mono-2",
+      "targetPortId": "dc_in",
+      "linkType": "dc_power"
+    },
+    {
+      "id": "p3",
+      "sourceNodeId": "psu-1",
+      "sourcePortId": "dc_out",
+      "targetNodeId": "mono-3",
+      "targetPortId": "dc_in",
+      "linkType": "dc_power"
+    },
+    {
+      "id": "p4",
+      "sourceNodeId": "psu-1",
+      "sourcePortId": "dc_out",
+      "targetNodeId": "mono-4",
+      "targetPortId": "dc_in",
+      "linkType": "dc_power"
+    }
+  ],
+  "activeFaults": [],
+  "observations": "Muntatge complet de referència de la Pràctica 1 amb cadena Z T12, càrregues de 75 Ω i guanys ajustats a 96,0 dBµV.",
+  "actionLog": [],
+  "fingerprintSha256": "66a310e68c453cb2f21961aea487b30ee6e43b45c164a798f33b949fa9fe2014",
+  "updatedAt": "2026-12-04T12:00:00.000Z"
+}

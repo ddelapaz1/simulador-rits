@@ -1,0 +1,272 @@
+import { describe, expect, it, beforeEach } from 'vitest';
+import { CATALOG_MAP } from '../../src/catalog';
+import { PROJECT_SCHEMA_VERSION } from '../../src/contracts';
+import { PRACTICA_01, SCENARIOS_BY_ID, buildPractica01ReferenceProject } from '../../src/scenarios';
+import {
+  AUTOSAVE_STORAGE_KEY,
+  loadActiveProject,
+  saveActiveProject,
+  validateImportedProjectJson,
+} from '../../src/state/projectStorage';
+import {
+  createInitialStoreState,
+  createProjectReducer,
+  type StoreDeps,
+} from '../../src/state/useProjectStore';
+
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(key: string) {
+      return map.has(key) ? (map.get(key) ?? null) : null;
+    },
+    key(index: number) {
+      return Array.from(map.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      map.delete(key);
+    },
+    setItem(key: string, value: string) {
+      map.set(key, value);
+    },
+  };
+}
+
+describe('projectStorage & validateImportedProjectJson', () => {
+  it('saves and loads an active project using localStorage', () => {
+    const storage = createMemoryStorage();
+    const refProject = buildPractica01ReferenceProject('Alumne Test', '2n STI');
+    saveActiveProject(refProject, storage);
+
+    expect(storage.getItem(AUTOSAVE_STORAGE_KEY)).toBeTruthy();
+
+    const loaded = loadActiveProject(CATALOG_MAP, SCENARIOS_BY_ID, storage);
+    expect(loaded.error).toBeNull();
+    expect(loaded.project).not.toBeNull();
+    expect(loaded.project?.student.nameOrId).toBe('Alumne Test');
+    expect(loaded.project?.nodes.length).toBe(refProject.nodes.length);
+  });
+
+  it('rejects invalid JSON syntax and unknown schema/scenario/catalog references in Catalan', () => {
+    const badSyntax = validateImportedProjectJson('{invalid', CATALOG_MAP, SCENARIOS_BY_ID);
+    expect(badSyntax.ok).toBe(false);
+    if (!badSyntax.ok) {
+      expect(badSyntax.errors[0]).toContain('JSON vàlid');
+    }
+
+    const badSchema = validateImportedProjectJson(
+      JSON.stringify({
+        schemaVersion: '9.9.9',
+        scenarioId: 'practica-unknown',
+        nodes: [],
+        links: [],
+      }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(badSchema.ok).toBe(false);
+    if (!badSchema.ok) {
+      expect(badSchema.errors.some((e) => e.includes('incompatible'))).toBe(true);
+      expect(badSchema.errors.some((e) => e.includes('Escenari desconegut'))).toBe(true);
+    }
+
+    const missingModel = validateImportedProjectJson(
+      JSON.stringify({
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        scenarioId: 'practica-01',
+        nodes: [
+          { id: 'n1', modelId: 'model-fantasma-999', position: { x: 10, y: 20 }, settings: {} },
+        ],
+        links: [],
+      }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(missingModel.ok).toBe(false);
+    if (!missingModel.ok) {
+      expect(missingModel.errors.some((e) => e.includes('model-fantasma-999'))).toBe(true);
+    }
+
+    const ref = buildPractica01ReferenceProject('Test', '2n');
+    const badLinkModel = {
+      ...ref,
+      links: ref.links.map((l, idx) =>
+        idx === 0 ? { ...l, catalogModelId: 'cable-inexistent' } : l,
+      ),
+    };
+    const missingLinkCatalog = validateImportedProjectJson(
+      JSON.stringify(badLinkModel),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(missingLinkCatalog.ok).toBe(false);
+    if (!missingLinkCatalog.ok) {
+      expect(missingLinkCatalog.errors.some((e) => e.includes('cable-inexistent'))).toBe(true);
+    }
+  });
+});
+
+describe('useProjectStore reducer: undo/redo, recovery, actionLog, and seed/fingerprint', () => {
+  let storage: Storage;
+  let deps: StoreDeps;
+  let reducer: ReturnType<typeof createProjectReducer>;
+
+  beforeEach(() => {
+    storage = createMemoryStorage();
+    deps = {
+      catalogMap: CATALOG_MAP,
+      scenariosById: SCENARIOS_BY_ID,
+      defaultScenario: PRACTICA_01,
+      storage,
+    };
+    reducer = createProjectReducer(deps);
+  });
+
+  it('starts clean when storage is empty and sets recoveredSession=true when restoring', () => {
+    const clean = createInitialStoreState(deps);
+    expect(clean.recoveredSession).toBe(false);
+    expect(clean.project.nodes).toHaveLength(0);
+
+    // Add equipment -> autosaves
+    const afterAdd = reducer(clean, { type: 'ADD_EQUIPMENT', modelId: 'televes-149221' });
+    expect(afterAdd.project.nodes).toHaveLength(1);
+    expect(storage.getItem(AUTOSAVE_STORAGE_KEY)).toBeTruthy();
+
+    // Reload -> recovers saved project
+    const recovered = createInitialStoreState(deps);
+    expect(recovered.recoveredSession).toBe(true);
+    expect(recovered.project.nodes).toHaveLength(1);
+    expect(recovered.project.nodes[0].modelId).toBe('televes-149221');
+
+    const dismissed = reducer(recovered, { type: 'DISMISS_RECOVERY_BANNER' });
+    expect(dismissed.recoveredSession).toBe(false);
+  });
+
+  it('supports undo/redo for add, move, settings, link, and coherent node removal', () => {
+    let state = createInitialStoreState(deps);
+    state = reducer(state, {
+      type: 'ADD_EQUIPMENT',
+      modelId: 'televes-149221',
+      position: { x: 60, y: 140 },
+    });
+    state = reducer(state, {
+      type: 'ADD_EQUIPMENT',
+      modelId: 'televes-509812',
+      position: { x: 260, y: 80 },
+    });
+    expect(state.project.nodes).toHaveLength(2);
+    const antId = state.project.nodes[0].id;
+    const monoId = state.project.nodes[1].id;
+
+    // Move node
+    state = reducer(state, { type: 'NUDGE_NODE', nodeId: monoId, dx: 40, dy: -20 });
+    expect(state.project.nodes[1].position).toEqual({ x: 300, y: 60 });
+
+    // Update settings (clamps gain within datasheet range)
+    state = reducer(state, {
+      type: 'UPDATE_NODE_SETTINGS',
+      nodeId: monoId,
+      patch: { channel: 28, gainDb: 999 },
+    });
+    const monoModel = CATALOG_MAP['televes-509812'];
+    const maxGain = monoModel.rfSpecs.gainRegulationRangeDb?.[1] ?? 48;
+    expect(state.project.nodes[1].settings.channel).toBe(28);
+    expect(state.project.nodes[1].settings.gainDb).toBe(maxGain);
+
+    // Commit valid link
+    state = reducer(state, {
+      type: 'COMMIT_VALID_LINK',
+      link: {
+        id: 'link-1',
+        sourceNodeId: antId,
+        sourcePortId: 'rf_out',
+        targetNodeId: monoId,
+        targetPortId: 'rf_in_a',
+        linkType: 'coax_rg6',
+        catalogModelId: 'televes-214102',
+        lengthMeters: 10,
+      },
+      summaryCa: 'Connectat coaxial RG-6',
+    });
+    expect(state.project.links).toHaveLength(1);
+
+    // Remove equipment coherently removes connected links
+    state = reducer(state, { type: 'REMOVE_EQUIPMENT', nodeId: monoId });
+    expect(state.project.nodes).toHaveLength(1);
+    expect(state.project.links).toHaveLength(0);
+
+    // Undo restores both node AND its connected link
+    state = reducer(state, { type: 'UNDO' });
+    expect(state.project.nodes).toHaveLength(2);
+    expect(state.project.links).toHaveLength(1);
+
+    // Undo link creation
+    state = reducer(state, { type: 'UNDO' });
+    expect(state.project.links).toHaveLength(0);
+
+    // Redo link creation
+    state = reducer(state, { type: 'REDO' });
+    expect(state.project.links).toHaveLength(1);
+  });
+
+  it('records all chronological actionLog events and updates seed & fingerprint live', () => {
+    let state = createInitialStoreState(deps);
+    const initialFp = state.project.fingerprintSha256;
+    const initialSeed = state.project.effectiveSeed;
+
+    state = reducer(state, {
+      type: 'UPDATE_STUDENT',
+      student: { nameOrId: 'Marc Vila', group: '2n STI' },
+    });
+    expect(state.project.effectiveSeed).not.toBe(initialSeed);
+    expect(state.project.fingerprintSha256).not.toBe(initialFp);
+
+    state = reducer(state, { type: 'ADD_EQUIPMENT', modelId: 'televes-149221' });
+    state = reducer(state, { type: 'ADD_EQUIPMENT', modelId: 'televes-509812' });
+    state = reducer(state, {
+      type: 'UPDATE_NODE_SETTINGS',
+      nodeId: state.project.nodes[1].id,
+      patch: { channel: 22, gainDb: 40 },
+    });
+    state = reducer(state, {
+      type: 'COMMIT_VALID_LINK',
+      link: {
+        id: 'l1',
+        sourceNodeId: state.project.nodes[0].id,
+        sourcePortId: 'rf_out',
+        targetNodeId: state.project.nodes[1].id,
+        targetPortId: 'rf_in_a',
+        linkType: 'coax_rg6',
+        catalogModelId: 'televes-214102',
+        lengthMeters: 5,
+      },
+      summaryCa: 'Enllaç creat',
+    });
+    state = reducer(state, {
+      type: 'RECORD_MEASUREMENT',
+      pointId: 'p-1',
+      pointLabelCa: 'Sortida antena',
+    });
+    state = reducer(state, { type: 'RUN_VERIFICATION' });
+    state = reducer(state, { type: 'REMOVE_LINK', linkId: 'l1' });
+    state = reducer(state, { type: 'REMOVE_EQUIPMENT', nodeId: state.project.nodes[1].id });
+
+    const types = state.project.actionLog.map((e) => e.type);
+    expect(types).toEqual([
+      'equipment_added',
+      'equipment_added',
+      'setting_changed',
+      'link_created',
+      'measurement_taken',
+      'verification_run',
+      'link_removed',
+      'equipment_removed',
+    ]);
+  });
+});

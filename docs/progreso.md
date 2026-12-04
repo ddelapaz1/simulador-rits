@@ -1,0 +1,38 @@
+# Progreso del proyecto — Simulador RITS (M0237)
+
+Última actualización: 2026-12-04
+
+## Estado por fases
+- **Fase 1 (Núcleo vertical con Práctica 1):** **Completada** (pendiente de revisión docente de normativa y fichas antes de iniciar Fase 2).
+- **Fase 2 (Banda ancha, central programable, prácticas 2–4, modo docente, presupuesto ampliado):** Pendiente (bloqueada hasta confirmación docente tras Fase 1).
+- **Fase 3 (Traducción al castellano, práctica 5 LTE/5G, figura de ruido/C/N en interfaz y vista 3D):** Pendiente.
+
+## Tareas Fase 1 (Completadas)
+- [x] Inspección inicial del repositorio (`assets/icon.svg`, `README.md`) y entorno macOS/Node 22.
+- [x] Verificación normativa literal en el BOE (`RD 346/2011`, `RD 250/2025`, `RD 391/2019`, `RD 958/2026`) → [docs/normativa.md](normativa.md) y [reglas/perfil-ict.yaml](../reglas/perfil-ict.yaml).
+- [x] Arquitectura, contratos versionados (`src/contracts/`), currículo M0237 (`src/curriculum/m0237.ts`), simbología UNE-EN 60617 (`src/symbols/iec60617.ts`) y glosario (`docs/glossari.md`).
+- [x] Motor RF puro, validador F/Z/CC/lazos RF, evaluador ICT en 3 capas, variantes por alumno y huella SHA-256 canónica (`src/domain/`), con pruebas paso a paso y casos límite obligatorios (`tests/domain/`).
+- [x] Catálogo verificado Fase 1 con 26 equipos (19 comerciales Televés/Ikusi/Alcad + 7 didácticos), generador automático de [docs/fuentes.md](fuentes.md) y Práctica 1 verificada sobre 60 variantes de alumno (`src/catalog/`, `src/scenarios/`, `tests/catalog/`).
+- [x] Interfaz completa en catalán en 6 pasos para `1366 × 768` con editor 2D (`@xyflow/react`), asistente de cableado por clic/teclado, medidor con comparador A/B y trazas, verificación en 3 capas, presupuesto `[D]` y persistencia `localStorage` + JSON (`src/i18n/`, `src/state/`, `src/components/`).
+- [x] Exportador PDF A4 vectorial en catalán (`src/pdf/`) con `DejaVuSans.ttf` incrustada (`l·l`, `Ω`, `µ`), esquema normalizado con leyenda, espectros vectoriales, tablas con cabecera repetida y 4 PDFs de muestra renderizados a PNG (`docs/evidencias-fase1/`).
+- [x] Pruebas E2E Playwright en Chromium y Firefox a `1366 × 768` (flujo completo Apte/No apte, flujo solo teclado, recarga `localStorage` y PDF incompleto).
+- [x] Flujo GitHub Actions y despliegue estático en GitHub Pages.
+
+## Alcance pendiente para fases posteriores
+### Fase 2 (pendiente de autorización tras revisión docente)
+- Incorporar amplificadores de banda ancha y centrales programables al catálogo activo de la interfaz.
+- Implementar prácticas 2 (*Senyal fort a l'entrada*), 3 (*Recepció homogènia amb banda ampla*, incluida variante ≥ 30 tomas) y 4 (*Localització i reparació d'avaries* con formulario previo de hipótesis y secuencia de intervención).
+- Añadir la acción «Substituir» conservando enlaces compatibles.
+- Habilitar la ruta `#/docent` (importación y recalculo de JSON del alumno, comprobación de huella SHA-256, visualización de soluciones de referencia y averías por semilla).
+- Completar revisión de precios de tarifa comercial verificables frente a los precios didácticos `[D]`.
+
+### Fase 3 (pendiente)
+- Activar selector de idioma catalán/castellano (`src/i18n/locales/es.ts`) conservando el proyecto abierto.
+- Implementar práctica 5 de filtrado LTE/5G (`> 694 MHz`, `[D]`).
+- Mostrar estimación de figura de ruido (Friis) y C/N por canal (`[D]`).
+- Añadir pestaña bajo demanda «Vista 3D» de solo lectura sincronizada con el 2D (`[O]`).
+
+## Puntos abiertos para revisión docente al cierre de Fase 1
+1. Confirmar en `docs/normativa.md` y `reglas/perfil-ict.yaml` la interpretación operativa de los apartados `4.3`, `4.4.2` y `4.5` del Anexo I del RD 346/2011 (vigencia actual `2026-12-04` con DF 1ª del RD 250/2025 y perfil futuro `2027-02-06` del RD 958/2026).
+2. Validar en `docs/fuentes.md` los parámetros marcados en `unknownFields` como estimación didáctica por ausencia en fichas oficiales (pérdidas de paso en bus Z de Televés 509812 y salida Z en Ikusi SZB-148, pérdidas de inserción de puentes Z `0,2 dB` y nivel máximo de entrada `85 dBµV`), así como los precios didácticos `[D]` de Televés e Ikusi.
+3. Confirmar la terminología catalana adoptada en `docs/glossari.md`.

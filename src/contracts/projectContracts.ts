@@ -1,0 +1,81 @@
+import type { LinkType } from './catalogContracts';
+import type { FaultSpec } from './rfContracts';
+
+export interface NodeSettings {
+  /** Selected UHF channel (21..48) for monocanal modules */
+  channel?: number;
+  /** Configured gain in dB (or attenuation reduction) */
+  gainDb?: number;
+  /** Configured attenuation in dB for variable attenuators */
+  attenuationDb?: number;
+  /** Optional custom label */
+  label?: string;
+}
+
+export interface PlacedNode {
+  id: string;
+  modelId: string;
+  position: { x: number; y: number };
+  settings: NodeSettings;
+}
+
+export interface PlacedLink {
+  id: string;
+  sourceNodeId: string;
+  sourcePortId: string;
+  targetNodeId: string;
+  targetPortId: string;
+  linkType: LinkType;
+  catalogModelId?: string;
+  lengthMeters?: number;
+}
+
+export type ActionLogType =
+  | 'equipment_added'
+  | 'equipment_removed'
+  | 'equipment_replaced'
+  | 'link_created'
+  | 'link_removed'
+  | 'setting_changed'
+  | 'measurement_taken'
+  | 'verification_run'
+  | 'fault_repaired';
+
+export interface ActionLogEntry {
+  id: string;
+  timestamp: string;
+  type: ActionLogType;
+  summaryCa: string;
+  details?: Record<string, string | number | boolean>;
+}
+
+export interface FaultReport {
+  symptoms: string;
+  hypothesis: string;
+  locatedElementId: string;
+}
+
+export interface StudentInfo {
+  nameOrId: string;
+  group: string;
+}
+
+export interface ProjectDocument {
+  schemaVersion: string;
+  scenarioId: string;
+  scenarioVersion: string;
+  catalogVersion: string;
+  ictProfileId: string;
+  statementDate: string;
+  student: StudentInfo;
+  effectiveSeed: string;
+  nodes: PlacedNode[];
+  links: PlacedLink[];
+  /** Active faults (empty in Fase 1; supported by domain engine and Fase 2) */
+  activeFaults?: FaultSpec[];
+  observations: string;
+  faultReport?: FaultReport;
+  actionLog: ActionLogEntry[];
+  fingerprintSha256: string;
+  updatedAt: string;
+}

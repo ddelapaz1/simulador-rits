@@ -1,0 +1,966 @@
+import React, { createContext, useCallback, useContext, useMemo, useReducer } from 'react';
+import { CATALOG_MAP } from '../catalog';
+import type {
+  ActionLogEntry,
+  ActionLogType,
+  CatalogEquipmentModel,
+  IctProfileVersion,
+  LinkType,
+  NodeSettings,
+  PlacedLink,
+  PlacedNode,
+  PracticeScenario,
+  ProjectDocument,
+  ProjectVerificationSummary,
+  SimulationResult,
+  StudentInfo,
+} from '../contracts';
+import {
+  computeEvaluatedProjectFingerprint,
+  deriveEffectiveSeed,
+  evaluateProject,
+  loadIctProfileForDate,
+  simulateHeadend,
+  validateLink,
+} from '../domain';
+import { buildPractica01ReferenceProject, PRACTICA_01, SCENARIOS_BY_ID } from '../scenarios';
+import {
+  createEmptyProject,
+  loadActiveProject,
+  saveActiveProject,
+  validateImportedProjectJson,
+} from './projectStorage';
+
+const MAX_UNDO_HISTORY = 60;
+
+export interface ComputedProjectBundle {
+  project: ProjectDocument;
+  scenario: PracticeScenario;
+  ictProfile: IctProfileVersion;
+  simulation: SimulationResult;
+  verification: ProjectVerificationSummary;
+}
+
+export interface ProjectStoreState extends ComputedProjectBundle {
+  past: ProjectDocument[];
+  future: ProjectDocument[];
+  recoveredSession: boolean;
+  importError: string | null;
+}
+
+export interface StoreDeps {
+  catalogMap: Record<string, CatalogEquipmentModel>;
+  scenariosById: Record<string, PracticeScenario>;
+  defaultScenario: PracticeScenario;
+  storage?: Storage;
+}
+
+const DEFAULT_DEPS: StoreDeps = {
+  catalogMap: CATALOG_MAP,
+  scenariosById: SCENARIOS_BY_ID,
+  defaultScenario: PRACTICA_01,
+};
+
+function createActionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `act-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function appendLog(
+  log: ActionLogEntry[],
+  type: ActionLogType,
+  summaryCa: string,
+  details?: Record<string, string | number | boolean>,
+): ActionLogEntry[] {
+  const entry: ActionLogEntry = {
+    id: createActionId(),
+    timestamp: new Date().toISOString(),
+    type,
+    summaryCa,
+    ...(details ? { details } : {}),
+  };
+  return [...log, entry];
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function roundToStep(value: number, step: number): number {
+  if (step <= 0) return value;
+  return Math.round(value / step) * step;
+}
+
+function defaultSettingsForModel(model: CatalogEquipmentModel): NodeSettings {
+  if (model.family === 'monocanal_uhf') {
+    const minCh = model.rfSpecs.channelsSupported?.[0] ?? 21;
+    const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [20, 48];
+    const nominal = model.rfSpecs.nominalGainDb ?? maxGain;
+    return {
+      channel: minCh,
+      gainDb: clamp(nominal, minGain, maxGain),
+    };
+  }
+  if (model.subtype === 'attenuator_variable') {
+    const [minAtt] = model.rfSpecs.variableAttenuationRangeDb ?? [0, 20];
+    return {
+      attenuationDb: minAtt,
+    };
+  }
+  return {};
+}
+
+function sanitizeNodeSettings(
+  model: CatalogEquipmentModel | undefined,
+  current: NodeSettings,
+  patch: Partial<NodeSettings>,
+): NodeSettings {
+  const next: NodeSettings = { ...current, ...patch };
+  if (!model) return next;
+
+  if (model.family === 'monocanal_uhf') {
+    if (next.channel !== undefined) {
+      const [minCh, maxCh] = model.rfSpecs.channelsSupported ?? [21, 48];
+      next.channel = Math.round(clamp(next.channel, minCh, maxCh));
+    }
+    if (next.gainDb !== undefined) {
+      const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [0, 60];
+      const step = model.rfSpecs.gainStepDb ?? 0.5;
+      next.gainDb = Number(roundToStep(clamp(next.gainDb, minGain, maxGain), step).toFixed(2));
+    }
+  }
+
+  if (model.subtype === 'attenuator_variable' && next.attenuationDb !== undefined) {
+    const [minAtt, maxAtt] = model.rfSpecs.variableAttenuationRangeDb ?? [0, 30];
+    next.attenuationDb = Number(roundToStep(clamp(next.attenuationDb, minAtt, maxAtt), 0.5).toFixed(2));
+  }
+
+  if (next.label !== undefined && next.label === '') {
+    delete next.label;
+  }
+
+  return next;
+}
+
+function nextNodeId(model: CatalogEquipmentModel, nodes: PlacedNode[]): string {
+  const prefixMap: Record<string, string> = {
+    antenna_uhf: 'ant',
+    monocanal_uhf: 'mono',
+    broadband_uhf: 'ba',
+    programmable_uhf: 'prog',
+    passive:
+      model.subtype === 'load_75ohm'
+        ? 'load'
+        : model.subtype === 'splitter_2way'
+          ? 'rep'
+          : model.subtype === 'filter_lte'
+            ? 'flt'
+            : 'atn',
+    accessory_power: 'psu',
+    distribution_exit: 'rits',
+  };
+  const prefix = prefixMap[model.family] ?? 'eq';
+  let index = 1;
+  const used = new Set(nodes.map((n) => n.id));
+  while (used.has(`${prefix}-${index}`)) {
+    index += 1;
+  }
+  return `${prefix}-${index}`;
+}
+
+function nextLinkId(links: PlacedLink[]): string {
+  const used = new Set(links.map((l) => l.id));
+  let index = 1;
+  while (used.has(`link-${index}`)) {
+    index += 1;
+  }
+  return `link-${index}`;
+}
+
+function defaultPositionForNewNode(
+  model: CatalogEquipmentModel,
+  nodes: PlacedNode[],
+): { x: number; y: number } {
+  const count = nodes.length;
+  if (model.family === 'antenna_uhf') {
+    return { x: 60, y: 140 + (count % 3) * 70 };
+  }
+  if (model.family === 'monocanal_uhf') {
+    const monoCount = nodes.filter((n) => n.id.startsWith('mono')).length;
+    return { x: 250 + monoCount * 180, y: 80 };
+  }
+  if (model.family === 'accessory_power') {
+    return { x: 250, y: 310 };
+  }
+  if (model.family === 'distribution_exit') {
+    return { x: 960, y: 200 };
+  }
+  return { x: 180 + (count % 5) * 140, y: 220 + Math.floor(count / 5) * 90 };
+}
+
+export function recomputeProjectBundle(
+  project: ProjectDocument,
+  deps: StoreDeps = DEFAULT_DEPS,
+  touchUpdatedAt = true,
+): ComputedProjectBundle {
+  const scenario = deps.scenariosById[project.scenarioId] ?? deps.defaultScenario;
+  const ictProfile = loadIctProfileForDate(project.statementDate || scenario.statementDate);
+  const effectiveSeed = deriveEffectiveSeed(scenario.baseSeed, project.student.nameOrId);
+
+  const hydrated: ProjectDocument = {
+    ...project,
+    ictProfileId: ictProfile.id,
+    effectiveSeed,
+    updatedAt: touchUpdatedAt ? new Date().toISOString() : project.updatedAt,
+  };
+
+  const simulation = simulateHeadend({
+    project: hydrated,
+    scenario,
+    catalogMap: deps.catalogMap,
+  });
+
+  const verification = evaluateProject({
+    project: hydrated,
+    scenario,
+    catalogMap: deps.catalogMap,
+    simulation,
+    profile: ictProfile,
+  });
+
+  const fingerprintSha256 = computeEvaluatedProjectFingerprint({
+    project: hydrated,
+    scenario,
+    simulation,
+    verification,
+  });
+
+  return {
+    project: {
+      ...hydrated,
+      fingerprintSha256,
+    },
+    scenario,
+    ictProfile,
+    simulation,
+    verification,
+  };
+}
+
+export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): ProjectStoreState {
+  const { project: saved, error } = loadActiveProject(
+    deps.catalogMap,
+    deps.scenariosById,
+    deps.storage,
+  );
+
+  if (saved) {
+    const bundle = recomputeProjectBundle(saved, deps, false);
+    return {
+      ...bundle,
+      past: [],
+      future: [],
+      recoveredSession: true,
+      importError: null,
+    };
+  }
+
+  const scenario = deps.defaultScenario;
+  const ictProfile = loadIctProfileForDate(scenario.statementDate);
+  const seed = deriveEffectiveSeed(scenario.baseSeed, '');
+  const empty = createEmptyProject(scenario, seed, ictProfile.id);
+  const bundle = recomputeProjectBundle(empty, deps, false);
+
+  return {
+    ...bundle,
+    past: [],
+    future: [],
+    recoveredSession: false,
+    importError: error ? `No s'ha pogut restaurar la sessió prèvia: ${error}` : null,
+  };
+}
+
+export type ProjectStoreAction =
+  | { type: 'UPDATE_STUDENT'; student: Partial<StudentInfo> }
+  | { type: 'UPDATE_OBSERVATIONS'; observations: string }
+  | { type: 'ADD_EQUIPMENT'; modelId: string; position?: { x: number; y: number } }
+  | { type: 'SET_NODES_POSITIONS_LIVE'; updates: { id: string; position: { x: number; y: number } }[] }
+  | { type: 'COMMIT_NODE_MOVE'; nodeId: string; fromPosition: { x: number; y: number }; toPosition: { x: number; y: number } }
+  | { type: 'NUDGE_NODE'; nodeId: string; dx: number; dy: number }
+  | { type: 'REMOVE_EQUIPMENT'; nodeId: string }
+  | { type: 'COMMIT_VALID_LINK'; link: PlacedLink; summaryCa: string }
+  | { type: 'REMOVE_LINK'; linkId: string }
+  | { type: 'UPDATE_LINK_LENGTH'; linkId: string; lengthMeters: number }
+  | {
+      type: 'UPDATE_NODE_SETTINGS';
+      nodeId: string;
+      patch: Partial<NodeSettings>;
+      recordHistory?: boolean;
+      logChange?: boolean;
+    }
+  | {
+      type: 'RECORD_MEASUREMENT';
+      pointId: string;
+      pointLabelCa: string;
+      comparePointId?: string;
+      comparePointLabelCa?: string;
+    }
+  | { type: 'RUN_VERIFICATION' }
+  | { type: 'LOAD_REFERENCE_EXAMPLE' }
+  | { type: 'RESET_PROJECT' }
+  | { type: 'APPLY_IMPORTED_PROJECT'; project: ProjectDocument }
+  | { type: 'SET_IMPORT_ERROR'; message: string | null }
+  | { type: 'DISMISS_RECOVERY_BANNER' }
+  | { type: 'UNDO' }
+  | { type: 'REDO' };
+
+function pushUndoSnapshot(past: ProjectDocument[], snapshot: ProjectDocument): ProjectDocument[] {
+  const next = [...past, snapshot];
+  if (next.length > MAX_UNDO_HISTORY) {
+    return next.slice(next.length - MAX_UNDO_HISTORY);
+  }
+  return next;
+}
+
+export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
+  return function projectReducer(
+    state: ProjectStoreState,
+    action: ProjectStoreAction,
+  ): ProjectStoreState {
+    const commitWithHistory = (
+      nextProject: ProjectDocument,
+      pastSnapshot: ProjectDocument = state.project,
+    ): ProjectStoreState => {
+      const bundle = recomputeProjectBundle(nextProject, deps, true);
+      saveActiveProject(bundle.project, deps.storage);
+      return {
+        ...state,
+        ...bundle,
+        past: pushUndoSnapshot(state.past, pastSnapshot),
+        future: [],
+        importError: null,
+      };
+    };
+
+    const commitWithoutHistory = (nextProject: ProjectDocument): ProjectStoreState => {
+      const bundle = recomputeProjectBundle(nextProject, deps, true);
+      saveActiveProject(bundle.project, deps.storage);
+      return {
+        ...state,
+        ...bundle,
+        importError: null,
+      };
+    };
+
+    switch (action.type) {
+      case 'UPDATE_STUDENT': {
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          student: {
+            ...state.project.student,
+            ...action.student,
+          },
+        };
+        return commitWithoutHistory(nextProject);
+      }
+
+      case 'UPDATE_OBSERVATIONS': {
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          observations: action.observations,
+        };
+        return commitWithoutHistory(nextProject);
+      }
+
+      case 'ADD_EQUIPMENT': {
+        const model = deps.catalogMap[action.modelId];
+        if (!model) return state;
+
+        const id = nextNodeId(model, state.project.nodes);
+        const position = action.position ?? defaultPositionForNewNode(model, state.project.nodes);
+        const settings = defaultSettingsForModel(model);
+        const newNode: PlacedNode = { id, modelId: model.id, position, settings };
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: [...state.project.nodes, newNode],
+          actionLog: appendLog(
+            state.project.actionLog,
+            'equipment_added',
+            `Afegit ${model.nameCa} (${model.reference}) com a "${id}".`,
+            { nodeId: id, modelId: model.id },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'SET_NODES_POSITIONS_LIVE': {
+        const posMap = new Map(action.updates.map((u) => [u.id, u.position]));
+        const nextNodes = state.project.nodes.map((node) => {
+          const updatedPos = posMap.get(node.id);
+          return updatedPos ? { ...node, position: updatedPos } : node;
+        });
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: nextNodes,
+        };
+        return commitWithoutHistory(nextProject);
+      }
+
+      case 'COMMIT_NODE_MOVE': {
+        if (
+          action.fromPosition.x === action.toPosition.x &&
+          action.fromPosition.y === action.toPosition.y
+        ) {
+          return state;
+        }
+        const snapshot: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.map((n) =>
+            n.id === action.nodeId ? { ...n, position: action.fromPosition } : n,
+          ),
+        };
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.map((n) =>
+            n.id === action.nodeId ? { ...n, position: action.toPosition } : n,
+          ),
+        };
+        return commitWithHistory(nextProject, snapshot);
+      }
+
+      case 'NUDGE_NODE': {
+        const target = state.project.nodes.find((n) => n.id === action.nodeId);
+        if (!target) return state;
+        const nextPos = {
+          x: Math.max(0, Math.round(target.position.x + action.dx)),
+          y: Math.max(0, Math.round(target.position.y + action.dy)),
+        };
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.map((n) =>
+            n.id === action.nodeId ? { ...n, position: nextPos } : n,
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'REMOVE_EQUIPMENT': {
+        const target = state.project.nodes.find((n) => n.id === action.nodeId);
+        if (!target) return state;
+        const model = deps.catalogMap[target.modelId];
+        const remainingLinks = state.project.links.filter(
+          (l) => l.sourceNodeId !== action.nodeId && l.targetNodeId !== action.nodeId,
+        );
+        const removedLinkCount = state.project.links.length - remainingLinks.length;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.filter((n) => n.id !== action.nodeId),
+          links: remainingLinks,
+          actionLog: appendLog(
+            state.project.actionLog,
+            'equipment_removed',
+            `Eliminat ${model?.nameCa ?? target.modelId} ("${target.id}")${
+              removedLinkCount > 0 ? ` i ${removedLinkCount} enllaç(os) connectats.` : '.'
+            }`,
+            { nodeId: target.id, removedLinks: removedLinkCount },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'COMMIT_VALID_LINK': {
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          links: [...state.project.links, action.link],
+          actionLog: appendLog(state.project.actionLog, 'link_created', action.summaryCa, {
+            linkId: action.link.id,
+            linkType: action.link.linkType,
+          }),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'REMOVE_LINK': {
+        const target = state.project.links.find((l) => l.id === action.linkId);
+        if (!target) return state;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          links: state.project.links.filter((l) => l.id !== action.linkId),
+          actionLog: appendLog(
+            state.project.actionLog,
+            'link_removed',
+            `Suprimit enllaç ${target.sourceNodeId}:${target.sourcePortId} → ${target.targetNodeId}:${target.targetPortId}.`,
+            { linkId: target.id },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'UPDATE_LINK_LENGTH': {
+        const target = state.project.links.find((l) => l.id === action.linkId);
+        if (!target) return state;
+        const cleanLen = Math.max(0.5, Number(action.lengthMeters.toFixed(1)));
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          links: state.project.links.map((l) =>
+            l.id === action.linkId ? { ...l, lengthMeters: cleanLen } : l,
+          ),
+          actionLog: appendLog(
+            state.project.actionLog,
+            'setting_changed',
+            `Ajustada longitud del cable "${target.id}" a ${cleanLen} m.`,
+            { linkId: target.id, lengthMeters: cleanLen },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'UPDATE_NODE_SETTINGS': {
+        const target = state.project.nodes.find((n) => n.id === action.nodeId);
+        if (!target) return state;
+        const model = deps.catalogMap[target.modelId];
+        const nextSettings = sanitizeNodeSettings(model, target.settings, action.patch);
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.map((n) =>
+            n.id === action.nodeId ? { ...n, settings: nextSettings } : n,
+          ),
+          actionLog:
+            action.logChange === false
+              ? state.project.actionLog
+              : appendLog(
+                  state.project.actionLog,
+                  'setting_changed',
+                  `Ajustat ${model?.nameCa ?? target.modelId} ("${target.id}"): ${[
+                    nextSettings.channel !== undefined ? `C${nextSettings.channel}` : null,
+                    nextSettings.gainDb !== undefined ? `G=${nextSettings.gainDb} dB` : null,
+                    nextSettings.attenuationDb !== undefined
+                      ? `A=${nextSettings.attenuationDb} dB`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || 'etiqueta'}`,
+                  { nodeId: target.id },
+                ),
+        };
+        return action.recordHistory === false
+          ? commitWithoutHistory(nextProject)
+          : commitWithHistory(nextProject);
+      }
+
+      case 'RECORD_MEASUREMENT': {
+        const summary = action.comparePointId
+          ? `Mesura comparativa A/B registrada: "${action.pointLabelCa}" vs "${action.comparePointLabelCa ?? action.comparePointId}".`
+          : `Mesura registrada al punt "${action.pointLabelCa}".`;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          actionLog: appendLog(state.project.actionLog, 'measurement_taken', summary, {
+            pointId: action.pointId,
+            ...(action.comparePointId ? { comparePointId: action.comparePointId } : {}),
+          }),
+        };
+        return commitWithoutHistory(nextProject);
+      }
+
+      case 'RUN_VERIFICATION': {
+        const counts = state.verification.counts;
+        const summary = `Verificació ICT executada: ${counts.compleix} compleix, ${counts.no_compleix} no compleix, ${counts.no_avaluable} no avaluable.`;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          actionLog: appendLog(state.project.actionLog, 'verification_run', summary, {
+            pass: state.verification.globalApplicablePass,
+            compleix: counts.compleix,
+            no_compleix: counts.no_compleix,
+          }),
+        };
+        return commitWithoutHistory(nextProject);
+      }
+
+      case 'LOAD_REFERENCE_EXAMPLE': {
+        const studentName = state.project.student.nameOrId.trim() || 'Alumne Referència';
+        const studentGroup = state.project.student.group.trim() || '2n STI';
+        const refProject = buildPractica01ReferenceProject(studentName, studentGroup);
+        const withLog: ProjectDocument = {
+          ...refProject,
+          actionLog: appendLog(
+            refProject.actionLog,
+            'equipment_added',
+            'Carregat el muntatge de referència complet de la Pràctica 1.',
+          ),
+        };
+        return commitWithHistory(withLog);
+      }
+
+      case 'RESET_PROJECT': {
+        const seed = deriveEffectiveSeed(state.scenario.baseSeed, state.project.student.nameOrId);
+        const empty = createEmptyProject(
+          state.scenario,
+          seed,
+          state.ictProfile.id,
+          state.project.student,
+        );
+        return commitWithHistory(empty);
+      }
+
+      case 'APPLY_IMPORTED_PROJECT': {
+        return commitWithHistory(action.project);
+      }
+
+      case 'SET_IMPORT_ERROR': {
+        return {
+          ...state,
+          importError: action.message,
+        };
+      }
+
+      case 'DISMISS_RECOVERY_BANNER': {
+        return {
+          ...state,
+          recoveredSession: false,
+        };
+      }
+
+      case 'UNDO': {
+        if (state.past.length === 0) return state;
+        const previous = state.past[state.past.length - 1];
+        const nextPast = state.past.slice(0, -1);
+        const bundle = recomputeProjectBundle(previous, deps, true);
+        saveActiveProject(bundle.project, deps.storage);
+        return {
+          ...state,
+          ...bundle,
+          past: nextPast,
+          future: [state.project, ...state.future],
+          importError: null,
+        };
+      }
+
+      case 'REDO': {
+        if (state.future.length === 0) return state;
+        const [next, ...restFuture] = state.future;
+        const bundle = recomputeProjectBundle(next, deps, true);
+        saveActiveProject(bundle.project, deps.storage);
+        return {
+          ...state,
+          ...bundle,
+          past: pushUndoSnapshot(state.past, state.project),
+          future: restFuture,
+          importError: null,
+        };
+      }
+
+      default:
+        return state;
+    }
+  };
+}
+
+export interface ProjectStoreContextValue {
+  state: ProjectStoreState;
+  catalogMap: Record<string, CatalogEquipmentModel>;
+  canUndo: boolean;
+  canRedo: boolean;
+  updateStudent: (student: Partial<StudentInfo>) => void;
+  updateObservations: (observations: string) => void;
+  addEquipment: (modelId: string, position?: { x: number; y: number }) => void;
+  setNodesPositionsLive: (updates: { id: string; position: { x: number; y: number } }[]) => void;
+  commitNodeMove: (
+    nodeId: string,
+    fromPosition: { x: number; y: number },
+    toPosition: { x: number; y: number },
+  ) => void;
+  nudgeNode: (nodeId: string, dx: number, dy: number) => void;
+  removeEquipment: (nodeId: string) => void;
+  addLink: (input: {
+    sourceNodeId: string;
+    sourcePortId: string;
+    targetNodeId: string;
+    targetPortId: string;
+    linkType: LinkType;
+    catalogModelId?: string;
+    lengthMeters?: number;
+  }) => { ok: boolean; errorMessage?: string; linkId?: string };
+  removeLink: (linkId: string) => void;
+  updateLinkLength: (linkId: string, lengthMeters: number) => void;
+  updateNodeSettings: (
+    nodeId: string,
+    patch: Partial<NodeSettings>,
+    options?: { recordHistory?: boolean; logChange?: boolean },
+  ) => void;
+  recordMeasurement: (
+    pointId: string,
+    pointLabelCa: string,
+    comparePointId?: string,
+    comparePointLabelCa?: string,
+  ) => void;
+  runVerification: () => void;
+  loadReferenceExample: () => void;
+  resetProject: () => void;
+  importProjectJson: (rawJson: string) => { ok: boolean; errors?: string[] };
+  clearImportError: () => void;
+  dismissRecoveryBanner: () => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+const ProjectStoreContext = createContext<ProjectStoreContextValue | null>(null);
+
+export const ProjectStoreProvider: React.FC<{
+  children: React.ReactNode;
+  deps?: StoreDeps;
+}> = ({ children, deps = DEFAULT_DEPS }) => {
+  const reducer = useMemo(() => createProjectReducer(deps), [deps]);
+  const [state, dispatch] = useReducer(reducer, deps, createInitialStoreState);
+
+  const updateStudent = useCallback((student: Partial<StudentInfo>) => {
+    dispatch({ type: 'UPDATE_STUDENT', student });
+  }, []);
+
+  const updateObservations = useCallback((observations: string) => {
+    dispatch({ type: 'UPDATE_OBSERVATIONS', observations });
+  }, []);
+
+  const addEquipment = useCallback((modelId: string, position?: { x: number; y: number }) => {
+    dispatch({ type: 'ADD_EQUIPMENT', modelId, position });
+  }, []);
+
+  const setNodesPositionsLive = useCallback(
+    (updates: { id: string; position: { x: number; y: number } }[]) => {
+      dispatch({ type: 'SET_NODES_POSITIONS_LIVE', updates });
+    },
+    [],
+  );
+
+  const commitNodeMove = useCallback(
+    (
+      nodeId: string,
+      fromPosition: { x: number; y: number },
+      toPosition: { x: number; y: number },
+    ) => {
+      dispatch({ type: 'COMMIT_NODE_MOVE', nodeId, fromPosition, toPosition });
+    },
+    [],
+  );
+
+  const nudgeNode = useCallback((nodeId: string, dx: number, dy: number) => {
+    dispatch({ type: 'NUDGE_NODE', nodeId, dx, dy });
+  }, []);
+
+  const removeEquipment = useCallback((nodeId: string) => {
+    dispatch({ type: 'REMOVE_EQUIPMENT', nodeId });
+  }, []);
+
+  const addLink = useCallback(
+    (input: {
+      sourceNodeId: string;
+      sourcePortId: string;
+      targetNodeId: string;
+      targetPortId: string;
+      linkType: LinkType;
+      catalogModelId?: string;
+      lengthMeters?: number;
+    }) => {
+      const sourceNode = state.project.nodes.find((n) => n.id === input.sourceNodeId);
+      const targetNode = state.project.nodes.find((n) => n.id === input.targetNodeId);
+      if (!sourceNode || !targetNode) {
+        return { ok: false, errorMessage: 'Cal seleccionar dos equips vàlids.' };
+      }
+      const sourceModel = deps.catalogMap[sourceNode.modelId];
+      const targetModel = deps.catalogMap[targetNode.modelId];
+      const sourcePort = sourceModel?.ports.find((p) => p.id === input.sourcePortId);
+      const targetPort = targetModel?.ports.find((p) => p.id === input.targetPortId);
+      if (!sourcePort || !targetPort) {
+        return { ok: false, errorMessage: 'Port seleccionat inexistent.' };
+      }
+
+      const id = nextLinkId(state.project.links);
+      const newLink: PlacedLink = {
+        id,
+        sourceNodeId: input.sourceNodeId,
+        sourcePortId: input.sourcePortId,
+        targetNodeId: input.targetNodeId,
+        targetPortId: input.targetPortId,
+        linkType: input.linkType,
+        ...(input.catalogModelId ? { catalogModelId: input.catalogModelId } : {}),
+        ...(input.linkType === 'coax_rg6'
+          ? { lengthMeters: Math.max(0.5, input.lengthMeters ?? 1) }
+          : {}),
+      };
+
+      const validation = validateLink({
+        candidate: newLink,
+        nodes: state.project.nodes,
+        existingLinks: state.project.links,
+        catalogMap: deps.catalogMap,
+      });
+
+      if (!validation.valid) {
+        return {
+          ok: false,
+          errorMessage: validation.messageCa ?? 'Enllaç incompatible segons les regles RF/CC.',
+        };
+      }
+
+      const linkNames: Record<LinkType, string> = {
+        coax_rg6: `coaxial RG-6 (${newLink.lengthMeters ?? 1} m)`,
+        bridge_z: 'pont Z',
+        direct_f: 'connexió directa F',
+        dc_power: 'alimentació +24 Vcc',
+      };
+
+      const summaryCa = `Connectat ${linkNames[input.linkType]}: ${sourceNode.id}:${sourcePort.labelCa} → ${targetNode.id}:${targetPort.labelCa}.`;
+      dispatch({ type: 'COMMIT_VALID_LINK', link: newLink, summaryCa });
+      return { ok: true, linkId: id };
+    },
+    [deps.catalogMap, state.project.links, state.project.nodes],
+  );
+
+  const removeLink = useCallback((linkId: string) => {
+    dispatch({ type: 'REMOVE_LINK', linkId });
+  }, []);
+
+  const updateLinkLength = useCallback((linkId: string, lengthMeters: number) => {
+    dispatch({ type: 'UPDATE_LINK_LENGTH', linkId, lengthMeters });
+  }, []);
+
+  const updateNodeSettings = useCallback(
+    (
+      nodeId: string,
+      patch: Partial<NodeSettings>,
+      options?: { recordHistory?: boolean; logChange?: boolean },
+    ) => {
+      dispatch({
+        type: 'UPDATE_NODE_SETTINGS',
+        nodeId,
+        patch,
+        recordHistory: options?.recordHistory,
+        logChange: options?.logChange,
+      });
+    },
+    [],
+  );
+
+  const recordMeasurement = useCallback(
+    (
+      pointId: string,
+      pointLabelCa: string,
+      comparePointId?: string,
+      comparePointLabelCa?: string,
+    ) => {
+      dispatch({
+        type: 'RECORD_MEASUREMENT',
+        pointId,
+        pointLabelCa,
+        comparePointId,
+        comparePointLabelCa,
+      });
+    },
+    [],
+  );
+
+  const runVerification = useCallback(() => {
+    dispatch({ type: 'RUN_VERIFICATION' });
+  }, []);
+
+  const loadReferenceExample = useCallback(() => {
+    dispatch({ type: 'LOAD_REFERENCE_EXAMPLE' });
+  }, []);
+
+  const resetProject = useCallback(() => {
+    dispatch({ type: 'RESET_PROJECT' });
+  }, []);
+
+  const importProjectJson = useCallback(
+    (rawJson: string): { ok: boolean; errors?: string[] } => {
+      const validation = validateImportedProjectJson(rawJson, deps.catalogMap, deps.scenariosById);
+      if (!validation.ok) {
+        dispatch({ type: 'SET_IMPORT_ERROR', message: validation.errors.join(' ') });
+        return { ok: false, errors: validation.errors };
+      }
+      dispatch({ type: 'APPLY_IMPORTED_PROJECT', project: validation.project });
+      return { ok: true };
+    },
+    [deps.catalogMap, deps.scenariosById],
+  );
+
+  const clearImportError = useCallback(() => {
+    dispatch({ type: 'SET_IMPORT_ERROR', message: null });
+  }, []);
+
+  const dismissRecoveryBanner = useCallback(() => {
+    dispatch({ type: 'DISMISS_RECOVERY_BANNER' });
+  }, []);
+
+  const undo = useCallback(() => {
+    dispatch({ type: 'UNDO' });
+  }, []);
+
+  const redo = useCallback(() => {
+    dispatch({ type: 'REDO' });
+  }, []);
+
+  const value = useMemo<ProjectStoreContextValue>(
+    () => ({
+      state,
+      catalogMap: deps.catalogMap,
+      canUndo: state.past.length > 0,
+      canRedo: state.future.length > 0,
+      updateStudent,
+      updateObservations,
+      addEquipment,
+      setNodesPositionsLive,
+      commitNodeMove,
+      nudgeNode,
+      removeEquipment,
+      addLink,
+      removeLink,
+      updateLinkLength,
+      updateNodeSettings,
+      recordMeasurement,
+      runVerification,
+      loadReferenceExample,
+      resetProject,
+      importProjectJson,
+      clearImportError,
+      dismissRecoveryBanner,
+      undo,
+      redo,
+    }),
+    [
+      state,
+      deps.catalogMap,
+      updateStudent,
+      updateObservations,
+      addEquipment,
+      setNodesPositionsLive,
+      commitNodeMove,
+      nudgeNode,
+      removeEquipment,
+      addLink,
+      removeLink,
+      updateLinkLength,
+      updateNodeSettings,
+      recordMeasurement,
+      runVerification,
+      loadReferenceExample,
+      resetProject,
+      importProjectJson,
+      clearImportError,
+      dismissRecoveryBanner,
+      undo,
+      redo,
+    ],
+  );
+
+  return React.createElement(ProjectStoreContext.Provider, { value }, children);
+};
+
+export function useProjectStore(): ProjectStoreContextValue {
+  const ctx = useContext(ProjectStoreContext);
+  if (!ctx) {
+    throw new Error('useProjectStore must be used inside ProjectStoreProvider');
+  }
+  return ctx;
+}

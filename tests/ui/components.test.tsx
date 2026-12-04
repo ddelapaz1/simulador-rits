@@ -1,0 +1,215 @@
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import '../../src/i18n';
+import App from '../../src/App';
+import { buildPractica01ReferenceProject } from '../../src/scenarios';
+import { AUTOSAVE_STORAGE_KEY } from '../../src/state/projectStorage';
+
+class MockResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+class MockDOMMatrix {
+  m41 = 0;
+  m42 = 0;
+  a = 1;
+  b = 0;
+  c = 0;
+  d = 1;
+  e = 0;
+  f = 0;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '';
+  vi.stubGlobal('ResizeObserver', MockResizeObserver);
+  vi.stubGlobal('DOMMatrix', MockDOMMatrix);
+  vi.stubGlobal('DOMMatrixReadOnly', MockDOMMatrix);
+});
+
+describe('Simulador RITS UI integration', () => {
+  it('renders Catalan classroom interface, persistent reminder, live seed, and 6 steps', () => {
+    render(<App />);
+
+    expect(screen.getByTestId('export-reminder-banner')).toHaveTextContent(
+      'Recorda lliurar el PDF i el fitxer JSON',
+    );
+    expect(screen.getByTestId('step-tab-1')).toHaveTextContent('1. Enunciat');
+    expect(screen.getByTestId('step-tab-6')).toHaveTextContent('6. Lliurar');
+    expect(screen.getByTestId('total-outlets-value')).toHaveTextContent('24 preses');
+
+    const seedBefore = screen.getByTestId('effective-seed-display').textContent;
+    fireEvent.change(screen.getByTestId('input-student-name'), {
+      target: { value: 'Núria Soler' },
+    });
+    const seedAfter = screen.getByTestId('effective-seed-display').textContent;
+    expect(seedAfter).not.toBe(seedBefore);
+  });
+
+  it('displays recovery banner on reload when an autosaved project exists', () => {
+    const saved = buildPractica01ReferenceProject('Joan Pons', '2n STI');
+    localStorage.setItem(AUTOSAVE_STORAGE_KEY, JSON.stringify(saved));
+
+    render(<App />);
+
+    expect(screen.getByTestId('recovery-banner')).toHaveTextContent(
+      'Sessió recuperada automàticament del navegador. Recorda exportar el JSON i el PDF.',
+    );
+
+    fireEvent.click(screen.getByTestId('btn-dismiss-recovery'));
+    expect(screen.queryByTestId('recovery-banner')).not.toBeInTheDocument();
+  });
+
+  it('rejects invalid JSON import without overwriting the open project', async () => {
+    render(<App />);
+
+    // Load reference montage so open project has 9 nodes
+    fireEvent.click(screen.getByTestId('btn-load-reference'));
+    expect(screen.getByTestId('step-2-page')).toBeInTheDocument();
+    expect(screen.getByTestId('pick-node-ant-1')).toBeInTheDocument();
+
+    // Attempt invalid JSON import via header file input
+    const badFile = new File(
+      [
+        JSON.stringify({
+          schemaVersion: '1.0.0',
+          scenarioId: 'practica-01',
+          nodes: [{ id: 'x1', modelId: 'model-inexistent', position: { x: 0, y: 0 }, settings: {} }],
+          links: [],
+        }),
+      ],
+      'invalid.json',
+      { type: 'application/json' },
+    );
+
+    // Ensure File.text() exists in jsdom
+    Object.defineProperty(badFile, 'text', {
+      value: async () =>
+        JSON.stringify({
+          schemaVersion: '1.0.0',
+          scenarioId: 'practica-01',
+          nodes: [{ id: 'x1', modelId: 'model-inexistent', position: { x: 0, y: 0 }, settings: {} }],
+          links: [],
+        }),
+    });
+
+    const input = screen.getByTestId('input-import-json');
+    fireEvent.change(input, { target: { files: [badFile] } });
+
+    const errorBanner = await screen.findByTestId('import-error-banner');
+    expect(errorBanner).toHaveTextContent('model-inexistent');
+
+    // Open project remains intact
+    expect(screen.getByTestId('pick-node-ant-1')).toBeInTheDocument();
+  });
+
+  it('supports adding equipment, datasheet modal, keyboard wiring checks, meter compare A/B, 3-layer verification, and delivery', () => {
+    render(<App />);
+
+    // Step 2: add antenna + PSU
+    fireEvent.click(screen.getByTestId('step-tab-2'));
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-149221'));
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-549812'));
+
+    // Open datasheet modal
+    fireEvent.click(screen.getByTestId('btn-datasheet-televes-509812'));
+    const modal = screen.getByTestId('datasheet-modal');
+    expect(modal).toHaveTextContent('Televés');
+    fireEvent.click(screen.getByTestId('btn-close-datasheet'));
+    expect(screen.queryByTestId('datasheet-modal')).not.toBeInTheDocument();
+
+    // Step 3: attempt invalid RF/DC cross link via WiringAssistant
+    fireEvent.click(screen.getByTestId('step-tab-3'));
+    fireEvent.change(screen.getByTestId('wiring-source-node'), { target: { value: 'ant-1' } });
+    fireEvent.change(screen.getByTestId('wiring-target-node'), { target: { value: 'psu-1' } });
+
+    expect(screen.getByTestId('wiring-compat-status')).toHaveTextContent('incompatible');
+
+    // Load full reference montage from Step 1 to verify Steps 4, 5, 6 end-to-end
+    fireEvent.click(screen.getByTestId('step-tab-1'));
+    fireEvent.click(screen.getByTestId('btn-load-reference'));
+
+    // Step 4: Meter & Compare A/B & trace & record
+    fireEvent.click(screen.getByTestId('step-tab-4'));
+    expect(screen.getByTestId('spectrum-didactic-label')).toHaveTextContent(
+      'Espectre simulat — Estimació didàctica',
+    );
+    fireEvent.click(screen.getByTestId('toggle-compare-ab'));
+    expect(screen.getByTestId('meter-point-b')).toBeInTheDocument();
+
+    const firstTraceBtn = screen.getAllByText('Veure traça')[0];
+    fireEvent.click(firstTraceBtn);
+    fireEvent.click(screen.getByTestId('btn-record-measurement'));
+    expect(screen.getByTestId('measurement-recorded-banner')).toBeInTheDocument();
+
+    // Step 5: 3-layer verification + budget + unevaluated notice
+    fireEvent.click(screen.getByTestId('step-tab-5'));
+    expect(screen.getByTestId('verification-layer-scenario_objective')).toBeInTheDocument();
+    expect(screen.getByTestId('verification-layer-equipment_operation')).toBeInTheDocument();
+    expect(screen.getByTestId('verification-layer-ict_regulation')).toBeInTheDocument();
+    expect(screen.getByTestId('budget-section')).toHaveTextContent('[D]');
+    fireEvent.click(screen.getByTestId('btn-run-verification'));
+    expect(screen.getByTestId('verification-recorded-banner')).toBeInTheDocument();
+
+    // Step 6: Delivery observations, fingerprint, action log
+    fireEvent.click(screen.getByTestId('step-tab-6'));
+    expect(screen.getByTestId('delivery-fingerprint').textContent).toMatch(/^[0-9a-f]{64}$/);
+    const logTable = screen.getByTestId('action-log-table');
+    expect(within(logTable).getByText('Mesura registrada')).toBeInTheDocument();
+    expect(within(logTable).getByText('Verificació executada')).toBeInTheDocument();
+    expect(screen.getByTestId('btn-download-pdf')).toBeEnabled();
+  });
+
+  it('supports keyboard tab navigation, catalog search, legend toggle, inspector nudge, and undo/redo buttons', () => {
+    render(<App />);
+
+    // Keyboard tab navigation
+    const tab1 = screen.getByTestId('step-tab-1');
+    tab1.focus();
+    fireEvent.keyDown(tab1, { key: 'ArrowRight' });
+    expect(screen.getByTestId('step-2-page')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('step-tab-2'), { key: 'End' });
+    expect(screen.getByTestId('step-6-page')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('step-tab-6'), { key: 'Home' });
+    expect(screen.getByTestId('step-1-page')).toBeInTheDocument();
+
+    // Load reference and open Step 2
+    fireEvent.click(screen.getByTestId('btn-load-reference'));
+    expect(screen.getByTestId('step-2-page')).toBeInTheDocument();
+
+    // Search catalog
+    const search = screen.getByTestId('catalog-search');
+    fireEvent.change(search, { target: { value: '509812' } });
+    expect(screen.getByTestId('catalog-card-televes-509812')).toBeInTheDocument();
+    expect(screen.queryByTestId('catalog-card-televes-149221')).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+
+    // Toggle symbol legend
+    fireEvent.click(screen.getByTestId('btn-toggle-legend'));
+    expect(screen.getByTestId('symbol-legend-panel')).toBeInTheDocument();
+
+    // Pick monocanal node in inspector and test nudge + undo/redo
+    fireEvent.click(screen.getByTestId('pick-node-mono-1'));
+    expect(screen.getByText(/X: 260 · Y: 80/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('nudge-right'));
+    expect(screen.getByText(/X: 280 · Y: 80/)).toBeInTheDocument();
+
+    // Undo restores X: 260
+    fireEvent.click(screen.getByTestId('btn-undo'));
+    expect(screen.getByText(/X: 260 · Y: 80/)).toBeInTheDocument();
+
+    // Redo restores X: 280
+    fireEvent.click(screen.getByTestId('btn-redo'));
+    expect(screen.getByText(/X: 280 · Y: 80/)).toBeInTheDocument();
+
+    // Delete node removes it and its links, then Undo restores it
+    fireEvent.click(screen.getByTestId('btn-delete-node'));
+    expect(screen.queryByTestId('pick-node-mono-1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('btn-undo'));
+    expect(screen.getByTestId('pick-node-mono-1')).toBeInTheDocument();
+  });
+});
