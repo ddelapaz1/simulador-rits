@@ -2107,6 +2107,36 @@ textarea {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
 }
 
+/* Roscat de la càrrega sobre el port F: dues voltes en sentit horari mentre baixa fins
+   al connector (≈ 1 s). */
+.rits-screwed-load > svg {
+  display: block;
+  transform-origin: 50% 50%;
+}
+
+.rits-screwed-load.is-screwing > svg {
+  animation: rits-screw-in 1s cubic-bezier(0.25, 0.6, 0.35, 1) both;
+}
+
+@keyframes rits-screw-in {
+  0% {
+    transform: rotate(0deg) scale(1.35);
+    opacity: 0.6;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(720deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rits-screwed-load.is-screwing > svg {
+    animation: none;
+  }
+}
+
 .rits-screwed-load:focus-visible {
   outline: 2px solid #38bdf8;
   border-radius: 50%;

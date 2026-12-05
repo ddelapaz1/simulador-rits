@@ -35,6 +35,7 @@
 - [x] Cable coaxial RG-6 realista en la vista física (cubierta blanca, curva natural y conectores F de compresión roscados).
 - [x] Salida a distribución como tubo corrugado con dos cables (MATV + SAT1 y MATV + SAT2) y error si falta el segundo cable (red duplicada, RD 346/2011). La verificación incluye la regla «dos coaxiales MATV+SAT1 / MATV+SAT2» aunque no haya parabólicas.
 - [x] Recinto RITS en la vista física: antenas en el exterior y cables por la canalización de enlace superior (tubo corrugado + pasamuros).
+- [x] Animación de roscado (≈ 1 s, sentido horario) al conectar una carga de 75 Ω sobre un conector F.
 
 ## Alcance pendiente para fases posteriores
 ### Fase 2 (pendiente de autorización tras revisión docente)

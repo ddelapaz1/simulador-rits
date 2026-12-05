@@ -94,7 +94,12 @@ export interface ScrewedLoad {
   portId: string;
   loadNodeId: string;
   linkId: string;
+  /** Acaba de connectar-se: es dibuixa girant (roscant-se) durant ~1 s. */
+  screwing?: boolean;
 }
+
+/** Durada de l'animació de roscat d'una càrrega sobre un port F (ms). */
+export const SCREW_ANIMATION_MS = 1000;
 
 interface ContextMenuState {
   x: number;
@@ -298,6 +303,38 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     [viewMode, project.nodes, catalogMap, measured, screwed],
   );
 
+  // Càrregues que s'acaben de roscar: es detecten els enllaços directes F de càrrega nous
+  // (independentment de la vista) i s'animen un segon. Al carregar un projecte no s'anima.
+  const loadLinkIds = useMemo(() => {
+    const isLoad = (id: string) => {
+      const n = project.nodes.find((x) => x.id === id);
+      return n ? catalogMap[n.modelId]?.subtype === 'load_75ohm' : false;
+    };
+    return project.links
+      .filter((l) => l.linkType === 'direct_f' && (isLoad(l.sourceNodeId) || isLoad(l.targetNodeId)))
+      .map((l) => l.id);
+  }, [project.links, project.nodes, catalogMap]);
+  const knownLoadLinksRef = useRef<Set<string> | null>(null);
+  const [screwingLinkIds, setScrewingLinkIds] = useState<Set<string>>(() => new Set());
+  React.useEffect(() => {
+    const current = new Set(loadLinkIds);
+    const known = knownLoadLinksRef.current;
+    knownLoadLinksRef.current = current;
+    if (!known) return;
+    const added = loadLinkIds.filter((id) => !known.has(id));
+    // Un canvi massiu (importar o restaurar un projecte) no és un roscat de l'usuari.
+    if (added.length === 0 || added.length > 2) return;
+    setScrewingLinkIds((prev) => new Set([...prev, ...added]));
+    const timer = window.setTimeout(() => {
+      setScrewingLinkIds((prev) => {
+        const next = new Set(prev);
+        added.forEach((id) => next.delete(id));
+        return next;
+      });
+    }, SCREW_ANIMATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [loadLinkIds]);
+
   const flowNodes: CanvasFlowNode[] = useMemo(() => {
     const racks: CanvasFlowNode[] = [];
     const decor: CanvasFlowNode[] = [];
@@ -382,7 +419,9 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
             : null,
           viewMode,
           powered: poweredNodeIds.has(node.id),
-          screwedLoads: screwed.byHost.get(node.id) ?? [],
+          screwedLoads: (screwed.byHost.get(node.id) ?? []).map((load) =>
+            screwingLinkIds.has(load.linkId) ? { ...load, screwing: true } : load,
+          ),
           onSelectScrewedLoad: selectScrewedLoad,
         },
       });
@@ -391,6 +430,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     return [...decor, ...racks, ...others];
   }, [
     roomGeometry,
+    screwingLinkIds,
     project.nodes,
     catalogMap,
     selectedNodeId,

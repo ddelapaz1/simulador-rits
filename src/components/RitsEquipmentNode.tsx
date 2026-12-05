@@ -23,7 +23,7 @@ export interface RitsNodeData extends Record<string, unknown> {
   viewMode?: CanvasViewMode;
   powered?: boolean;
   /** Càrregues de 75 Ω roscades directament als connectors F d'aquest equip. */
-  screwedLoads?: { portId: string; loadNodeId: string; linkId: string }[];
+  screwedLoads?: { portId: string; loadNodeId: string; linkId: string; screwing?: boolean }[];
   onSelectScrewedLoad?: (loadNodeId: string) => void;
 }
 
@@ -288,11 +288,12 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
           <button
             key={load.loadNodeId}
             type="button"
-            className="rits-screwed-load nodrag nopan"
+            className={`rits-screwed-load nodrag nopan${load.screwing ? ' is-screwing' : ''}`}
             style={{ left: anchor.x, top: anchor.y }}
             title={`Càrrega de 75 Ω (${load.loadNodeId}) roscada al port ${load.portId}. Clica per seleccionar-la.`}
             aria-label={`Càrrega de 75 Ω ${load.loadNodeId} roscada al port ${load.portId}`}
             data-testid={`screwed-load-${load.loadNodeId}`}
+            data-screwing={load.screwing ? 'true' : undefined}
             onClick={(e) => {
               e.stopPropagation();
               onSelectScrewedLoad?.(load.loadNodeId);
