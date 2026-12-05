@@ -459,16 +459,27 @@ const CoaxCableEdge: React.FC<{
   onRemoveLink: (linkId: string) => void;
 }> = ({ id, link, x1, y1, x2, y2, side1, side2, hasError, errorMessage, selected, labelText, onRemoveLink }) => {
   const dist = Math.hypot(x2 - x1, y2 - y1);
-  const reach = Math.max(36, Math.min(150, dist * 0.45));
-  const sag = Math.min(60, dist * 0.18);
-  const [v1x, v1y] = SIDE_VECTOR[side1];
-  const [v2x, v2y] = SIDE_VECTOR[side2];
-  // Tram recte del connector F + ferrule (el cable surt alineat amb el connector)
-  const lead = 13;
+  const reach = Math.max(30, Math.min(140, dist * 0.4));
+  // Direcció de sortida de cada connector acodat: barreja la normal del port, la direcció
+  // cap a l'altre extrem i una mica de gravetat. El connector (virolla de la malla) i el
+  // primer tram del cable comparteixen exactament aquesta direcció.
+  const exitDir = (side: Side, fromX: number, fromY: number, toX: number, toY: number) => {
+    const [sx, sy] = SIDE_VECTOR[side];
+    const d = Math.hypot(toX - fromX, toY - fromY) || 1;
+    const vx = sx + ((toX - fromX) / d) * 0.8;
+    const vy = sy + ((toY - fromY) / d) * 0.8 + 0.3;
+    const n = Math.hypot(vx, vy) || 1;
+    return [vx / n, vy / n] as const;
+  };
+  const [v1x, v1y] = exitDir(side1, x1, y1, x2, y2);
+  const [v2x, v2y] = exitDir(side2, x2, y2, x1, y1);
+  // Connector F acodat: el cos i la virolla de compressió ocupen ~21 px des del centre
+  const lead = 21;
   const a = { x: x1 + v1x * lead, y: y1 + v1y * lead };
   const b = { x: x2 + v2x * lead, y: y2 + v2y * lead };
-  const c1 = { x: a.x + v1x * reach, y: a.y + v1y * reach + sag };
-  const c2 = { x: b.x + v2x * reach, y: b.y + v2y * reach + sag };
+  // Punts de control alineats amb la sortida: el cable continua recte des de la virolla
+  const c1 = { x: a.x + v1x * reach, y: a.y + v1y * reach };
+  const c2 = { x: b.x + v2x * reach, y: b.y + v2y * reach };
   const path = `M ${x1} ${y1} L ${a.x} ${a.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y} L ${x2} ${y2}`;
   // Punt mitjà aproximat de la corba (t = 0,5) per a l'etiqueta
   const midX = 0.125 * a.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * b.x;
@@ -481,6 +492,11 @@ const CoaxCableEdge: React.FC<{
       <path d={path} fill="none" stroke="transparent" strokeWidth={18} className="react-flow__edge-interaction" />
       <g className="rits-coax-cable" data-testid={`coax-cable-${link.id}`}>
         <defs>
+          <linearGradient id={`fbody-${safeId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f4f4f5" />
+            <stop offset="45%" stopColor="#c4c4c8" />
+            <stop offset="100%" stopColor="#8a8a92" />
+          </linearGradient>
           <radialGradient id={`fnut-${safeId}`} cx="38%" cy="32%" r="75%">
             <stop offset="0%" stopColor="#ffffff" />
             <stop offset="55%" stopColor="#d4d4d8" />
@@ -510,10 +526,15 @@ const CoaxCableEdge: React.FC<{
           }).join(' ');
           return (
             <g key={`${x}-${y}`}>
-              {/* ferrule de compressió (negra) en la direcció de sortida del cable */}
+              {/* connector F acodat: colze metàl·lic i virolla de compressió sobre la malla,
+                  amb les estries perpendiculars a la trajectòria del cable */}
               <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-                <rect x={5} y={-4.6} width={9} height={9.2} rx={1.6} fill="#27272a" stroke="#09090b" strokeWidth={0.6} />
-                <rect x={6.5} y={-4.6} width={1.2} height={9.2} fill="#52525b" />
+                <rect x={3} y={-5.6} width={9.5} height={11.2} rx={2.4} fill={`url(#fbody-${safeId})`} stroke="#52525b" strokeWidth={0.7} />
+                <rect x={11.5} y={-4.5} width={10} height={9} rx={1} fill={`url(#fbody-${safeId})`} stroke="#52525b" strokeWidth={0.7} />
+                {[13.6, 16.5, 19.4].map((rx) => (
+                  <line key={rx} x1={rx} y1={-4.5} x2={rx} y2={4.5} stroke="#71717a" strokeWidth={0.8} />
+                ))}
+                <line x1={11.5} y1={-4.5} x2={11.5} y2={4.5} stroke="#3f3f46" strokeWidth={0.9} />
               </g>
               {/* femella F hexagonal roscada al connector de l'equip */}
               <polygon points={hex} fill={`url(#fnut-${safeId})`} stroke="#3f3f46" strokeWidth={0.8} />
