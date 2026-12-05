@@ -2,7 +2,7 @@
   "schemaVersion": "1.1.0",
   "scenarioId": "practica-01",
   "scenarioVersion": "1.0.0",
-  "catalogVersion": "1.1.0",
+  "catalogVersion": "1.2.0",
   "ictProfileId": "ict-rd346-2025-vigente",
   "statementDate": "2026-12-04",
   "student": {
@@ -265,6 +265,6 @@
   "activeFaults": [],
   "observations": "Muntatge complet de referència de la Pràctica 1 amb cadena Z T12, càrregues de 75 Ω i guanys ajustats a 96,0 dBµV.",
   "actionLog": [],
-  "fingerprintSha256": "e7684e7f391d113ff86593212ac848df3f0aa7cabd7e580031690782d6920426",
+  "fingerprintSha256": "74cb5b689a65158d636b736bdb1111885d04d3f7eaa288e75a0029f25abe4377",
   "updatedAt": "2026-12-04T12:00:00.000Z"
 }

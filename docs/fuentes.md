@@ -1,8 +1,8 @@
 # Fonts tècniques, proves de sortida màxima i camps didàctics del catàleg
 
-- **Versió del catàleg:** `1.1.0`
+- **Versió del catàleg:** `1.2.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 29 (20 comercials, 9 didàctics)
+- **Total d'equips actius en Fase 1:** 32 (23 comercials, 9 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -17,6 +17,9 @@
 | `televes-149922-off` | `antenna_uhf` | Televés 149922 (Mode OFF passiu) | — | 85.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/PSH01230902_0_Espanol_1741694.pdf/149922_es_ES_product_sheet_PSH01230902_149922.pdf) |
 | `televes-509812` | `monocanal_uhf` | Televés 509812 | 118 dBµV `EN50083_DIN45004B_3T` | 98.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 | `ikusi-szb-148` | `monocanal_uhf` | Ikusi SZB-148 (Ref. 2246) | 113 dBµV `EN50083_3_IMD3_35dB_2x` | 112.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
+| `televes-509012` | `monocanal_uhf` | Televés 509012 | 120 dBµV `EN50083_DIN45004B_3T` | No declarat | [Enllaç](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `televes-508312` | `monocanal_uhf` | Televés 508312 | 123 dBµV `EN50083_DIN45004B_3T` | No declarat | [Enllaç](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `televes-508012` | `monocanal_uhf` | Televés 508012 | 124 dBµV `EN50083_DIN45004B_3T` | No declarat | [Enllaç](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
 | `televes-4005` | `passive (attenuator_variable)` | Televés 4005 | — | 13.00 € (Oficial — Referència històrica — Tarifa Península Maig 2003 (PLA03170214)) | [Enllaç](https://www.televes.com/) |
 | `alcad-av-315` | `passive (attenuator_variable)` | Alcad AV-315 (Cód. 9090033) | — | 19.65 € (Oficial — Catálogo-Tarifa Alcad 2025–2026, p. 190 (PVP IVA excl.)) | [Enllaç](https://www.alcadelectronics.com/uploads/archivos/CATALOGO_TARIFA_ALCAD_ES.pdf) |
 | `televes-4061` | `passive (load_75ohm)` | Televés 4061 | — | 2.50 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/) |
@@ -59,6 +62,15 @@
 | `televes-509812` | Televés 509812 | `gainStepDb` | 0.5 | dB | Pas d’ajust didàctic de la interfície per a la regulació continua de 0..30 dB. |
 | `ikusi-szb-148` | Ikusi SZB-148 (Ref. 2246) | `outputThroughLossDb` | 0.8 | dB | El catàleg Ikusi Multimedia 2017 (p. 32) no detalla la pèrdua de pas de sortida Z; s’aplica valor didàctic de 0,8 dB. |
 | `ikusi-szb-148` | Ikusi SZB-148 (Ref. 2246) | `maxInputDbuv` | 85 | dBµV | El catàleg només declara el nivell màxim de sortida (EN 50083-3 / IMD) i no el límit màxim d’entrada per canal. |
+| `televes-509012` | Televés 509012 | `inputLoopLossDb` | 1.2 | dB | La fitxa no publica la pèrdua de pas del bus Z d’entrada; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-509012` | Televés 509012 | `outputThroughLossDb` | 0.6 | dB | La fitxa no publica la pèrdua de pas del bus Z de sortida; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-509012` | Televés 509012 | `serviceBand` | sense senyal TDT | — | El simulador només genera múltiplexos TDT: aquest mòdul no amplifica cap canal de la pràctica, però consumeix corrent de la font i manté la continuïtat dels busos Z. |
+| `televes-508312` | Televés 508312 | `inputLoopLossDb` | 1.2 | dB | La fitxa no publica la pèrdua de pas del bus Z d’entrada; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-508312` | Televés 508312 | `outputThroughLossDb` | 0.6 | dB | La fitxa no publica la pèrdua de pas del bus Z de sortida; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-508312` | Televés 508312 | `serviceBand` | sense senyal TDT | — | El simulador només genera múltiplexos TDT: aquest mòdul no amplifica cap canal de la pràctica, però consumeix corrent de la font i manté la continuïtat dels busos Z. |
+| `televes-508012` | Televés 508012 | `inputLoopLossDb` | 1.2 | dB | La fitxa no publica la pèrdua de pas del bus Z d’entrada; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-508012` | Televés 508012 | `outputThroughLossDb` | 0.6 | dB | La fitxa no publica la pèrdua de pas del bus Z de sortida; s’aplica el mateix valor didàctic que el mòdul UHF 509812. |
+| `televes-508012` | Televés 508012 | `serviceBand` | sense senyal TDT | — | El simulador només genera múltiplexos TDT: aquest mòdul no amplifica cap canal de la pràctica, però consumeix corrent de la font i manté la continuïtat dels busos Z. |
 | `alcad-av-315` | Alcad AV-315 (Cód. 9090033) | `insertionLossDb` | 0 | dB | La taula de tarifa Alcad 2025–2026 (p. 190) indica el rang 0–18 dB sense pèrdua residual separada a 0 dB. |
 | `televes-4061` | Televés 4061 | `freqRangeMhz` | 5–2400 | MHz | Marges de banda no consignats en el resum de TEC05250030 rev. 1; es declara banda coaxial estàndard 5–2400 MHz. |
 | `alcad-rc-110` | Alcad RC-110 (Cód. 9080019) | `freqRangeMhz` | 5–2400 | MHz | La taula de tarifa Alcad (p. 190) no detalla banda de freqüència específica per a RC-110; s’assumeix rang coaxial estàndard 5–2400 MHz. |
@@ -146,6 +158,49 @@
 | `powerSpecs` | 24 Vdc / 100 mA | Vdc / mA | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `requires75OhmTerminationWhenUnused` | Obligatori 75 Ω als ports lliures | Ω | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34), nota al peu literal | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `dimensionsMm` | 190 x 38 x 87 | mm | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
+
+### `televes-509012` — Televés 509012
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html
+- **Dimensions:** 33 × 198 × 103 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `freqRangeMhz` | 87.5–230 | MHz | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `nominalGainDb` | 40 (Regulació 35 dB) | dB | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `maxOutputDbuv` | 120 (FM: 120 dBµV; DAB: 113 dBµV (EN 50083)) | dBµV | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `noiseFigureDb` | <5 | dB | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `powerSpecs` | 24 Vcc / 220 mA | Vdc / mA | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `dimensionsMm` | 33 x 198 x 103 | mm | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+| `nominalGainDb (DAB)` | 48 | dB | `PSH01231874 / TEC05240007` | — | Taula «Technical specifications» (banda DAB) | 2026-12-05 | [Font](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
+
+### `televes-508312` — Televés 508312
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html
+- **Dimensions:** 35 × 198 × 103 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `freqRangeMhz` | 174–230 | MHz | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `nominalGainDb` | 45 (Regulació 35 dB) | dB | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `maxOutputDbuv` | 123 (Output level EN50083) | dBµV | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `noiseFigureDb` | <9 | dB | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `powerSpecs` | 24 Vcc / 170 mA | Vdc / mA | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+| `dimensionsMm` | 35 x 198 x 103 | mm | `PSH01231869 / TEC05240005` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html) |
+
+### `televes-508012` — Televés 508012
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html
+- **Dimensions:** 35 × 198 × 103 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `freqRangeMhz` | 950–2150 | MHz | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
+| `nominalGainDb` | 42 (Regulació 30 dB) | dB | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
+| `maxOutputDbuv` | 124 (Output level DIN VDE0855/12 (mètode diferent d’EN 50083)) | dBµV | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
+| `noiseFigureDb` | <8 | dB | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
+| `powerSpecs` | 24 Vcc / 350 mA | Vdc / mA | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
+| `dimensionsMm` | 35 x 198 x 103 | mm | `PSH01231867 / TEC05240003` | — | Taula «Technical specifications» de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html) |
 
 ### `televes-4005` — Televés 4005
 

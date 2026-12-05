@@ -170,6 +170,20 @@ function gainFraction(model: CatalogEquipmentModel, settings?: NodeSettings): nu
   return (gain - range[0]) / (range[1] - range[0]);
 }
 
+/** Textos de la placa d'identificació dels mòduls T.12 (servei, banda, canal). */
+function t12PlateTexts(model: CatalogEquipmentModel, settings?: NodeSettings): [string, string, string] {
+  switch (model.rfSpecs.serviceBand) {
+    case 'FM_DAB':
+      return ['FM/DAB', '88-108', '174-230'];
+    case 'BIII_DAB':
+      return ['DAB', 'BIII', '174-230'];
+    case 'SAT_FI':
+      return ['SAT', 'FI', '950-2150'];
+    default:
+      return ['DTT', 'UHF', channelText(settings)];
+  }
+}
+
 function channelText(settings?: NodeSettings): string {
   return settings?.channel !== undefined ? String(settings.channel) : '--';
 }
@@ -211,14 +225,22 @@ const TelevesT12Mono: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSe
     <rect x={8.5} y={86} width={35} height={52} rx={1} fill={`url(#${ids.plate})`} stroke="#9ca3af" strokeWidth={0.5} />
     <rect x={10} y={88} width={32} height={8} fill="#0b0b0c" />
     <text x={26} y={94.6} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#fff">
-      DTT
+      {t12PlateTexts(model, settings)[0]}
     </text>
     <text x={26} y={104} textAnchor="middle" fontSize={6.4} fill="#111827">
-      UHF
+      {t12PlateTexts(model, settings)[1]}
     </text>
     <line x1={10} y1={106} x2={42} y2={106} stroke="#374151" strokeWidth={0.4} />
-    <text x={26} y={115} textAnchor="middle" fontSize={7.6} fontWeight={700} fill="#111827" data-role="channel">
-      {channelText(settings)}
+    <text
+      x={26}
+      y={115}
+      textAnchor="middle"
+      fontSize={model.rfSpecs.serviceBand ? 5.6 : 7.6}
+      fontWeight={700}
+      fill="#111827"
+      data-role="channel"
+    >
+      {t12PlateTexts(model, settings)[2]}
     </text>
     <line x1={10} y1={117} x2={42} y2={117} stroke="#374151" strokeWidth={0.4} />
     <text x={26} y={124.5} textAnchor="middle" fontSize={5.6} fill="#111827">

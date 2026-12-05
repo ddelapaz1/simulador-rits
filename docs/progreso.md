@@ -1,6 +1,6 @@
 # Progreso del proyecto — Simulador RITS (M0237)
 
-Última actualización: 2026-12-04
+Última actualización: 2026-12-05
 
 ## Estado por fases
 - **Fase 1 (Núcleo vertical con Práctica 1):** **Completada** (pendiente de revisión docente de normativa y fichas antes de iniciar Fase 2).
@@ -23,6 +23,14 @@
 - [x] Soporte con carril Televés 5239 (y carril didáctico) obligatorio antes de los módulos; montaje contiguo por posiciones.
 - [x] Puentes Z de medida fija (solo entre contiguos, en ambos sentidos) y puentes de alimentación en cadena con control de consumo máximo de la fuente.
 - [x] Contratos 1.1.0, pruebas de dominio (`tests/domain/rackMounting.test.ts`), UI y E2E actualizadas.
+
+## Mejoras tras la segunda revisión docente (2026-12-05)
+- [x] Puentes Z Televés alineados exactamente con los conectores F y arnés de alimentación sobre los conectores PWR.
+- [x] Puentes Z en diagonal y opción «Canviar posició» (botón derecho) que gira la cadena del bus.
+- [x] Cargas de 75 Ω roscadas sobre el conector en la vista física (y roscado automático al soltarlas sobre un F libre).
+- [x] Módulos T12 FM/DAB (509012), banda III/DAB (508312) y FI satélite (508012).
+- [x] Catálogo en submenús desplegables y colocación de equipos arrastrándolos al lienzo.
+- [ ] Fallo «desaparece el esquema al arrastrar una carga sobre otro elemento»: no reproducido en Chromium ni WebKit; pendiente de más datos.
 
 ## Alcance pendiente para fases posteriores
 ### Fase 2 (pendiente de autorización tras revisión docente)

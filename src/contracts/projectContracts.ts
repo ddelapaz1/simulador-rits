@@ -10,6 +10,13 @@ export interface NodeSettings {
   attenuationDb?: number;
   /** Optional custom label */
   label?: string;
+  /**
+   * Mòduls amb bus Z: connectors d'entrada (o de sortida) intercanviats físicament.
+   * Permet muntar els ponts Z en l'altra diagonal (pont «girat») sense canviar
+   * el sentit lògic del senyal.
+   */
+  zInSwapped?: boolean;
+  zOutSwapped?: boolean;
 }
 
 export interface RackMount {

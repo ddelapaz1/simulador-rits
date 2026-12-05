@@ -1,3 +1,4 @@
+import { flipZBridgeChain } from '../domain/rack/zBridges';
 import React, { createContext, useCallback, useContext, useMemo, useReducer } from 'react';
 import { CATALOG_MAP } from '../catalog';
 import type {
@@ -27,6 +28,7 @@ import {
   areMountedAdjacent,
   canMountAt,
   findFirstFreeMount,
+  findNearestFreeMount,
   hasCompatibleRack,
   syncMountedPositions,
 } from '../domain/rack/rackLayout';
@@ -105,6 +107,7 @@ function defaultSettingsForModel(model: CatalogEquipmentModel): NodeSettings {
     const minCh = model.rfSpecs.channelsSupported?.[0] ?? 21;
     const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [20, 48];
     const nominal = model.rfSpecs.nominalGainDb ?? maxGain;
+    if (model.rfSpecs.serviceBand) return { gainDb: clamp(nominal, minGain, maxGain) };
     return {
       channel: minCh,
       gainDb: clamp(nominal, minGain, maxGain),
@@ -305,6 +308,7 @@ export type ProjectStoreAction =
       mount?: { rackNodeId: string; slot: number };
     }
   | { type: 'MOVE_TO_SLOT'; nodeId: string; slot: number }
+  | { type: 'FLIP_Z_BRIDGE'; linkId: string }
   | { type: 'SET_NODES_POSITIONS_LIVE'; updates: { id: string; position: { x: number; y: number } }[] }
   | { type: 'COMMIT_NODE_MOVE'; nodeId: string; fromPosition: { x: number; y: number }; toPosition: { x: number; y: number } }
   | { type: 'NUDGE_NODE'; nodeId: string; dx: number; dy: number }
@@ -443,6 +447,27 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
             'setting_changed',
             `Desplaçat "${target.id}" a la posició ${action.slot + 1} del bastidor "${rackNode.id}".`,
             { nodeId: target.id, slot: action.slot },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'FLIP_Z_BRIDGE': {
+        const flip = flipZBridgeChain(
+          state.project.nodes,
+          state.project.links,
+          action.linkId,
+          deps.catalogMap,
+        );
+        if (!flip.ok || !flip.nodes) return state;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: flip.nodes,
+          actionLog: appendLog(
+            state.project.actionLog,
+            'setting_changed',
+            `Girat el pont Z "${action.linkId}": la cadena del bus ${flip.bus === 'in' ? "d'entrada" : 'de sortida'} (${(flip.affectedNodeIds ?? []).join(', ')}) passa a l'altra diagonal.`,
+            { linkId: action.linkId },
           ),
         };
         return commitWithHistory(nextProject);
@@ -732,8 +757,10 @@ export interface ProjectStoreContextValue {
   addEquipment: (
     modelId: string,
     position?: { x: number; y: number },
+    preferredMount?: { rackNodeId: string; slot: number },
   ) => { ok: boolean; errorMessage?: string };
   moveToSlot: (nodeId: string, slot: number) => void;
+  flipZBridge: (linkId: string) => void;
   setNodesPositionsLive: (updates: { id: string; position: { x: number; y: number } }[]) => void;
   commitNodeMove: (
     nodeId: string,
@@ -792,11 +819,17 @@ export const ProjectStoreProvider: React.FC<{
   }, []);
 
   const addEquipment = useCallback(
-    (modelId: string, position?: { x: number; y: number }) => {
+    (
+      modelId: string,
+      position?: { x: number; y: number },
+      preferredMount?: { rackNodeId: string; slot: number },
+    ) => {
       const model = deps.catalogMap[modelId];
       if (!model) return { ok: false, errorMessage: 'Model de catàleg inexistent.' };
       if (model.rackMount) {
-        const mount = findFirstFreeMount(model, state.project.nodes, deps.catalogMap);
+        const mount =
+          findNearestFreeMount(model, state.project.nodes, deps.catalogMap, preferredMount) ??
+          findFirstFreeMount(model, state.project.nodes, deps.catalogMap);
         if (!mount) {
           const hasRack = hasCompatibleRack(model.rackMount.system, state.project.nodes, deps.catalogMap);
           const rackName = model.rackMount.system === 'T12'
@@ -820,6 +853,10 @@ export const ProjectStoreProvider: React.FC<{
 
   const moveToSlot = useCallback((nodeId: string, slot: number) => {
     dispatch({ type: 'MOVE_TO_SLOT', nodeId, slot });
+  }, []);
+
+  const flipZBridge = useCallback((linkId: string) => {
+    dispatch({ type: 'FLIP_Z_BRIDGE', linkId });
   }, []);
 
   const setNodesPositionsLive = useCallback(
@@ -1018,6 +1055,7 @@ export const ProjectStoreProvider: React.FC<{
       updateObservations,
       addEquipment,
       moveToSlot,
+      flipZBridge,
       setNodesPositionsLive,
       commitNodeMove,
       nudgeNode,
@@ -1043,6 +1081,7 @@ export const ProjectStoreProvider: React.FC<{
       updateObservations,
       addEquipment,
       moveToSlot,
+      flipZBridge,
       setNodesPositionsLive,
       commitNodeMove,
       nudgeNode,

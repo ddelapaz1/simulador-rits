@@ -1980,3 +1980,145 @@ textarea {
   gap: 4px;
   align-items: flex-start;
 }
+
+/* --- Catàleg en submenús desplegables --- */
+.catalog-group-title {
+  margin-bottom: 4px;
+}
+
+.catalog-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  text-align: left;
+}
+
+.catalog-group-toggle:hover:not(:disabled) {
+  background: var(--accent-surface);
+}
+
+.catalog-group-toggle:disabled {
+  cursor: default;
+}
+
+.catalog-group-toggle:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 1px;
+}
+
+.catalog-group-label {
+  flex: 1;
+}
+
+.catalog-group-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  text-align: center;
+}
+
+.catalog-group-open .catalog-cards {
+  margin: 6px 0 10px;
+}
+
+.catalog-cards[hidden] {
+  display: none;
+}
+
+.catalog-card-draggable .catalog-thumb {
+  cursor: grab;
+}
+
+.catalog-card-draggable:active .catalog-thumb {
+  cursor: grabbing;
+}
+
+.form-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* --- Menú contextual del llenç --- */
+.canvas-context-menu {
+  position: absolute;
+  z-index: 20;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.canvas-context-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.canvas-context-menu button:hover,
+.canvas-context-menu button:focus-visible {
+  background: var(--accent-surface);
+  outline: none;
+}
+
+.canvas-context-menu .ctx-cancel {
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  margin-top: 2px;
+}
+
+/* --- Càrrega de 75 Ω roscada sobre un connector F --- */
+.rits-screwed-load {
+  position: absolute;
+  z-index: 6;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+.rits-screwed-load:focus-visible {
+  outline: 2px solid #38bdf8;
+  border-radius: 50%;
+}
+
+.rits-z-bridge,
+.rits-power-harness {
+  cursor: context-menu;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .canvas-context-menu {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}

@@ -7,7 +7,7 @@ import type {
   PortDirection,
   PortSpec,
 } from '../../contracts';
-import { areMountedAdjacent } from '../rack/rackLayout';
+import { areMountedAdjacent, zBusRow } from '../rack/rackLayout';
 
 export interface ValidateLinkParams {
   candidate: LinkInput;
@@ -292,6 +292,16 @@ export function validateLink({
         errorCode: 'not_adjacent',
         messageCa:
           'El pont Z és rígid i de mida fixa: només encaixa entre dos mòduls muntats un al costat de l’altre al mateix bastidor.',
+      };
+    }
+    const srcRow = zBusRow(sourcePort.id, sourceNode.settings);
+    const dstRow = zBusRow(targetPort.id, targetNode.settings);
+    if (srcRow !== null && dstRow !== null && srcRow === dstRow) {
+      return {
+        valid: false,
+        errorCode: 'not_adjacent',
+        messageCa:
+          'El pont Z de mida fixa va en diagonal: ha d’unir el connector superior d’un mòdul amb l’inferior del contigu (o gira el pont amb el botó dret).',
       };
     }
   }

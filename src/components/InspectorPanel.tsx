@@ -251,6 +251,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
           {selectedModel.family === 'monocanal_uhf' && (
             <>
+              {selectedModel.rfSpecs.serviceBand ? (
+                <p className="form-hint" data-testid="inspector-band-note">
+                  {t('inspector.serviceBandNote')}
+                </p>
+              ) : (
               <div className="form-field">
                 <label htmlFor="inspector-channel">{t('inspector.channelLabel')}</label>
                 <select
@@ -268,6 +273,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   ))}
                 </select>
               </div>
+              )}
 
               {gainRange && (
                 <div className="form-field">

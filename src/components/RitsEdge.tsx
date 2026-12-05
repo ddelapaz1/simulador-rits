@@ -3,6 +3,7 @@ import {
   BaseEdge,
   EdgeLabelRenderer,
   getSmoothStepPath,
+  useInternalNode,
   type Edge,
   type EdgeProps,
 } from '@xyflow/react';
@@ -15,6 +16,13 @@ export interface RitsEdgeData extends Record<string, unknown> {
   onRemoveLink: (linkId: string) => void;
   /** Pont rígid (Z o d'alimentació) dibuixat com a peça recta per sobre dels frontals. */
   rigid?: boolean;
+  /**
+   * Vista física: centre exacte del connector (coordenades relatives al node). Si hi és,
+   * l'extrem de l'enllaç se situa al centre del connector dibuixat i no a la vora del
+   * punt de connexió de React Flow.
+   */
+  sourceAnchor?: { x: number; y: number };
+  targetAnchor?: { x: number; y: number };
 }
 
 export type RitsFlowEdge = Edge<RitsEdgeData, 'ritsEdge'>;
@@ -69,15 +77,31 @@ function getEdgeLabel(link: PlacedLink): string {
 
 export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
   id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
+  source,
+  target,
+  sourceX: rawSourceX,
+  sourceY: rawSourceY,
+  targetX: rawTargetX,
+  targetY: rawTargetY,
   sourcePosition,
   targetPosition,
   data,
   selected,
 }) => {
+  const sourceNode = useInternalNode(source);
+  const targetNode = useInternalNode(target);
+  let sourceX = rawSourceX;
+  let sourceY = rawSourceY;
+  let targetX = rawTargetX;
+  let targetY = rawTargetY;
+  if (data?.sourceAnchor && sourceNode) {
+    sourceX = sourceNode.internals.positionAbsolute.x + data.sourceAnchor.x;
+    sourceY = sourceNode.internals.positionAbsolute.y + data.sourceAnchor.y;
+  }
+  if (data?.targetAnchor && targetNode) {
+    targetX = targetNode.internals.positionAbsolute.x + data.targetAnchor.x;
+    targetY = targetNode.internals.positionAbsolute.y + data.targetAnchor.y;
+  }
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
@@ -187,43 +211,30 @@ const RigidBridgeEdge: React.FC<{
   const isZ = link.linkType === 'bridge_z';
   const midX = (sourceX + targetX) / 2;
   const midY = (sourceY + targetY) / 2;
-  const outline = hasError ? '#b91c1c' : selected ? '#0369a1' : '#374151';
   return (
     <>
       <path d={path} fill="none" stroke="transparent" strokeWidth={16} className="react-flow__edge-interaction" />
       {isZ ? (
-        <g className="rits-rigid-bridge" data-testid={`rigid-bridge-${link.id}`}>
-          <path d={path} stroke={outline} strokeWidth={11} strokeLinecap="round" fill="none" />
-          <path
-            d={path}
-            stroke={hasError ? '#fecaca' : '#d1d5db'}
-            strokeWidth={8}
-            strokeLinecap="round"
-            fill="none"
-            strokeDasharray={hasError ? '5 3' : undefined}
-          />
-          <path d={path} stroke="#f9fafb" strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.8} />
-          {[
-            [sourceX, sourceY],
-            [targetX, targetY],
-          ].map(([x, y]) => (
-            <g key={`${x}-${y}`}>
-              <circle cx={x} cy={y} r={7.5} fill="#9ca3af" stroke={outline} strokeWidth={1.2} />
-              <circle cx={x} cy={y} r={3.5} fill="#e5e7eb" stroke="#6b7280" strokeWidth={0.8} />
-            </g>
-          ))}
-        </g>
+        <TelevesZBridge
+          id={id}
+          linkId={link.id}
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+          hasError={hasError}
+          selected={selected}
+        />
       ) : (
-        <g className="rits-rigid-bridge" data-testid={`rigid-bridge-${link.id}`}>
-          <path d={path} stroke={hasError ? '#dc2626' : '#111827'} strokeWidth={4} strokeLinecap="round" fill="none" />
-          <path d={path} stroke={hasError ? '#fca5a5' : '#dc2626'} strokeWidth={1.2} fill="none" />
-          {[
-            [sourceX, sourceY],
-            [targetX, targetY],
-          ].map(([x, y]) => (
-            <rect key={`${x}-${y}`} x={x - 5} y={y - 6} width={10} height={12} rx={1.5} fill="#1f2937" stroke="#f59e0b" strokeWidth={1} />
-          ))}
-        </g>
+        <PowerHarness
+          linkId={link.id}
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+          hasError={hasError}
+          selected={selected}
+        />
       )}
       <BaseEdge id={id} path={path} style={{ stroke: 'transparent', strokeWidth: 1 }} />
       {(selected || hasError) && (
@@ -264,5 +275,121 @@ const RigidBridgeEdge: React.FC<{
         </EdgeLabelRenderer>
       )}
     </>
+  );
+};
+
+/**
+ * Pont Z rígid de Televés (mida fixa): dos caps cilíndrics que s'enrosquen als
+ * connectors F i una barra plana que els uneix. Els centres dels caps coincideixen
+ * exactament amb els centres dels connectors dels mòduls contigus.
+ */
+const TelevesZBridge: React.FC<{
+  id: string;
+  linkId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hasError: boolean;
+  selected: boolean;
+}> = ({ id, linkId, x1, y1, x2, y2, hasError, selected }) => {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  const gradId = `zbar-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const capId = `zcap-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const edge = hasError ? '#b91c1c' : selected ? '#0284c7' : '#3f3f46';
+  const capR = 9.2;
+  const barH = 12.5;
+  return (
+    <g
+      className="rits-rigid-bridge rits-z-bridge"
+      data-testid={`rigid-bridge-${linkId}`}
+      transform={`translate(${x1} ${y1}) rotate(${angle})`}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={hasError ? '#fecaca' : '#f4f4f5'} />
+          <stop offset="45%" stopColor={hasError ? '#f87171' : '#a1a1aa'} />
+          <stop offset="100%" stopColor={hasError ? '#991b1b' : '#52525b'} />
+        </linearGradient>
+        <radialGradient id={capId} cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor={hasError ? '#fee2e2' : '#fafafa'} />
+          <stop offset="60%" stopColor={hasError ? '#f87171' : '#a1a1aa'} />
+          <stop offset="100%" stopColor={hasError ? '#7f1d1d' : '#3f3f46'} />
+        </radialGradient>
+      </defs>
+      {/* ombra */}
+      <rect x={0} y={-barH / 2 + 2} width={length} height={barH} rx={barH / 2} fill="rgba(0,0,0,0.35)" />
+      {/* barra */}
+      <rect
+        x={0}
+        y={-barH / 2}
+        width={length}
+        height={barH}
+        rx={barH / 2}
+        fill={`url(#${gradId})`}
+        stroke={edge}
+        strokeWidth={selected ? 1.6 : 0.9}
+        strokeDasharray={hasError ? '4 2' : undefined}
+      />
+      <line x1={capR} y1={-barH / 2 + 2.2} x2={length - capR} y2={-barH / 2 + 2.2} stroke="rgba(255,255,255,0.75)" strokeWidth={1.1} />
+      {/* caps roscats sobre els connectors F */}
+      {[0, length].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy={0} r={capR} fill={`url(#${capId})`} stroke={edge} strokeWidth={selected ? 1.6 : 1} />
+          <circle cx={cx} cy={0} r={capR - 3.2} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={0.8} />
+        </g>
+      ))}
+    </g>
+  );
+};
+
+/**
+ * Pont d'alimentació (arnès pla negre) que passa de mòdul a mòdul: endolls negres
+ * sobre els connectors PWR i un feix de fils entre ells.
+ */
+const PowerHarness: React.FC<{
+  linkId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hasError: boolean;
+  selected: boolean;
+}> = ({ linkId, x1, y1, x2, y2, hasError, selected }) => {
+  const wire = hasError ? '#dc2626' : '#0a0a0a';
+  const highlight = selected ? '#38bdf8' : hasError ? '#fca5a5' : '#52525b';
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const sag = Math.min(10, len * 0.12);
+  const wires = [-1.6, 0, 1.6].map((o) => {
+    const ax = x1 + nx * o;
+    const ay = y1 + ny * o;
+    const bx = x2 + nx * o;
+    const by = y2 + ny * o;
+    const cx = (ax + bx) / 2;
+    const cy = (ay + by) / 2 + sag;
+    return `M ${ax} ${ay} Q ${cx} ${cy} ${bx} ${by}`;
+  });
+  return (
+    <g className="rits-rigid-bridge rits-power-harness" data-testid={`rigid-bridge-${linkId}`}>
+      {wires.map((d, i) => (
+        <path key={i} d={d} stroke={wire} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+      ))}
+      <path d={wires[1]} stroke={highlight} strokeWidth={0.5} fill="none" opacity={0.8} />
+      {[
+        [x1, y1],
+        [x2, y2],
+      ].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x - 5.5} y={y - 9} width={11} height={18} rx={1.6} fill="#111111" stroke={selected ? '#38bdf8' : '#3f3f46'} strokeWidth={0.9} />
+          <rect x={x - 3.5} y={y - 6.5} width={7} height={2.2} fill="#27272a" />
+          <rect x={x - 3.5} y={y + 4.3} width={7} height={2.2} fill="#27272a" />
+        </g>
+      ))}
+    </g>
   );
 };

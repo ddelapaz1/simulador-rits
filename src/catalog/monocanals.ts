@@ -391,3 +391,172 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
     unknownFields: [],
   },
 ];
+
+function bandModule(opts: {
+  id: string;
+  reference: string;
+  nameCa: string;
+  nameEs: string;
+  descriptionCa: string;
+  serviceBand: 'FM_DAB' | 'BIII_DAB' | 'SAT_FI';
+  freqRangeMhz: [number, number];
+  nominalGainDb: number;
+  gainRegulationRangeDb: [number, number];
+  maxOutputDbuv: number;
+  maxOutputNote: string;
+  noiseFigureDb: number;
+  currentConsumptionMa: number;
+  widthMm: number;
+  docCode: string;
+  url: string;
+  extraProvenance?: CatalogEquipmentModel['provenance'];
+}): CatalogEquipmentModel {
+  const prov = (field: string, value: string | number, unit: string, notes?: string) => ({
+    field,
+    value,
+    unit,
+    documentCode: opts.docCode,
+    revision: '—',
+    location: "Taula «Technical specifications» de la pàgina de producte",
+    url: opts.url,
+    consultedAt: '2026-12-05',
+    ...(notes ? { notes } : {}),
+  });
+  return {
+    id: opts.id,
+    family: 'monocanal_uhf',
+    manufacturer: 'Televés',
+    reference: opts.reference,
+    nameCa: opts.nameCa,
+    nameEs: opts.nameEs,
+    descriptionCa: opts.descriptionCa,
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildMonocanalPorts('T12'),
+    rackMount: { system: 'T12', widthSlots: 1 },
+    rfSpecs: {
+      serviceBand: opts.serviceBand,
+      freqRangeMhz: opts.freqRangeMhz,
+      nominalGainDb: opts.nominalGainDb,
+      gainRegulationRangeDb: opts.gainRegulationRangeDb,
+      gainStepDb: 0.5,
+      inputLoopLossDb: 1.2,
+      outputThroughLossDb: 0.6,
+      maxOutputDbuv: opts.maxOutputDbuv,
+      maxOutputMethod: 'EN50083_DIN45004B_3T',
+      noiseFigureDb: opts.noiseFigureDb,
+      zBridgeFamily: 'T12',
+    },
+    powerSpecs: {
+      supplyVoltageVdc: 24,
+      currentConsumptionMa: opts.currentConsumptionMa,
+      requiresExternalPsu: true,
+    },
+    datasheetUrl: opts.url,
+    dimensionsMm: { width: opts.widthMm, height: 198, depth: 103 },
+    provenance: [
+      prov('freqRangeMhz', `${opts.freqRangeMhz[0]}–${opts.freqRangeMhz[1]}`, 'MHz'),
+      prov('nominalGainDb', opts.nominalGainDb, 'dB', `Regulació ${opts.gainRegulationRangeDb[1] - opts.gainRegulationRangeDb[0]} dB`),
+      prov('maxOutputDbuv', opts.maxOutputDbuv, 'dBµV', opts.maxOutputNote),
+      prov('noiseFigureDb', `<${opts.noiseFigureDb}`, 'dB'),
+      prov('powerSpecs', `24 Vcc / ${opts.currentConsumptionMa} mA`, 'Vdc / mA'),
+      prov('dimensionsMm', `${opts.widthMm} x 198 x 103`, 'mm'),
+      ...(opts.extraProvenance ?? []),
+    ],
+    unknownFields: [
+      {
+        field: 'inputLoopLossDb',
+        didacticFallbackValue: 1.2,
+        unit: 'dB',
+        reasonCa:
+          'La fitxa no publica la pèrdua de pas del bus Z d’entrada; s’aplica el mateix valor didàctic que el mòdul UHF 509812.',
+      },
+      {
+        field: 'outputThroughLossDb',
+        didacticFallbackValue: 0.6,
+        unit: 'dB',
+        reasonCa:
+          'La fitxa no publica la pèrdua de pas del bus Z de sortida; s’aplica el mateix valor didàctic que el mòdul UHF 509812.',
+      },
+      {
+        field: 'serviceBand',
+        didacticFallbackValue: 'sense senyal TDT',
+        unit: '—',
+        reasonCa:
+          'El simulador només genera múltiplexos TDT: aquest mòdul no amplifica cap canal de la pràctica, però consumeix corrent de la font i manté la continuïtat dels busos Z.',
+      },
+    ],
+  };
+}
+
+export const T12_BAND_MODULES: CatalogEquipmentModel[] = [
+  bandModule({
+    id: 'televes-509012',
+    reference: '509012',
+    nameCa: 'Amplificador T12 FM/DAB 88–108 / 174–230 MHz (Televés 509012)',
+    nameEs: 'Amplificador T12 FM/DAB 88–108 / 174–230 MHz (Televés 509012)',
+    descriptionCa:
+      'Mòdul T12 de doble banda FM (87,5–108 MHz, guany 40 dB) i DAB (174–230 MHz, guany 48 dB) amb regulació independent de 0..35 dB i mescla Z a la sortida. 24 Vcc / 220 mA.',
+    serviceBand: 'FM_DAB',
+    freqRangeMhz: [87.5, 230],
+    nominalGainDb: 40,
+    gainRegulationRangeDb: [5, 40],
+    maxOutputDbuv: 120,
+    maxOutputNote: 'FM: 120 dBµV; DAB: 113 dBµV (EN 50083)',
+    noiseFigureDb: 5,
+    currentConsumptionMa: 220,
+    widthMm: 33,
+    docCode: 'PSH01231874 / TEC05240007',
+    url: 'https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html',
+    extraProvenance: [
+      {
+        field: 'nominalGainDb (DAB)',
+        value: 48,
+        unit: 'dB',
+        documentCode: 'PSH01231874 / TEC05240007',
+        revision: '—',
+        location: "Taula «Technical specifications» (banda DAB)",
+        url: 'https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html',
+        consultedAt: '2026-12-05',
+      },
+    ],
+  }),
+  bandModule({
+    id: 'televes-508312',
+    reference: '508312',
+    nameCa: 'Amplificador T12 banda III / DAB 174–230 MHz (Televés 508312)',
+    nameEs: 'Amplificador T12 banda III / DAB 174–230 MHz (Televés 508312)',
+    descriptionCa:
+      'Mòdul T12 per a la banda III (174–230 MHz, DAB), guany 45 dB amb regulació 0..35 dB, sortida màxima 123 dBµV (EN 50083). 24 Vcc / 170 mA.',
+    serviceBand: 'BIII_DAB',
+    freqRangeMhz: [174, 230],
+    nominalGainDb: 45,
+    gainRegulationRangeDb: [10, 45],
+    maxOutputDbuv: 123,
+    maxOutputNote: 'Output level EN50083',
+    noiseFigureDb: 9,
+    currentConsumptionMa: 170,
+    widthMm: 35,
+    docCode: 'PSH01231869 / TEC05240005',
+    url: 'https://www.televes.com/me/508312-t12-single-channel-amplifier-biii-174-230-mhz.html',
+  }),
+  bandModule({
+    id: 'televes-508012',
+    reference: '508012',
+    nameCa: 'Amplificador T12 FI satèl·lit 950–2150 MHz (Televés 508012)',
+    nameEs: 'Amplificador T12 FI satélite 950–2150 MHz (Televés 508012)',
+    descriptionCa:
+      'Mòdul T12 de FI de satèl·lit (950–2150 MHz), guany 42 dB amb regulació 0..30 dB i equalitzador 0..15 dB, sortida màxima 124 dBµV (DIN VDE 0855/12), alimentació de LNB 13/17 V. 24 Vcc / 350 mA.',
+    serviceBand: 'SAT_FI',
+    freqRangeMhz: [950, 2150],
+    nominalGainDb: 42,
+    gainRegulationRangeDb: [12, 42],
+    maxOutputDbuv: 124,
+    maxOutputNote: 'Output level DIN VDE0855/12 (mètode diferent d’EN 50083)',
+    noiseFigureDb: 8,
+    currentConsumptionMa: 350,
+    widthMm: 35,
+    docCode: 'PSH01231867 / TEC05240003',
+    url: 'https://www.televes.com/en/508012-t12-amplifier-sat-950-2150-mhz.html',
+  }),
+];

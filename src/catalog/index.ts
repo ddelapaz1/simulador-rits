@@ -1,17 +1,18 @@
 import type { CatalogEquipmentModel, EquipmentFamily, EquipmentSubtype } from '../contracts';
 import { ACCESSORY_AND_POWER_ITEMS } from './accessories';
 import { ANTENNA_UHF_ITEMS } from './antennas';
-import { MONOCANAL_UHF_ITEMS } from './monocanals';
+import { MONOCANAL_UHF_ITEMS, T12_BAND_MODULES } from './monocanals';
 import { PASSIVE_AND_EXIT_ITEMS } from './passives';
 
 export { ANTENNA_UHF_ITEMS } from './antennas';
-export { MONOCANAL_UHF_ITEMS } from './monocanals';
+export { MONOCANAL_UHF_ITEMS, T12_BAND_MODULES } from './monocanals';
 export { PASSIVE_AND_EXIT_ITEMS } from './passives';
 export { ACCESSORY_AND_POWER_ITEMS } from './accessories';
 
 export const CATALOG_ITEMS: CatalogEquipmentModel[] = [
   ...ANTENNA_UHF_ITEMS,
   ...MONOCANAL_UHF_ITEMS,
+  ...T12_BAND_MODULES,
   ...PASSIVE_AND_EXIT_ITEMS,
   ...ACCESSORY_AND_POWER_ITEMS,
 ];

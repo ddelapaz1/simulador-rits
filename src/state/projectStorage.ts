@@ -191,6 +191,8 @@ export function validateImportedProjectJson(
       if (typeof settings.label === 'string') {
         cleanSettings.label = settings.label;
       }
+      if (settings.zInSwapped === true) cleanSettings.zInSwapped = true;
+      if (settings.zOutSwapped === true) cleanSettings.zOutSwapped = true;
     }
 
     const rawMount = rawNode.mount;

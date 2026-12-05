@@ -11,7 +11,21 @@ async function readDownloadBuffer(download: Download): Promise<Buffer> {
 }
 
 async function addModel(page: Page, modelId: string): Promise<void> {
-  await page.getByTestId(`btn-add-model-${modelId}`).click();
+  const button = page.getByTestId(`btn-add-model-${modelId}`);
+  if (!(await button.isVisible())) {
+    // El catàleg està organitzat en submenús desplegables: s'obre el grup de l'equip.
+    await page
+      .getByTestId(`catalog-card-${modelId}`)
+      .locator('xpath=ancestor::div[contains(@class,"catalog-group")][1]//button[contains(@class,"catalog-group-toggle")]')
+      .click();
+  }
+  await button.click();
+}
+
+async function openCatalogGroupByKeyboard(page: Page, groupKey: string): Promise<void> {
+  await tabUntilFocused(page, `catalog-group-toggle-${groupKey}`, 200);
+  const expanded = await page.getByTestId(`catalog-group-toggle-${groupKey}`).getAttribute('aria-expanded');
+  if (expanded !== 'true') await page.keyboard.press('Enter');
 }
 
 async function selectNodeByClick(page: Page, nodeId: string): Promise<void> {
@@ -355,13 +369,18 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('step-2-page')).toBeVisible();
 
-    // Afegir antena, monocanal i sortida RITS només amb Tab + Enter
+    // Afegir antena, bastidor, monocanal i sortida RITS només amb Tab + Enter
+    // (els grups del catàleg es despleguen amb Enter)
+    await openCatalogGroupByKeyboard(page, 'antennas');
     await tabUntilFocused(page, 'btn-add-model-televes-149221');
     await page.keyboard.press('Enter');
+    await openCatalogGroupByKeyboard(page, 'racks');
     await tabUntilFocused(page, 'btn-add-model-televes-5239', 200);
     await page.keyboard.press('Enter');
+    await openCatalogGroupByKeyboard(page, 'monocanal');
     await tabUntilFocused(page, 'btn-add-model-televes-509812', 200);
     await page.keyboard.press('Enter');
+    await openCatalogGroupByKeyboard(page, 'other');
     await tabUntilFocused(page, 'btn-add-model-rits-dist-out');
     await page.keyboard.press('Enter');
 

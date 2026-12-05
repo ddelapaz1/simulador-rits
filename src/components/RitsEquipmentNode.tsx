@@ -22,6 +22,9 @@ export interface RitsNodeData extends Record<string, unknown> {
   pendingSourcePortKey: string | null;
   viewMode?: CanvasViewMode;
   powered?: boolean;
+  /** Càrregues de 75 Ω roscades directament als connectors F d'aquest equip. */
+  screwedLoads?: { portId: string; loadNodeId: string; linkId: string }[];
+  onSelectScrewedLoad?: (loadNodeId: string) => void;
 }
 
 export type RitsFlowNode = Node<RitsNodeData, 'ritsEquipment'>;
@@ -150,7 +153,14 @@ function getHandleStyle(placement: PortPlacement): React.CSSProperties {
   return { left: `${placement.offsetPct}%` };
 }
 
+const SERVICE_BAND_BADGE: Record<string, string> = {
+  FM_DAB: 'FM/DAB',
+  BIII_DAB: 'DAB',
+  SAT_FI: 'FI SAT',
+};
+
 function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel): string | null {
+  if (model.rfSpecs.serviceBand) return SERVICE_BAND_BADGE[model.rfSpecs.serviceBand] ?? null;
   if (model.family === 'monocanal_uhf') {
     const ch = placedNode.settings.channel !== undefined ? `C${placedNode.settings.channel}` : 'C--';
     const gain =
@@ -216,13 +226,15 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
     portCompatibility,
     pendingSourcePortKey,
     powered = true,
+    screwedLoads = [],
+    onSelectScrewedLoad,
   } = data;
-  const layout = getPhysicalLayout(model);
+  const layout = getPhysicalLayout(model, placedNode.settings);
   const tagPlacements = computePortPlacements(model);
   const fullBadge = getPortBadgeText(placedNode, model);
   // Els mòduls muntats són estrets i contigus: només el canal (la resta, al tooltip).
   const badgeText =
-    placedNode.mount && model.family === 'monocanal_uhf'
+    placedNode.mount && model.family === 'monocanal_uhf' && !model.rfSpecs.serviceBand
       ? placedNode.settings.channel !== undefined
         ? `C${placedNode.settings.channel}`
         : 'C--'
@@ -262,6 +274,28 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
         </div>
       )}
 
+      {screwedLoads.map((load) => {
+        const anchor = layout.ports[load.portId];
+        if (!anchor) return null;
+        return (
+          <button
+            key={load.loadNodeId}
+            type="button"
+            className="rits-screwed-load nodrag nopan"
+            style={{ left: anchor.x, top: anchor.y }}
+            title={`Càrrega de 75 Ω (${load.loadNodeId}) roscada al port ${load.portId}. Clica per seleccionar-la.`}
+            aria-label={`Càrrega de 75 Ω ${load.loadNodeId} roscada al port ${load.portId}`}
+            data-testid={`screwed-load-${load.loadNodeId}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectScrewedLoad?.(load.loadNodeId);
+            }}
+          >
+            <ScrewedLoadCap />
+          </button>
+        );
+      })}
+
       {model.ports.map((port) => {
         const anchor = layout.ports[port.id];
         if (!anchor) return null;
@@ -298,6 +332,30 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
         );
       })}
     </div>
+  );
+};
+
+/** Càrrega F de 75 Ω vista de cara: femella hexagonal cromada i tap negre. */
+const ScrewedLoadCap: React.FC = () => {
+  const hex = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i + Math.PI / 6;
+    return `${10 + 9.6 * Math.cos(a)},${10 + 9.6 * Math.sin(a)}`;
+  }).join(' ');
+  return (
+    <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
+      <defs>
+        <radialGradient id="rits-load-chrome" cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#64748b" />
+        </radialGradient>
+      </defs>
+      <polygon points={hex} fill="url(#rits-load-chrome)" stroke="#334155" strokeWidth={0.8} />
+      <circle cx={10} cy={10} r={5.6} fill="#111827" stroke="#475569" strokeWidth={0.6} />
+      <text x={10} y={11.9} textAnchor="middle" fontSize={4.6} fontWeight={800} fill="#f8fafc">
+        75
+      </text>
+    </svg>
   );
 };
 

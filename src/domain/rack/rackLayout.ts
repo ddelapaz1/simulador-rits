@@ -1,4 +1,4 @@
-import type { CatalogEquipmentModel, PlacedNode, RackSystem } from '../../contracts';
+import type { CatalogEquipmentModel, NodeSettings, PlacedNode, RackSystem } from '../../contracts';
 
 /**
  * Geometria i regles mecàniques del bastidor (suport amb carril).
@@ -96,6 +96,27 @@ export function findFirstFreeMount(
     const spec = catalogMap[rackNode.modelId]?.rackSpec;
     if (!spec || spec.system !== model.rackMount.system) continue;
     for (let slot = 0; slot + model.rackMount.widthSlots <= spec.slots; slot += 1) {
+      if (canMountAt(rackNode, model, slot, nodes, catalogMap)) {
+        return { rackNodeId: rackNode.id, slot };
+      }
+    }
+  }
+  return null;
+}
+
+/** Posició lliure més propera a la indicada (per deixar anar un mòdul sobre el bastidor). */
+export function findNearestFreeMount(
+  model: CatalogEquipmentModel,
+  nodes: PlacedNode[],
+  catalogMap: CatalogMap,
+  preferred?: { rackNodeId: string; slot: number },
+): { rackNodeId: string; slot: number } | null {
+  if (!preferred || !model.rackMount) return null;
+  const rackNode = nodes.find((n) => n.id === preferred.rackNodeId);
+  const spec = rackNode ? catalogMap[rackNode.modelId]?.rackSpec : undefined;
+  if (!rackNode || !spec || spec.system !== model.rackMount.system) return null;
+  for (let d = 0; d < spec.slots; d += 1) {
+    for (const slot of d === 0 ? [preferred.slot] : [preferred.slot - d, preferred.slot + d]) {
       if (canMountAt(rackNode, model, slot, nodes, catalogMap)) {
         return { rackNodeId: rackNode.id, slot };
       }
@@ -218,4 +239,34 @@ export function computeSchematicPositions(
     result.set(node.id, { x: node.position.x + dx, y: node.position.y });
   }
   return result;
+}
+
+/**
+ * Fila física (0 = connector superior, 1 = inferior) d'un port dels busos Z d'un
+ * mòdul. Un pont Z és de mida fixa i va en diagonal: uneix la fila 0 d'un mòdul
+ * amb la fila 1 del contigu. Si el mòdul té el bus intercanviat (pont «girat»),
+ * els connectors lògics A i B es troben a les files contràries.
+ */
+export function zBusRow(portId: string, settings?: NodeSettings): 0 | 1 | null {
+  const swappedIn = Boolean(settings?.zInSwapped);
+  const swappedOut = Boolean(settings?.zOutSwapped);
+  switch (portId) {
+    case 'rf_in_a':
+      return swappedIn ? 1 : 0;
+    case 'rf_in_b':
+      return swappedIn ? 0 : 1;
+    case 'rf_out_a':
+      return swappedOut ? 1 : 0;
+    case 'rf_out_b':
+      return swappedOut ? 0 : 1;
+    default:
+      return null;
+  }
+}
+
+/** Bus Z ('in' o 'out') al qual pertany un port de mòdul, o null. */
+export function zBusOf(portId: string): 'in' | 'out' | null {
+  if (portId === 'rf_in_a' || portId === 'rf_in_b') return 'in';
+  if (portId === 'rf_out_a' || portId === 'rf_out_b') return 'out';
+  return null;
 }

@@ -17,10 +17,13 @@ import type { CatalogEquipmentModel, LinkType, PortSpec } from '../contracts';
 import { validateLink } from '../domain';
 import { useProjectStore } from '../state/useProjectStore';
 import {
+  RACK_HEIGHT_PX,
   computeSchematicPositions,
   nearestSlot,
   occupiedSlots,
+  rackWidthPx,
   slotOffsetPx,
+  slotPitchPx,
 } from '../domain/rack/rackLayout';
 import { RitsEdge, type RitsFlowEdge } from './RitsEdge';
 import { RitsRackNode, type RitsRackFlowNode } from './RitsRackNode';
@@ -30,6 +33,7 @@ import {
   type RitsFlowNode,
 } from './RitsEquipmentNode';
 import { SymbolLegend } from './SymbolLegend';
+import { getPhysicalLayout } from './physical/physicalLayout';
 
 const nodeTypes = {
   ritsEquipment: RitsEquipmentNode,
@@ -61,6 +65,25 @@ export interface RitsCanvasProps {
   pendingWiringSource: { nodeId: string; portId: string } | null;
   preferredLinkModel: CatalogEquipmentModel | null;
   onSetWiringErrorBanner: (msg: string | null) => void;
+  /** Resultat d'afegir un equip arrossegant-lo des del catàleg. */
+  onAddEquipmentResult?: (result: { ok: boolean; errorMessage?: string }) => void;
+}
+
+/** Tipus MIME de l'arrossegament d'un model des del catàleg cap al llenç. */
+export const CATALOG_DRAG_MIME = 'application/x-rits-model';
+
+/** Càrrega de 75 Ω roscada directament en un port F d'un altre equip. */
+export interface ScrewedLoad {
+  portId: string;
+  loadNodeId: string;
+  linkId: string;
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  linkId?: string;
+  nodeId?: string;
 }
 
 function inferBestLinkTypeAndModel(
@@ -114,6 +137,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   pendingWiringSource,
   preferredLinkModel,
   onSetWiringErrorBanner,
+  onAddEquipmentResult,
 }) => {
   const { t } = useTranslation();
   const {
@@ -125,10 +149,14 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     addLink,
     removeLink,
     moveToSlot,
+    flipZBridge,
+    addEquipment,
   } = useProjectStore();
   const { project, simulation } = state;
 
-  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const { zoomIn, zoomOut, fitView, screenToFlowPosition } = useReactFlow();
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const catalog = useMemo(() => getActivePhase1Catalog(), []);
 
   const dragOriginRef = useRef<Record<string, { x: number; y: number }>>({});
@@ -204,6 +232,43 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     return map;
   }, [activeSource, project.nodes, project.links, catalogMap, catalog, preferredLinkModel]);
 
+  const selectScrewedLoad = useCallback(
+    (loadNodeId: string) => {
+      onSelectEdge(null);
+      onSelectNode(loadNodeId);
+    },
+    [onSelectNode, onSelectEdge],
+  );
+
+  // Vista física: les càrregues de 75 Ω connectades directament a un port F es dibuixen
+  // roscades sobre el connector de l'equip (no com un equip separat).
+  const screwed = useMemo(() => {
+    const byHost = new Map<string, ScrewedLoad[]>();
+    const hiddenNodeIds = new Set<string>();
+    const hiddenLinkIds = new Set<string>();
+    if (viewMode !== 'physical') return { byHost, hiddenNodeIds, hiddenLinkIds };
+    for (const node of project.nodes) {
+      const model = catalogMap[node.modelId];
+      if (model?.subtype !== 'load_75ohm') continue;
+      const links = project.links.filter(
+        (l) => l.sourceNodeId === node.id || l.targetNodeId === node.id,
+      );
+      if (links.length !== 1 || links[0].linkType !== 'direct_f') continue;
+      const link = links[0];
+      const hostId = link.sourceNodeId === node.id ? link.targetNodeId : link.sourceNodeId;
+      const portId = link.sourceNodeId === node.id ? link.targetPortId : link.sourcePortId;
+      const host = project.nodes.find((n) => n.id === hostId);
+      const hostModel = host ? catalogMap[host.modelId] : undefined;
+      if (!host || !hostModel || hostModel.subtype === 'load_75ohm') continue;
+      const list = byHost.get(hostId) ?? [];
+      list.push({ portId, loadNodeId: node.id, linkId: link.id });
+      byHost.set(hostId, list);
+      hiddenNodeIds.add(node.id);
+      hiddenLinkIds.add(link.id);
+    }
+    return { byHost, hiddenNodeIds, hiddenLinkIds };
+  }, [viewMode, project.nodes, project.links, catalogMap]);
+
   const flowNodes: CanvasFlowNode[] = useMemo(() => {
     const racks: CanvasFlowNode[] = [];
     const others: CanvasFlowNode[] = [];
@@ -213,7 +278,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
 
     for (const node of project.nodes) {
       const model = catalogMap[node.modelId];
-      if (!model) continue;
+      if (!model || screwed.hiddenNodeIds.has(node.id)) continue;
 
       if (model.rackSpec) {
         if (viewMode === 'schematic') continue;
@@ -263,6 +328,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
             : null,
           viewMode,
           powered: poweredNodeIds.has(node.id),
+          screwedLoads: screwed.byHost.get(node.id) ?? [],
+          onSelectScrewedLoad: selectScrewedLoad,
         },
       });
     }
@@ -279,6 +346,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     viewMode,
     poweredNodeIds,
     mountedDrag,
+    screwed,
+    selectScrewedLoad,
   ]);
 
   const isRigidBridge = useCallback(
@@ -290,8 +359,19 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   );
 
   const flowEdges: RitsFlowEdge[] = useMemo(() => {
-    return project.links.map((link) => {
+    const nodeById = new Map(project.nodes.map((n) => [n.id, n]));
+    const anchorOf = (nodeId: string, portId: string) => {
+      if (viewMode !== 'physical') return undefined;
+      const node = nodeById.get(nodeId);
+      const model = node ? catalogMap[node.modelId] : undefined;
+      if (!node || !model || model.rackSpec) return undefined;
+      const anchor = getPhysicalLayout(model, node.settings).ports[portId];
+      return anchor ? { x: anchor.x, y: anchor.y } : undefined;
+    };
+    return project.links.filter((link) => !screwed.hiddenLinkIds.has(link.id)).map((link) => {
       const linkErrors = simulation.wiringErrors.filter((e) => e.linkId === link.id);
+      const sourceAnchor = anchorOf(link.sourceNodeId, link.sourcePortId);
+      const targetAnchor = anchorOf(link.targetNodeId, link.targetPortId);
       return {
         id: link.id,
         type: 'ritsEdge',
@@ -308,10 +388,22 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           errorMessage: linkErrors.map((e) => e.messageCa).join(' · '),
           onRemoveLink: removeLink,
           rigid: viewMode === 'physical' && isRigidBridge(link),
+          ...(sourceAnchor ? { sourceAnchor } : {}),
+          ...(targetAnchor ? { targetAnchor } : {}),
         },
       };
     });
-  }, [project.links, selectedEdgeId, simulation.wiringErrors, removeLink, viewMode, isRigidBridge]);
+  }, [
+    project.links,
+    project.nodes,
+    catalogMap,
+    selectedEdgeId,
+    simulation.wiringErrors,
+    removeLink,
+    viewMode,
+    isRigidBridge,
+    screwed,
+  ]);
 
   const handleNodesChange = useCallback(
     (changes: NodeChange<CanvasFlowNode>[]) => {
@@ -357,6 +449,55 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     [onSelectEdge, onSelectNode, selectedEdgeId],
   );
 
+  /** Posició absoluta al llenç (vista física) d'un node, tingui o no bastidor. */
+  const absolutePositionOf = useCallback(
+    (nodeId: string): { x: number; y: number } | null => {
+      const node = project.nodes.find((n) => n.id === nodeId);
+      if (!node) return null;
+      if (node.mount) {
+        const rack = project.nodes.find((n) => n.id === node.mount?.rackNodeId);
+        const rackModel = rack ? catalogMap[rack.modelId] : undefined;
+        if (rack && rackModel?.rackSpec) {
+          const offset = slotOffsetPx(rackModel, node.mount.slot);
+          return { x: rack.position.x + offset.x, y: rack.position.y + offset.y };
+        }
+      }
+      return node.position;
+    },
+    [project.nodes, catalogMap],
+  );
+
+  /** Connector F femella lliure més proper (radi de 22 px) a un punt del llenç. */
+  const findFreeFPortNear = useCallback(
+    (point: { x: number; y: number }, excludeNodeId: string) => {
+      let best: { nodeId: string; portId: string; dist: number } | null = null;
+      for (const node of project.nodes) {
+        if (node.id === excludeNodeId) continue;
+        const model = catalogMap[node.modelId];
+        if (!model || model.rackSpec || model.subtype === 'load_75ohm') continue;
+        const pos = absolutePositionOf(node.id);
+        if (!pos) continue;
+        const layout = getPhysicalLayout(model, node.settings);
+        for (const port of model.ports) {
+          if (port.role !== 'rf' || port.connector !== 'F_female') continue;
+          const used = project.links.some(
+            (l) =>
+              (l.sourceNodeId === node.id && l.sourcePortId === port.id) ||
+              (l.targetNodeId === node.id && l.targetPortId === port.id),
+          );
+          const anchor = layout.ports[port.id];
+          if (used || !anchor) continue;
+          const dist = Math.hypot(pos.x + anchor.x - point.x, pos.y + anchor.y - point.y);
+          if (dist <= 22 && (!best || dist < best.dist)) {
+            best = { nodeId: node.id, portId: port.id, dist };
+          }
+        }
+      }
+      return best;
+    },
+    [project.nodes, project.links, catalogMap, absolutePositionOf],
+  );
+
   const handleNodeDragStart: OnNodeDrag<CanvasFlowNode> = useCallback((_event, node) => {
     dragOriginRef.current[node.id] = { ...node.position };
   }, []);
@@ -379,8 +520,103 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       if (origin) {
         commitNodeMove(node.id, origin, node.position);
       }
+      // Una càrrega de 75 Ω deixada anar sobre un connector F lliure s'hi rosca.
+      const model = placed ? catalogMap[placed.modelId] : undefined;
+      if (placed && model?.subtype === 'load_75ohm' && viewMode === 'physical') {
+        const alreadyLinked = project.links.some(
+          (l) => l.sourceNodeId === placed.id || l.targetNodeId === placed.id,
+        );
+        const loadPort = model.ports[0];
+        const loadAnchor = loadPort ? getPhysicalLayout(model).ports[loadPort.id] : undefined;
+        if (!alreadyLinked && loadPort && loadAnchor) {
+          const target = findFreeFPortNear(
+            { x: node.position.x + loadAnchor.x, y: node.position.y + loadAnchor.y },
+            placed.id,
+          );
+          if (target) {
+            const attempt = (src: [string, string], dst: [string, string]) =>
+              addLink({
+                sourceNodeId: src[0],
+                sourcePortId: src[1],
+                targetNodeId: dst[0],
+                targetPortId: dst[1],
+                linkType: 'direct_f',
+              });
+            let res = attempt([target.nodeId, target.portId], [placed.id, loadPort.id]);
+            if (!res.ok) res = attempt([placed.id, loadPort.id], [target.nodeId, target.portId]);
+            onSetWiringErrorBanner(res.ok ? null : (res.errorMessage ?? null));
+          }
+        }
+      }
     },
-    [commitNodeMove, moveToSlot, project.nodes, catalogMap],
+    [
+      commitNodeMove,
+      moveToSlot,
+      project.nodes,
+      project.links,
+      catalogMap,
+      viewMode,
+      findFreeFPortNear,
+      addLink,
+      onSetWiringErrorBanner,
+    ],
+  );
+
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    if (event.dataTransfer.types.includes(CATALOG_DRAG_MIME)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    (event: React.DragEvent) => {
+      const modelId = event.dataTransfer.getData(CATALOG_DRAG_MIME);
+      const model = modelId ? catalogMap[modelId] : undefined;
+      if (!model) return;
+      event.preventDefault();
+      const p = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      let preferred: { rackNodeId: string; slot: number } | undefined;
+      if (model.rackMount) {
+        for (const rack of project.nodes) {
+          const rackModel = catalogMap[rack.modelId];
+          if (rackModel?.rackSpec?.system !== model.rackMount.system) continue;
+          const w = rackWidthPx(rackModel);
+          const inside =
+            p.x >= rack.position.x - 30 &&
+            p.x <= rack.position.x + w + 30 &&
+            p.y >= rack.position.y - 60 &&
+            p.y <= rack.position.y + RACK_HEIGHT_PX + 60;
+          if (!inside) continue;
+          const halfModule = (model.rackMount.widthSlots * slotPitchPx(rackModel)) / 2;
+          preferred = {
+            rackNodeId: rack.id,
+            slot: Math.max(0, nearestSlot(rackModel, p.x - rack.position.x - halfModule)),
+          };
+          break;
+        }
+      }
+      const layout = getPhysicalLayout(model);
+      const position = model.rackSpec
+        ? { x: Math.round(p.x - 40), y: Math.round(p.y - 40) }
+        : { x: Math.round(p.x - layout.width / 2), y: Math.round(p.y - layout.height / 2) };
+      const result = addEquipment(model.id, position, preferred);
+      onAddEquipmentResult?.(result);
+    },
+    [catalogMap, screenToFlowPosition, project.nodes, addEquipment, onAddEquipmentResult],
+  );
+
+  const openContextMenu = useCallback(
+    (event: React.MouseEvent | MouseEvent, target: { linkId?: string; nodeId?: string }) => {
+      event.preventDefault();
+      const rect = areaRef.current?.getBoundingClientRect();
+      setContextMenu({
+        x: event.clientX - (rect?.left ?? 0),
+        y: event.clientY - (rect?.top ?? 0),
+        ...target,
+      });
+    },
+    [],
   );
 
   const handleConnectStart = useCallback(
@@ -519,7 +755,13 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         </div>
       </div>
 
-      <div className="rits-canvas-area">
+      <div
+        className="rits-canvas-area"
+        ref={areaRef}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        data-testid="rits-canvas-drop-zone"
+      >
         {project.nodes.length === 0 && (
           <div className="canvas-empty-overlay" data-testid="canvas-empty-state">
             <strong>{t('workspace.emptyCanvasTitle')}</strong>
@@ -544,7 +786,19 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           onPaneClick={() => {
             onSelectNode(null);
             onSelectEdge(null);
+            setContextMenu(null);
           }}
+          onEdgeContextMenu={(event, edge) => {
+            onSelectEdge(edge.id);
+            onSelectNode(null);
+            openContextMenu(event, { linkId: edge.id });
+          }}
+          onNodeContextMenu={(event, node) => {
+            onSelectNode(node.id);
+            onSelectEdge(null);
+            openContextMenu(event, { nodeId: node.id });
+          }}
+          onMoveStart={() => setContextMenu(null)}
           deleteKeyCode={['Delete', 'Backspace']}
           fitView
           fitViewOptions={{ padding: 0.18 }}
@@ -554,7 +808,95 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         >
           <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="#cbd5e1" />
         </ReactFlow>
+        {contextMenu && (
+          <CanvasContextMenu
+            menu={contextMenu}
+            links={project.links}
+            onClose={() => setContextMenu(null)}
+            onFlipBridge={(linkId) => {
+              flipZBridge(linkId);
+              setContextMenu(null);
+            }}
+            onRemoveLink={(linkId) => {
+              removeLink(linkId);
+              onSelectEdge(null);
+              setContextMenu(null);
+            }}
+            onRemoveNode={(nodeId) => {
+              removeEquipment(nodeId);
+              onSelectNode(null);
+              setContextMenu(null);
+            }}
+          />
+        )}
       </div>
+    </div>
+  );
+};
+
+const CanvasContextMenu: React.FC<{
+  menu: ContextMenuState;
+  links: { id: string; linkType: LinkType }[];
+  onClose: () => void;
+  onFlipBridge: (linkId: string) => void;
+  onRemoveLink: (linkId: string) => void;
+  onRemoveNode: (nodeId: string) => void;
+}> = ({ menu, links, onClose, onFlipBridge, onRemoveLink, onRemoveNode }) => {
+  const { t } = useTranslation();
+  const link = menu.linkId ? links.find((l) => l.id === menu.linkId) : undefined;
+  const firstRef = useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    firstRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div
+      className="canvas-context-menu"
+      role="menu"
+      style={{ left: menu.x, top: menu.y }}
+      data-testid="canvas-context-menu"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {link?.linkType === 'bridge_z' && (
+        <button
+          ref={firstRef}
+          type="button"
+          role="menuitem"
+          onClick={() => onFlipBridge(link.id)}
+          data-testid="ctx-flip-bridge"
+        >
+          ⟲ {t('contextMenu.flipBridge')}
+        </button>
+      )}
+      {link && (
+        <button
+          ref={link.linkType === 'bridge_z' ? undefined : firstRef}
+          type="button"
+          role="menuitem"
+          onClick={() => onRemoveLink(link.id)}
+          data-testid="ctx-delete-link"
+        >
+          {t('contextMenu.removeLink')}
+        </button>
+      )}
+      {menu.nodeId && (
+        <button
+          ref={firstRef}
+          type="button"
+          role="menuitem"
+          onClick={() => onRemoveNode(menu.nodeId as string)}
+          data-testid="ctx-delete-node"
+        >
+          {t('contextMenu.removeNode')}
+        </button>
+      )}
+      <button type="button" role="menuitem" className="ctx-cancel" onClick={onClose}>
+        {t('contextMenu.cancel')}
+      </button>
     </div>
   );
 };

@@ -497,7 +497,7 @@ export function simulateHeadend({
     if (model.family === 'monocanal_uhf') {
       const ch = getEffectiveChannel(node, faults);
       const [minCh, maxCh] = model.rfSpecs.channelsSupported ?? [21, 48];
-      if (ch === undefined || ch < minCh || ch > maxCh) {
+      if (!model.rfSpecs.serviceBand && (ch === undefined || ch < minCh || ch > maxCh)) {
         equipmentDiagnostics.push({
           nodeId: node.id,
           modelId: model.id,
@@ -914,7 +914,8 @@ export function simulateHeadend({
         pushToPort(pKey(node.id, 'rf_in_b'), loopedSamples);
 
         // 2. Selective amplification branch (rf_in_a -> amp -> rf_out_b)
-        const targetCh = getEffectiveChannel(node, faults);
+        // Els mòduls FM/DAB, banda III i FI no seleccionen cap canal TDT.
+        const targetCh = model.rfSpecs.serviceBand ? undefined : getEffectiveChannel(node, faults);
         const { gainDb, isAltered } = getEffectiveGain(node, model, faults);
 
         if (targetCh !== undefined) {

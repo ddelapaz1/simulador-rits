@@ -7,6 +7,8 @@ export type EquipmentFamily =
   | 'accessory_power'
   | 'distribution_exit';
 
+export type ServiceBand = 'FM_DAB' | 'BIII_DAB' | 'SAT_FI';
+
 export type EquipmentSubtype =
   | 'attenuator_fixed'
   | 'attenuator_variable'
@@ -99,6 +101,11 @@ export interface CatalogRfSpecs {
   lteRejectionMhz?: number;
   /** Monocanal / amplifier RF specifications */
   channelsSupported?: [number, number];
+  /**
+   * Mòduls T.12 de banda no TDT (FM/DAB, banda III, FI satèl·lit): no seleccionen
+   * cap canal UHF; en una capçalera TDT només deixen passar els busos Z.
+   */
+  serviceBand?: ServiceBand;
   channelBandwidthMhz?: number;
   nominalGainDb?: number;
   gainRegulationRangeDb?: [number, number];

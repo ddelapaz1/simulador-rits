@@ -105,6 +105,9 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
             pendingWiringSource={pendingWiringSource}
             preferredLinkModel={preferredLinkModel}
             onSetWiringErrorBanner={setWiringErrorBanner}
+            onAddEquipmentResult={(result) =>
+              setMountErrorBanner(result.ok ? null : (result.errorMessage ?? null))
+            }
           />
         </ReactFlowProvider>
 

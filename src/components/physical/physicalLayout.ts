@@ -1,4 +1,4 @@
-import type { CatalogEquipmentModel, PortSpec } from '../../contracts';
+import type { CatalogEquipmentModel, NodeSettings, PortSpec } from '../../contracts';
 
 /**
  * Geometria de la vista física 2D (vista frontal dels equips).
@@ -113,7 +113,7 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         kind,
         width: 104,
         height: 300,
-        ports: { dc_out: { x: 52, y: 196, side: 'bottom' } },
+        ports: { dc_out: { x: 52, y: 192.5, side: 'bottom' } },
       };
     case 'generic_psu':
       return {
@@ -180,15 +180,32 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
   }
 }
 
-export function getPhysicalLayout(model: CatalogEquipmentModel): PhysicalLayout {
-  const base = baseLayout(model);
-  const missing = model.ports.filter((p) => !base.ports[p.id]);
-  if (missing.length === 0) return base;
-  const fallback = genericPorts(model, base.width, base.height);
-  const ports = { ...base.ports };
-  for (const p of missing) {
-    const anchor = fallback[p.id];
-    if (anchor) ports[p.id] = anchor;
-  }
-  return { ...base, ports };
+function swapPair(ports: Record<string, PortAnchor>, a: string, b: string): Record<string, PortAnchor> {
+  const pa = ports[a];
+  const pb = ports[b];
+  if (!pa || !pb) return ports;
+  return { ...ports, [a]: pb, [b]: pa };
 }
+
+/**
+ * Geometria física d'un equip. Si el node té els connectors d'un bus Z intercanviats
+ * (pont «girat»), el connector lògic A es dibuixa a la posició del B i viceversa.
+ */
+export function getPhysicalLayout(model: CatalogEquipmentModel, settings?: NodeSettings): PhysicalLayout {
+  const base = baseLayout(model);
+  let ports = base.ports;
+  const missing = model.ports.filter((p) => !ports[p.id]);
+  if (missing.length > 0) {
+    const fallback = genericPorts(model, base.width, base.height);
+    ports = { ...ports };
+    for (const p of missing) {
+      const anchor = fallback[p.id];
+      if (anchor) ports[p.id] = anchor;
+    }
+  }
+  if (settings?.zInSwapped) ports = swapPair(ports, 'rf_in_a', 'rf_in_b');
+  if (settings?.zOutSwapped) ports = swapPair(ports, 'rf_out_a', 'rf_out_b');
+  return ports === base.ports ? base : { ...base, ports };
+}
+
+export { zBusRow } from '../../domain/rack/rackLayout';

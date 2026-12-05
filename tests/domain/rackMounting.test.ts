@@ -6,7 +6,9 @@ import {
   areMountedAdjacent,
   findFirstFreeMount,
   syncMountedPositions,
+  zBusRow,
 } from '../../src/domain/rack/rackLayout';
+import { flipZBridgeChain } from '../../src/domain/rack/zBridges';
 import { PRACTICA_01_SCENARIO } from '../../src/scenarios/practica01';
 import { buildPractica01ReferenceProject } from '../../src/scenarios/practica01Builders';
 
@@ -169,5 +171,66 @@ describe('Muntatge en bastidor, ponts Z de mida fixa i alimentació en cadena', 
     expect(findFirstFreeMount(monoModel, nodes, catalogMap)).toEqual({ rackNodeId: 'rack-1', slot: 1 });
     // Sense bastidor no es pot muntar
     expect(findFirstFreeMount(monoModel, [], catalogMap)).toBeNull();
+  });
+});
+
+describe('Ponts Z en diagonal, gir del pont i mòduls T12 de FM/DAB/FI', () => {
+  it('un pont Z horitzontal (mateixa fila) no encaixa: la mida és fixa i va en diagonal', () => {
+    // m2 té el bus d'entrada girat: el seu connector A queda a la fila inferior, igual que el B d'm1
+    const m2 = { ...mono('m2', 1, 28), settings: { channel: 28, gainDb: 40, zInSwapped: true } };
+    const nodes = syncMountedPositions([rack, mono('m1', 0, 22), m2], catalogMap);
+    const res = validateLink({
+      candidate: { id: 'z', sourceNodeId: 'm1', sourcePortId: 'rf_in_b', targetNodeId: 'm2', targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'televes-5074' },
+      nodes,
+      existingLinks: [],
+      catalogMap,
+    });
+    expect(res.valid).toBe(false);
+    expect(res.errorCode).toBe('not_adjacent');
+  });
+
+  it('girar un pont gira tota la cadena del mateix bus i el muntatge segueix sent correcte', () => {
+    const project = buildPractica01ReferenceProject();
+    const bridge = project.links.find((l) => l.linkType === 'bridge_z' && l.sourcePortId === 'rf_in_b');
+    expect(bridge).toBeDefined();
+    const flip = flipZBridgeChain(project.nodes, project.links, bridge!.id, catalogMap);
+    expect(flip.ok).toBe(true);
+    expect(flip.bus).toBe('in');
+    expect([...(flip.affectedNodeIds ?? [])].sort()).toEqual(['mono-1', 'mono-2', 'mono-3', 'mono-4']);
+    const flipped = flip.nodes!;
+    expect(flipped.filter((n) => n.settings.zInSwapped).length).toBe(4);
+    expect(flipped.some((n) => n.settings.zOutSwapped)).toBe(false);
+    // Les files físiques s'han invertit: el pont continua anant en diagonal
+    const m1 = flipped.find((n) => n.id === 'mono-1');
+    expect(zBusRow('rf_in_b', m1?.settings)).toBe(0);
+    const sim = simulate({ ...project, nodes: flipped });
+    expect(sim.wiringErrors.filter((w) => w.severity === 'error')).toHaveLength(0);
+    // Girar-lo de nou torna a l'estat inicial
+    const back = flipZBridgeChain(flipped, project.links, bridge!.id, catalogMap);
+    expect(back.nodes!.some((n) => n.settings.zInSwapped)).toBe(false);
+  });
+
+  it('els mòduls T12 FM/DAB, banda III i FI es munten al bastidor, consumeixen i no amplifiquen canals TDT', () => {
+    for (const id of ['televes-509012', 'televes-508312', 'televes-508012']) {
+      const model = catalogMap[id];
+      expect(model.rackMount).toEqual({ system: 'T12', widthSlots: 1 });
+      expect(model.rfSpecs.serviceBand).toBeDefined();
+      expect(model.powerSpecs?.currentConsumptionMa).toBeGreaterThan(0);
+    }
+    const nodes: PlacedNode[] = [
+      { id: 'ant-1', modelId: 'televes-149221', position: { x: 0, y: 0 }, settings: {} },
+      rack,
+      { id: 'fi-1', modelId: 'televes-508012', position: { x: 0, y: 0 }, settings: { gainDb: 42 }, mount: { rackNodeId: 'rack-1', slot: 0 } },
+      { id: 'psu-1', modelId: 'televes-549812', position: { x: 0, y: 0 }, settings: {}, mount: { rackNodeId: 'rack-1', slot: 1 } },
+    ];
+    const links: PlacedLink[] = [
+      { id: 'a', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: 'fi-1', targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'televes-214102', lengthMeters: 5 },
+      { id: 'p', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'fi-1', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: 'did-pont-pwr' },
+    ];
+    const sim = simulate(withNodesAndLinks(nodes, links));
+    expect(sim.equipmentDiagnostics.some((d) => d.nodeId === 'fi-1' && d.code === 'invalid_setting')).toBe(false);
+    expect(sim.powerSummary.find((p) => p.psuNodeId === 'psu-1')?.totalLoadMa).toBe(350);
+    const out = sim.measurementPoints['fi-1:rf_out_b'];
+    expect(out?.channels.every((c) => c.levelDbuv === null) ?? true).toBe(true);
   });
 });
