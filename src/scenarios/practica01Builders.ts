@@ -1,4 +1,5 @@
 import { CATALOG_BY_ID } from '../catalog';
+import { syncMountedPositions } from '../domain/rack/rackLayout';
 import {
   CATALOG_VERSION,
   PROJECT_SCHEMA_VERSION,
@@ -23,44 +24,60 @@ function clampAndRoundStep(value: number, min: number, max: number, step: number
   return Number(clamped.toFixed(2));
 }
 
+const RACK_POSITION = { x: 230, y: 60 };
+const LOAD_IN_POSITION = { x: 440, y: -70 };
+const RITS_OUT_POSITION = { x: 420, y: 420 };
+const DC_BRIDGE_ID = 'did-pont-pwr';
+
 function createBaseNodes(gains: [number, number, number, number], includeLoads = true): PlacedNode[] {
   const nodes: PlacedNode[] = [
-    { id: 'ant-1', modelId: 'televes-149221', position: { x: 60, y: 140 }, settings: {} },
-    { id: 'psu-1', modelId: 'televes-549812', position: { x: 260, y: 330 }, settings: {} },
+    { id: 'ant-1', modelId: 'televes-149221', position: { x: 20, y: 70 }, settings: {} },
+    { id: 'rack-1', modelId: 'televes-5239', position: RACK_POSITION, settings: {} },
     {
       id: 'mono-1',
       modelId: 'televes-509812',
-      position: { x: 260, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 22, gainDb: gains[0] },
+      mount: { rackNodeId: 'rack-1', slot: 0 },
     },
     {
       id: 'mono-2',
       modelId: 'televes-509812',
-      position: { x: 440, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 28, gainDb: gains[1] },
+      mount: { rackNodeId: 'rack-1', slot: 1 },
     },
     {
       id: 'mono-3',
       modelId: 'televes-509812',
-      position: { x: 620, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 35, gainDb: gains[2] },
+      mount: { rackNodeId: 'rack-1', slot: 2 },
     },
     {
       id: 'mono-4',
       modelId: 'televes-509812',
-      position: { x: 800, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 44, gainDb: gains[3] },
+      mount: { rackNodeId: 'rack-1', slot: 3 },
+    },
+    {
+      id: 'psu-1',
+      modelId: 'televes-549812',
+      position: { x: 0, y: 0 },
+      settings: {},
+      mount: { rackNodeId: 'rack-1', slot: 4 },
     },
   ];
 
   if (includeLoads) {
     nodes.push(
-      { id: 'load-in', modelId: 'televes-4061', position: { x: 960, y: 40 }, settings: {} },
-      { id: 'load-out', modelId: 'televes-4061', position: { x: 110, y: 235 }, settings: {} },
+      { id: 'load-in', modelId: 'televes-4061', position: LOAD_IN_POSITION, settings: {} },
+      { id: 'load-out', modelId: 'televes-4061', position: { x: 170, y: 300 }, settings: {} },
     );
   }
 
-  nodes.push({ id: 'rits-out', modelId: 'rits-dist-out', position: { x: 980, y: 200 }, settings: {} });
+  nodes.push({ id: 'rits-out', modelId: 'rits-dist-out', position: RITS_OUT_POSITION, settings: {} });
   return nodes;
 }
 
@@ -165,10 +182,11 @@ function createBaseLinks(includeLoadIn: boolean, includeLoadOut: boolean): Place
       catalogModelId: 'televes-214102',
       lengthMeters: 1,
     },
-    { id: 'p1', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'mono-1', targetPortId: 'dc_in', linkType: 'dc_power' },
-    { id: 'p2', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'mono-2', targetPortId: 'dc_in', linkType: 'dc_power' },
-    { id: 'p3', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'mono-3', targetPortId: 'dc_in', linkType: 'dc_power' },
-    { id: 'p4', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'mono-4', targetPortId: 'dc_in', linkType: 'dc_power' },
+    // Alimentació en cadena: font → mono-4 → mono-3 → mono-2 → mono-1 (ponts entre mòduls contigus)
+    { id: 'p1', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'mono-4', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: DC_BRIDGE_ID },
+    { id: 'p2', sourceNodeId: 'mono-4', sourcePortId: 'dc_in', targetNodeId: 'mono-3', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: DC_BRIDGE_ID },
+    { id: 'p3', sourceNodeId: 'mono-3', sourcePortId: 'dc_in', targetNodeId: 'mono-2', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: DC_BRIDGE_ID },
+    { id: 'p4', sourceNodeId: 'mono-2', sourcePortId: 'dc_in', targetNodeId: 'mono-1', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: DC_BRIDGE_ID },
   );
 
   return links;
@@ -196,7 +214,7 @@ function buildDocumentShell(
       group,
     },
     effectiveSeed,
-    nodes,
+    nodes: syncMountedPositions(nodes, CATALOG_BY_ID),
     links,
     activeFaults: [],
     observations,
@@ -305,7 +323,7 @@ export function buildPractica01FailingProject(
   group = '2n STI',
 ): ProjectDocument {
   const nodes = createBaseNodes([41.5, 50.0, 34.0, 40.0], false);
-  nodes.splice(6, 0, { id: 'load-in', modelId: 'televes-4061', position: { x: 960, y: 40 }, settings: {} });
+  nodes.splice(6, 0, { id: 'load-in', modelId: 'televes-4061', position: LOAD_IN_POSITION, settings: {} });
 
   const links = createBaseLinks(true, false);
 
@@ -327,21 +345,30 @@ export function buildPractica01IncompleteProject(
   group = '2n STI',
 ): ProjectDocument {
   const nodes: PlacedNode[] = [
-    { id: 'ant-1', modelId: 'televes-149221', position: { x: 60, y: 140 }, settings: {} },
-    { id: 'psu-1', modelId: 'televes-549812', position: { x: 260, y: 330 }, settings: {} },
+    { id: 'ant-1', modelId: 'televes-149221', position: { x: 20, y: 70 }, settings: {} },
+    { id: 'rack-1', modelId: 'televes-5239', position: RACK_POSITION, settings: {} },
     {
       id: 'mono-1',
       modelId: 'televes-509812',
-      position: { x: 260, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 22, gainDb: 41.5 },
+      mount: { rackNodeId: 'rack-1', slot: 2 },
     },
     {
       id: 'mono-2',
       modelId: 'televes-509812',
-      position: { x: 440, y: 80 },
+      position: { x: 0, y: 0 },
       settings: { channel: 28, gainDb: 30.0 },
+      mount: { rackNodeId: 'rack-1', slot: 3 },
     },
-    { id: 'rits-out', modelId: 'rits-dist-out', position: { x: 980, y: 200 }, settings: {} },
+    {
+      id: 'psu-1',
+      modelId: 'televes-549812',
+      position: { x: 0, y: 0 },
+      settings: {},
+      mount: { rackNodeId: 'rack-1', slot: 0 },
+    },
+    { id: 'rits-out', modelId: 'rits-dist-out', position: RITS_OUT_POSITION, settings: {} },
   ];
 
   const links: PlacedLink[] = [
@@ -381,6 +408,7 @@ export function buildPractica01IncompleteProject(
       targetNodeId: 'mono-1',
       targetPortId: 'dc_in',
       linkType: 'dc_power',
+      catalogModelId: DC_BRIDGE_ID,
     },
   ];
 

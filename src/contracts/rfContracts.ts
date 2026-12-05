@@ -83,7 +83,9 @@ export interface WiringDiagnostic {
     | 'unterminated_75ohm'
     | 'missing_antenna'
     | 'missing_rits_output'
-    | 'disconnected_path';
+    | 'disconnected_path'
+    | 'not_mounted'
+    | 'psu_parallel';
   nodeId?: string;
   portId?: string;
   linkId?: string;
@@ -132,7 +134,8 @@ export interface LinkValidationResult {
     | 'direction_mismatch'
     | 'incompatible_connector_or_z'
     | 'port_occupied'
-    | 'rf_loop';
+    | 'rf_loop'
+    | 'not_adjacent';
   messageCa?: string;
 }
 

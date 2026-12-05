@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getActivePhase1Catalog } from '../catalog';
 import type { CatalogEquipmentModel } from '../contracts';
-import { NormalizedSymbolSvg } from './NormalizedSymbolSvg';
+import { PhysicalFaceplate } from './physical/PhysicalFaceplate';
 
 export interface CatalogPanelProps {
   onAddEquipment: (modelId: string) => void;
@@ -11,12 +11,14 @@ export interface CatalogPanelProps {
 }
 
 type CatalogGroupKey =
+  | 'rack'
   | 'antenna_uhf'
   | 'monocanal_uhf'
   | 'passive_and_exit'
   | 'accessory_power';
 
 function resolveGroupKey(model: CatalogEquipmentModel): CatalogGroupKey {
+  if (model.rackSpec) return 'rack';
   if (model.family === 'antenna_uhf') return 'antenna_uhf';
   if (model.family === 'monocanal_uhf') return 'monocanal_uhf';
   if (
@@ -30,7 +32,13 @@ function resolveGroupKey(model: CatalogEquipmentModel): CatalogGroupKey {
 }
 
 function isLinkOnlyModel(model: CatalogEquipmentModel): boolean {
-  return model.subtype === 'coax_rg6' || model.subtype === 'bridge_z' || model.ports.length === 0;
+  if (model.rackSpec) return false;
+  return (
+    model.subtype === 'coax_rg6' ||
+    model.subtype === 'bridge_z' ||
+    model.subtype === 'bridge_dc' ||
+    model.ports.length === 0
+  );
 }
 
 export const CatalogPanel: React.FC<CatalogPanelProps> = ({
@@ -59,6 +67,7 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
     useMemo(() => {
       const order: CatalogGroupKey[] = [
         'antenna_uhf',
+        'rack',
         'monocanal_uhf',
         'passive_and_exit',
         'accessory_power',
@@ -108,7 +117,7 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
                     data-testid={`catalog-card-${item.id}`}
                   >
                     <div className="catalog-card-top">
-                      <div className="catalog-thumb" aria-hidden="true">
+                      <div className={`catalog-thumb${linkOnly ? '' : ' catalog-thumb-physical'}`} aria-hidden="true">
                         {linkOnly ? (
                           <svg viewBox="0 0 44 34" width={40} height={30}>
                             {item.subtype === 'bridge_z' ? (
@@ -131,12 +140,7 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
                             )}
                           </svg>
                         ) : (
-                          <NormalizedSymbolSvg
-                            family={item.family}
-                            subtype={item.subtype}
-                            width={40}
-                            height={30}
-                          />
+                          <PhysicalFaceplate model={item} maxWidth={52} maxHeight={66} />
                         )}
                       </div>
                       <div className="catalog-card-meta">

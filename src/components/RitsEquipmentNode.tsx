@@ -8,6 +8,10 @@ import type {
   WiringDiagnostic,
 } from '../contracts';
 import { NormalizedSymbolSvg } from './NormalizedSymbolSvg';
+import { PhysicalFaceplate } from './physical/PhysicalFaceplate';
+import { getPhysicalLayout, type AnchorSide } from './physical/physicalLayout';
+
+export type CanvasViewMode = 'physical' | 'schematic';
 
 export interface RitsNodeData extends Record<string, unknown> {
   placedNode: PlacedNode;
@@ -16,6 +20,8 @@ export interface RitsNodeData extends Record<string, unknown> {
   wiringDiagnostics: WiringDiagnostic[];
   portCompatibility: Record<string, { compatible: boolean; reason?: string }>;
   pendingSourcePortKey: string | null;
+  viewMode?: CanvasViewMode;
+  powered?: boolean;
 }
 
 export type RitsFlowNode = Node<RitsNodeData, 'ritsEquipment'>;
@@ -167,7 +173,145 @@ function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel):
   return null;
 }
 
+const SIDE_TO_POSITION: Record<AnchorSide, Position> = {
+  left: Position.Left,
+  right: Position.Right,
+  top: Position.Top,
+  bottom: Position.Bottom,
+};
+
+function getCompatClass(
+  portKey: string,
+  pendingSourcePortKey: string | null,
+  portCompatibility: Record<string, { compatible: boolean; reason?: string }>,
+): string {
+  if (pendingSourcePortKey === portKey) return 'rits-handle-active-source';
+  const compat = portCompatibility[portKey];
+  if (!compat) return '';
+  return compat.compatible ? 'rits-handle-compatible' : 'rits-handle-incompatible';
+}
+
+function getPortTitle(
+  port: PortSpec,
+  compat: { compatible: boolean; reason?: string } | undefined,
+): string {
+  return [
+    `${port.labelCa} (${port.role === 'dc_power' ? '+24 Vcc' : 'RF 75 Ω'})`,
+    port.zBridgeFamily ? `Família Z: ${port.zBridgeFamily}` : null,
+    compat && !compat.compatible && compat.reason ? `Incompatible: ${compat.reason}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }> = ({
+  data,
+  selected,
+}) => {
+  const {
+    placedNode,
+    model,
+    equipmentDiagnostics,
+    wiringDiagnostics,
+    portCompatibility,
+    pendingSourcePortKey,
+    powered = true,
+  } = data;
+  const layout = getPhysicalLayout(model);
+  const tagPlacements = computePortPlacements(model);
+  const fullBadge = getPortBadgeText(placedNode, model);
+  // Els mòduls muntats són estrets i contigus: només el canal (la resta, al tooltip).
+  const badgeText =
+    placedNode.mount && model.family === 'monocanal_uhf'
+      ? placedNode.settings.channel !== undefined
+        ? `C${placedNode.settings.channel}`
+        : 'C--'
+      : fullBadge;
+  const diagnostics = [...equipmentDiagnostics, ...wiringDiagnostics];
+  const hasError = diagnostics.some((d) => d.severity === 'error');
+  const hasWarning = !hasError && diagnostics.length > 0;
+
+  return (
+    <div
+      className={[
+        'rits-node-physical',
+        selected ? 'rits-node-selected' : '',
+        hasError ? 'rits-node-error' : hasWarning ? 'rits-node-warning' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={{ width: layout.width, height: layout.height }}
+      data-testid={`rits-node-${placedNode.id}`}
+      aria-label={`${model.nameCa} (${placedNode.id})`}
+      title={`${model.nameCa} · ${model.manufacturer} ${model.reference}${fullBadge ? ` · ${fullBadge}` : ''}`}
+    >
+      <div className="rits-physical-caption">
+        <span className="rits-node-id">{placedNode.settings.label || placedNode.id}</span>
+        {badgeText && <span className="rits-node-chip">{badgeText}</span>}
+      </div>
+
+      <PhysicalFaceplate model={model} settings={placedNode.settings} powered={powered} />
+
+      {diagnostics.length > 0 && (
+        <div
+          className={`rits-physical-alert ${hasError ? 'status-error' : 'status-warning'}`}
+          title={diagnostics.map((d) => d.messageCa).join(' | ')}
+          aria-label={diagnostics[0]?.messageCa}
+        >
+          !
+        </div>
+      )}
+
+      {model.ports.map((port) => {
+        const anchor = layout.ports[port.id];
+        if (!anchor) return null;
+        const portKey = `${placedNode.id}:${port.id}`;
+        const compat = portCompatibility[portKey];
+        const position = SIDE_TO_POSITION[anchor.side];
+        const shortTag = tagPlacements[port.id]?.shortTag ?? getShortPortTag(port);
+        return (
+          <Handle
+            key={port.id}
+            id={port.id}
+            type="source"
+            position={position}
+            style={{
+              left: anchor.x,
+              top: anchor.y,
+              right: 'auto',
+              bottom: 'auto',
+              transform: 'translate(-50%, -50%)',
+            }}
+            className={[
+              'rits-handle',
+              'rits-handle-physical',
+              port.role === 'dc_power' ? 'rits-handle-dc' : 'rits-handle-rf',
+              getCompatClass(portKey, pendingSourcePortKey, portCompatibility),
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            title={getPortTitle(port, compat)}
+            data-testid={`port-handle-${placedNode.id}-${port.id}`}
+          >
+            <span className={`port-tag port-tag-${position.toLowerCase()}`}>{shortTag}</span>
+          </Handle>
+        );
+      })}
+    </div>
+  );
+};
+
 export const RitsEquipmentNode: React.FC<NodeProps<RitsFlowNode>> = ({ data, selected }) => {
+  if (data.viewMode !== 'schematic') {
+    return <PhysicalEquipmentNode data={data} selected={Boolean(selected)} />;
+  }
+  return <SchematicEquipmentNode data={data} selected={Boolean(selected)} />;
+};
+
+const SchematicEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }> = ({
+  data,
+  selected,
+}) => {
   const {
     placedNode,
     model,

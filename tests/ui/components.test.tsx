@@ -109,10 +109,18 @@ describe('Simulador RITS UI integration', () => {
   it('supports adding equipment, datasheet modal, keyboard wiring checks, meter compare A/B, 3-layer verification, and delivery', () => {
     render(<App />);
 
-    // Step 2: add antenna + PSU
+    // Step 2: add antenna; a T12 module or PSU cannot be added before the rack
     fireEvent.click(screen.getByTestId('step-tab-2'));
     fireEvent.click(screen.getByTestId('btn-add-model-televes-149221'));
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-509812'));
+    expect(screen.getByTestId('mount-error-banner')).toHaveTextContent('5239');
+    expect(screen.queryByTestId('pick-node-mono-1')).not.toBeInTheDocument();
+
+    // Rack first, then the T12 PSU is mounted on it
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-5239'));
     fireEvent.click(screen.getByTestId('btn-add-model-televes-549812'));
+    expect(screen.queryByTestId('mount-error-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pick-node-psu-1')).toBeInTheDocument();
 
     // Open datasheet modal
     fireEvent.click(screen.getByTestId('btn-datasheet-televes-509812'));
@@ -191,21 +199,34 @@ describe('Simulador RITS UI integration', () => {
     fireEvent.click(screen.getByTestId('btn-toggle-legend'));
     expect(screen.getByTestId('symbol-legend-panel')).toBeInTheDocument();
 
-    // Pick monocanal node in inspector and test nudge + undo/redo
+    // Mounted modules only slide along the rail: mono-1 is blocked by mono-2, the PSU can move right
     fireEvent.click(screen.getByTestId('pick-node-mono-1'));
-    expect(screen.getByText(/X: 260 · Y: 80/)).toBeInTheDocument();
-
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 1 de 16');
+    expect(screen.queryByTestId('nudge-up')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('nudge-right'));
-    expect(screen.getByText(/X: 280 · Y: 80/)).toBeInTheDocument();
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 1 de 16');
 
-    // Undo restores X: 260
+    fireEvent.click(screen.getByTestId('btn-inspector-deselect'));
+    fireEvent.click(screen.getByTestId('pick-node-psu-1'));
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 5 de 16');
+    fireEvent.click(screen.getByTestId('nudge-right'));
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 6 de 16');
+
+    // Undo restores slot 5, redo moves it again to slot 6
     fireEvent.click(screen.getByTestId('btn-undo'));
-    expect(screen.getByText(/X: 260 · Y: 80/)).toBeInTheDocument();
-
-    // Redo restores X: 280
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 5 de 16');
     fireEvent.click(screen.getByTestId('btn-redo'));
-    expect(screen.getByText(/X: 280 · Y: 80/)).toBeInTheDocument();
+    expect(screen.getByTestId('inspector-rack-slot')).toHaveTextContent('posició 6 de 16');
 
+    // Free-standing equipment still moves in X/Y
+    fireEvent.click(screen.getByTestId('btn-inspector-deselect'));
+    fireEvent.click(screen.getByTestId('pick-node-ant-1'));
+    expect(screen.getByText(/X: 20 · Y: 70/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('nudge-right'));
+    expect(screen.getByText(/X: 40 · Y: 70/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('btn-inspector-deselect'));
+    fireEvent.click(screen.getByTestId('pick-node-mono-1'));
     // Delete node removes it and its links, then Undo restores it
     fireEvent.click(screen.getByTestId('btn-delete-node'));
     expect(screen.queryByTestId('pick-node-mono-1')).not.toBeInTheDocument();

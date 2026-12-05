@@ -73,14 +73,15 @@ export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
     },
     {
       id: 'dc_in',
-      labelCa: 'Alimentació +24 Vcc',
-      labelEs: 'Alimentación +24 Vcc',
+      labelCa: 'Alimentació +24 Vcc (PWR, pas al mòdul veí)',
+      labelEs: 'Alimentación +24 Vcc (PWR, paso al módulo vecino)',
       role: 'dc_power',
-      direction: 'in',
+      // Connector PWR amb pas: rep l'alimentació d'un costat i la passa al mòdul contigu.
+      direction: 'bidirectional',
       connector: 'DC_bus',
       acceptedLinkTypes: ['dc_power'],
       impedanceOhm: null,
-      maxConnections: 1,
+      maxConnections: 2,
     },
   ];
 }

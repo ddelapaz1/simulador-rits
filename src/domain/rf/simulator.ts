@@ -23,6 +23,7 @@ import { fieldStrengthToTerminalDbuv, getAntennaGainAtFreq } from './antennas';
 import { computeCoaxLossDb } from './coax';
 import { getInternalRfPortEdges, validateLink } from './linkValidator';
 import { aggregatePowerDbuv } from './rounding';
+import { getMountProblem } from '../rack/rackLayout';
 
 export interface SimulateHeadendParams {
   project: ProjectDocument;
@@ -78,6 +79,8 @@ function mapValidationErrorToWiringCode(
       return 'port_occupied';
     case 'rf_loop':
       return 'rf_loop';
+    case 'not_adjacent':
+      return 'not_mounted';
     default:
       return 'incompatible_connector_or_z';
   }
@@ -287,6 +290,20 @@ export function simulateHeadend({
     }
   }
 
+  // 1b. Muntatge mecànic obligatori en bastidor (mòduls de capçalera i fonts T12)
+  for (const node of project.nodes) {
+    const problem = getMountProblem(node, project.nodes, catalogMap);
+    if (problem) {
+      wiringErrors.push({
+        id: `mount-${node.id}`,
+        severity: 'error',
+        code: 'not_mounted',
+        nodeId: node.id,
+        messageCa: problem,
+      });
+    }
+  }
+
   // 2. Check missing essential nodes & unused 75 Ω terminations
   const antennaNodes = project.nodes.filter(
     (n) => catalogMap[n.modelId]?.family === 'antenna_uhf',
@@ -337,16 +354,19 @@ export function simulateHeadend({
   }
 
   // 3. DC power supply analysis
-  const psuNodes = project.nodes.filter((n) => {
-    const m = catalogMap[n.modelId];
-    return m?.family === 'accessory_power' || m?.subtype === 'power_supply';
-  });
+  // L'alimentació es propaga sense sentit (pont de mòdul a mòdul) des de cada font,
+  // sense travessar altres fonts. Un equip abastat per dues fonts indica fonts en paral·lel.
+  const psuNodes = project.nodes.filter(
+    (n) => catalogMap[n.modelId]?.subtype === 'power_supply',
+  );
+  const psuNodeIds = new Set(psuNodes.map((n) => n.id));
 
   const dcLinks = validLinks.filter((l) => l.linkType === 'dc_power');
   const poweredNodeIds = new Set<string>();
   const psuOverloadedNodeIds = new Set<string>();
   const nodeFailedByPsuFault = new Set<string>();
   const powerSummary: PsuLoadSummary[] = [];
+  const feedingPsusByNode = new Map<string, string[]>();
 
   for (const psuNode of psuNodes) {
     const psuModel = catalogMap[psuNode.modelId];
@@ -357,7 +377,7 @@ export function simulateHeadend({
     );
     const maxOutputCurrentMa = psuModel.powerSpecs?.maxOutputCurrentMa ?? 0;
 
-    // BFS along non-cut DC links from PSU
+    // BFS (no dirigit) pels enllaços CC no tallats des de la font
     const fedSet = new Set<string>();
     const queue: string[] = [psuNode.id];
     const visitedDc = new Set<string>([psuNode.id]);
@@ -365,15 +385,22 @@ export function simulateHeadend({
     while (queue.length > 0) {
       const currentId = queue.shift() as string;
       for (const dcLink of dcLinks) {
-        if (dcLink.sourceNodeId !== currentId) continue;
+        let otherId: string | null = null;
+        if (dcLink.sourceNodeId === currentId) otherId = dcLink.targetNodeId;
+        else if (dcLink.targetNodeId === currentId) otherId = dcLink.sourceNodeId;
+        if (!otherId || visitedDc.has(otherId)) continue;
         const { cutFault } = getLinkFaults(dcLink, faults);
         if (cutFault) continue;
-        const targetId = dcLink.targetNodeId;
-        if (!visitedDc.has(targetId)) {
-          visitedDc.add(targetId);
-          fedSet.add(targetId);
-          queue.push(targetId);
+        visitedDc.add(otherId);
+        if (psuNodeIds.has(otherId)) {
+          const list = feedingPsusByNode.get(otherId) ?? [];
+          feedingPsusByNode.set(otherId, [...list, psuNode.id]);
+          continue;
         }
+        fedSet.add(otherId);
+        const list = feedingPsusByNode.get(otherId) ?? [];
+        feedingPsusByNode.set(otherId, [...list, psuNode.id]);
+        queue.push(otherId);
       }
     }
 
@@ -401,10 +428,10 @@ export function simulateHeadend({
         nodeId: psuNode.id,
         modelId: psuModel.id,
         code: 'psu_overcurrent',
-        severity: 'warning',
+        severity: 'error',
         measuredValue: totalLoadMa,
         limitValue: maxOutputCurrentMa,
-        messageCa: `Sobrecàrrega de corrent a ${psuModel.nameCa}: ${totalLoadMa} mA > ${maxOutputCurrentMa} mA.`,
+        messageCa: `Sobrecàrrega de corrent a ${psuModel.nameCa}: la suma de consums de la cadena (${totalLoadMa} mA) supera el màxim de la font (${maxOutputCurrentMa} mA). Cal repartir els mòduls i afegir una segona font.`,
       });
     }
 
@@ -418,6 +445,23 @@ export function simulateHeadend({
         }
       }
     }
+  }
+
+  // Fonts connectades entre si (directament o a través de la cadena de mòduls)
+  const parallelReported = new Set<string>();
+  for (const [nodeId, psuIds] of feedingPsusByNode) {
+    const unique = Array.from(new Set(psuIds));
+    if (unique.length < 2) continue;
+    const key = [...unique].sort().join('|');
+    if (parallelReported.has(key)) continue;
+    parallelReported.add(key);
+    wiringErrors.push({
+      id: `psu-parallel-${key}`,
+      severity: 'error',
+      code: 'psu_parallel',
+      nodeId,
+      messageCa: `Fonts d'alimentació en paral·lel (${unique.join(', ')}): cada font ha d'alimentar el seu propi grup de mòduls; cal obrir la cadena d'alimentació entre els dos grups.`,
+    });
   }
 
   const unpoweredNodeIds = new Set<string>();

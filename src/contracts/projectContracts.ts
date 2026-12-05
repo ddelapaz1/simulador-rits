@@ -12,11 +12,21 @@ export interface NodeSettings {
   label?: string;
 }
 
+export interface RackMount {
+  /** Identificador del node bastidor on està muntat l'equip. */
+  rackNodeId: string;
+  /** Primera posició (0..slots-1) que ocupa l'equip al bastidor. */
+  slot: number;
+}
+
 export interface PlacedNode {
   id: string;
   modelId: string;
+  /** Posició absoluta al llenç (per als equips muntats es deriva del bastidor i la posició). */
   position: { x: number; y: number };
   settings: NodeSettings;
+  /** Present si l'equip està muntat en un bastidor. */
+  mount?: RackMount;
 }
 
 export interface PlacedLink {

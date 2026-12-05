@@ -18,6 +18,12 @@
 - [x] Pruebas E2E Playwright en Chromium y Firefox a `1366 × 768` (flujo completo Apte/No apte, flujo solo teclado, recarga `localStorage` y PDF incompleto).
 - [x] Flujo GitHub Actions y despliegue estático en GitHub Pages.
 
+## Mejoras tras la primera revisión docente (2026-12-04)
+- [x] Vista física con carátulas vectoriales de los equipos (Televés T.12, fuente 549812, Ikusi SZB, didácticos) y conmutador Física/Esquema.
+- [x] Soporte con carril Televés 5239 (y carril didáctico) obligatorio antes de los módulos; montaje contiguo por posiciones.
+- [x] Puentes Z de medida fija (solo entre contiguos, en ambos sentidos) y puentes de alimentación en cadena con control de consumo máximo de la fuente.
+- [x] Contratos 1.1.0, pruebas de dominio (`tests/domain/rackMounting.test.ts`), UI y E2E actualizadas.
+
 ## Alcance pendiente para fases posteriores
 ### Fase 2 (pendiente de autorización tras revisión docente)
 - Incorporar amplificadores de banda ancha y centrales programables al catálogo activo de la interfaz.

@@ -23,6 +23,13 @@ import {
   simulateHeadend,
   validateLink,
 } from '../domain';
+import {
+  areMountedAdjacent,
+  canMountAt,
+  findFirstFreeMount,
+  hasCompatibleRack,
+  syncMountedPositions,
+} from '../domain/rack/rackLayout';
 import { buildPractica01ReferenceProject, PRACTICA_01, SCENARIOS_BY_ID } from '../scenarios';
 import {
   createEmptyProject,
@@ -158,7 +165,7 @@ function nextNodeId(model: CatalogEquipmentModel, nodes: PlacedNode[]): string {
           : model.subtype === 'filter_lte'
             ? 'flt'
             : 'atn',
-    accessory_power: 'psu',
+    accessory_power: model.subtype === 'rack_rail' ? 'rack' : 'psu',
     distribution_exit: 'rits',
   };
   const prefix = prefixMap[model.family] ?? 'eq';
@@ -184,20 +191,25 @@ function defaultPositionForNewNode(
   nodes: PlacedNode[],
 ): { x: number; y: number } {
   const count = nodes.length;
+  // Posicions pensades per a la vista física (mòduls T.12 de ~52 × 300 px).
   if (model.family === 'antenna_uhf') {
-    return { x: 60, y: 140 + (count % 3) * 70 };
+    return { x: 20, y: 70 + (count % 3) * 110 };
   }
   if (model.family === 'monocanal_uhf') {
     const monoCount = nodes.filter((n) => n.id.startsWith('mono')).length;
-    return { x: 250 + monoCount * 180, y: 80 };
+    return { x: 250 + monoCount * 110, y: 60 };
+  }
+  if (model.rackSpec) {
+    const rackCount = nodes.filter((n) => n.id.startsWith('rack')).length;
+    return { x: 230, y: 60 + rackCount * 380 };
   }
   if (model.family === 'accessory_power') {
-    return { x: 250, y: 310 };
+    return { x: 250, y: 430 };
   }
   if (model.family === 'distribution_exit') {
-    return { x: 960, y: 200 };
+    return { x: 760, y: 250 };
   }
-  return { x: 180 + (count % 5) * 140, y: 220 + Math.floor(count / 5) * 90 };
+  return { x: 400 + (count % 5) * 100, y: 430 + Math.floor(count / 5) * 90 };
 }
 
 export function recomputeProjectBundle(
@@ -211,6 +223,7 @@ export function recomputeProjectBundle(
 
   const hydrated: ProjectDocument = {
     ...project,
+    nodes: syncMountedPositions(project.nodes, deps.catalogMap),
     ictProfileId: ictProfile.id,
     effectiveSeed,
     updatedAt: touchUpdatedAt ? new Date().toISOString() : project.updatedAt,
@@ -285,7 +298,13 @@ export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): Project
 export type ProjectStoreAction =
   | { type: 'UPDATE_STUDENT'; student: Partial<StudentInfo> }
   | { type: 'UPDATE_OBSERVATIONS'; observations: string }
-  | { type: 'ADD_EQUIPMENT'; modelId: string; position?: { x: number; y: number } }
+  | {
+      type: 'ADD_EQUIPMENT';
+      modelId: string;
+      position?: { x: number; y: number };
+      mount?: { rackNodeId: string; slot: number };
+    }
+  | { type: 'MOVE_TO_SLOT'; nodeId: string; slot: number }
   | { type: 'SET_NODES_POSITIONS_LIVE'; updates: { id: string; position: { x: number; y: number } }[] }
   | { type: 'COMMIT_NODE_MOVE'; nodeId: string; fromPosition: { x: number; y: number }; toPosition: { x: number; y: number } }
   | { type: 'NUDGE_NODE'; nodeId: string; dx: number; dy: number }
@@ -381,15 +400,49 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         const id = nextNodeId(model, state.project.nodes);
         const position = action.position ?? defaultPositionForNewNode(model, state.project.nodes);
         const settings = defaultSettingsForModel(model);
-        const newNode: PlacedNode = { id, modelId: model.id, position, settings };
+        const newNode: PlacedNode = {
+          id,
+          modelId: model.id,
+          position,
+          settings,
+          ...(action.mount ? { mount: action.mount } : {}),
+        };
         const nextProject: ProjectDocument = {
           ...state.project,
           nodes: [...state.project.nodes, newNode],
           actionLog: appendLog(
             state.project.actionLog,
             'equipment_added',
-            `Afegit ${model.nameCa} (${model.reference}) com a "${id}".`,
+            action.mount
+              ? `Muntat ${model.nameCa} (${model.reference}) com a "${id}" al bastidor "${action.mount.rackNodeId}", posició ${action.mount.slot + 1}.`
+              : `Afegit ${model.nameCa} (${model.reference}) com a "${id}".`,
             { nodeId: id, modelId: model.id },
+          ),
+        };
+        return commitWithHistory(nextProject);
+      }
+
+      case 'MOVE_TO_SLOT': {
+        const target = state.project.nodes.find((n) => n.id === action.nodeId);
+        const model = target ? deps.catalogMap[target.modelId] : undefined;
+        if (!target?.mount || !model || target.mount.slot === action.slot) return state;
+        const rackNode = state.project.nodes.find((n) => n.id === target.mount?.rackNodeId);
+        if (
+          !rackNode ||
+          !canMountAt(rackNode, model, action.slot, state.project.nodes, deps.catalogMap, target.id)
+        ) {
+          return state;
+        }
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          nodes: state.project.nodes.map((n) =>
+            n.id === target.id && n.mount ? { ...n, mount: { ...n.mount, slot: action.slot } } : n,
+          ),
+          actionLog: appendLog(
+            state.project.actionLog,
+            'setting_changed',
+            `Desplaçat "${target.id}" a la posició ${action.slot + 1} del bastidor "${rackNode.id}".`,
+            { nodeId: target.id, slot: action.slot },
           ),
         };
         return commitWithHistory(nextProject);
@@ -433,6 +486,12 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
       case 'NUDGE_NODE': {
         const target = state.project.nodes.find((n) => n.id === action.nodeId);
         if (!target) return state;
+        if (target.mount) {
+          // Els equips muntats només es desplacen d'una posició a la dreta o a l'esquerra del carril.
+          if (action.dx === 0) return state;
+          const slot = target.mount.slot + (action.dx > 0 ? 1 : -1);
+          return projectReducer(state, { type: 'MOVE_TO_SLOT', nodeId: target.id, slot });
+        }
         const nextPos = {
           x: Math.max(0, Math.round(target.position.x + action.dx)),
           y: Math.max(0, Math.round(target.position.y + action.dy)),
@@ -450,20 +509,26 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         const target = state.project.nodes.find((n) => n.id === action.nodeId);
         if (!target) return state;
         const model = deps.catalogMap[target.modelId];
+        // Retirar un bastidor desmunta també els equips que hi ha fixats.
+        const removedIds = new Set<string>([action.nodeId]);
+        for (const n of state.project.nodes) {
+          if (n.mount?.rackNodeId === action.nodeId) removedIds.add(n.id);
+        }
         const remainingLinks = state.project.links.filter(
-          (l) => l.sourceNodeId !== action.nodeId && l.targetNodeId !== action.nodeId,
+          (l) => !removedIds.has(l.sourceNodeId) && !removedIds.has(l.targetNodeId),
         );
         const removedLinkCount = state.project.links.length - remainingLinks.length;
+        const removedMounted = removedIds.size - 1;
         const nextProject: ProjectDocument = {
           ...state.project,
-          nodes: state.project.nodes.filter((n) => n.id !== action.nodeId),
+          nodes: state.project.nodes.filter((n) => !removedIds.has(n.id)),
           links: remainingLinks,
           actionLog: appendLog(
             state.project.actionLog,
             'equipment_removed',
             `Eliminat ${model?.nameCa ?? target.modelId} ("${target.id}")${
-              removedLinkCount > 0 ? ` i ${removedLinkCount} enllaç(os) connectats.` : '.'
-            }`,
+              removedMounted > 0 ? `, amb ${removedMounted} equip(s) muntats,` : ''
+            }${removedLinkCount > 0 ? ` i ${removedLinkCount} enllaç(os) connectats.` : '.'}`,
             { nodeId: target.id, removedLinks: removedLinkCount },
           ),
         };
@@ -664,7 +729,11 @@ export interface ProjectStoreContextValue {
   canRedo: boolean;
   updateStudent: (student: Partial<StudentInfo>) => void;
   updateObservations: (observations: string) => void;
-  addEquipment: (modelId: string, position?: { x: number; y: number }) => void;
+  addEquipment: (
+    modelId: string,
+    position?: { x: number; y: number },
+  ) => { ok: boolean; errorMessage?: string };
+  moveToSlot: (nodeId: string, slot: number) => void;
   setNodesPositionsLive: (updates: { id: string; position: { x: number; y: number } }[]) => void;
   commitNodeMove: (
     nodeId: string,
@@ -722,8 +791,35 @@ export const ProjectStoreProvider: React.FC<{
     dispatch({ type: 'UPDATE_OBSERVATIONS', observations });
   }, []);
 
-  const addEquipment = useCallback((modelId: string, position?: { x: number; y: number }) => {
-    dispatch({ type: 'ADD_EQUIPMENT', modelId, position });
+  const addEquipment = useCallback(
+    (modelId: string, position?: { x: number; y: number }) => {
+      const model = deps.catalogMap[modelId];
+      if (!model) return { ok: false, errorMessage: 'Model de catàleg inexistent.' };
+      if (model.rackMount) {
+        const mount = findFirstFreeMount(model, state.project.nodes, deps.catalogMap);
+        if (!mount) {
+          const hasRack = hasCompatibleRack(model.rackMount.system, state.project.nodes, deps.catalogMap);
+          const rackName = model.rackMount.system === 'T12'
+            ? 'el suport amb carril Televés 5239'
+            : 'el carril didàctic per a mòduls Z';
+          return {
+            ok: false,
+            errorMessage: hasRack
+              ? `No queden ${model.rackMount.widthSlots > 1 ? `${model.rackMount.widthSlots} posicions contigües lliures` : 'posicions lliures'} al bastidor per a ${model.nameCa}. Afegeix un altre bastidor o allibera espai.`
+              : `Abans de muntar ${model.nameCa} cal instal·lar ${rackName}: els mòduls es fixen al carril l'un al costat de l'altre.`,
+          };
+        }
+        dispatch({ type: 'ADD_EQUIPMENT', modelId, position, mount });
+        return { ok: true };
+      }
+      dispatch({ type: 'ADD_EQUIPMENT', modelId, position });
+      return { ok: true };
+    },
+    [deps.catalogMap, state.project.nodes],
+  );
+
+  const moveToSlot = useCallback((nodeId: string, slot: number) => {
+    dispatch({ type: 'MOVE_TO_SLOT', nodeId, slot });
   }, []);
 
   const setNodesPositionsLive = useCallback(
@@ -776,6 +872,15 @@ export const ProjectStoreProvider: React.FC<{
       }
 
       const id = nextLinkId(state.project.links);
+      // Entre equips contigus del bastidor, l'alimentació va amb pont d'alimentació.
+      let catalogModelId = input.catalogModelId;
+      if (
+        input.linkType === 'dc_power' &&
+        !catalogModelId &&
+        areMountedAdjacent(sourceNode, targetNode, deps.catalogMap)
+      ) {
+        catalogModelId = Object.values(deps.catalogMap).find((m) => m.subtype === 'bridge_dc')?.id;
+      }
       const newLink: PlacedLink = {
         id,
         sourceNodeId: input.sourceNodeId,
@@ -783,7 +888,7 @@ export const ProjectStoreProvider: React.FC<{
         targetNodeId: input.targetNodeId,
         targetPortId: input.targetPortId,
         linkType: input.linkType,
-        ...(input.catalogModelId ? { catalogModelId: input.catalogModelId } : {}),
+        ...(catalogModelId ? { catalogModelId } : {}),
         ...(input.linkType === 'coax_rg6'
           ? { lengthMeters: Math.max(0.5, input.lengthMeters ?? 1) }
           : {}),
@@ -807,7 +912,9 @@ export const ProjectStoreProvider: React.FC<{
         coax_rg6: `coaxial RG-6 (${newLink.lengthMeters ?? 1} m)`,
         bridge_z: 'pont Z',
         direct_f: 'connexió directa F',
-        dc_power: 'alimentació +24 Vcc',
+        dc_power: catalogModelId && deps.catalogMap[catalogModelId]?.subtype === 'bridge_dc'
+          ? "pont d'alimentació +24 Vcc"
+          : 'alimentació +24 Vcc',
       };
 
       const summaryCa = `Connectat ${linkNames[input.linkType]}: ${sourceNode.id}:${sourcePort.labelCa} → ${targetNode.id}:${targetPort.labelCa}.`;
@@ -910,6 +1017,7 @@ export const ProjectStoreProvider: React.FC<{
       updateStudent,
       updateObservations,
       addEquipment,
+      moveToSlot,
       setNodesPositionsLive,
       commitNodeMove,
       nudgeNode,
@@ -934,6 +1042,7 @@ export const ProjectStoreProvider: React.FC<{
       updateStudent,
       updateObservations,
       addEquipment,
+      moveToSlot,
       setNodesPositionsLive,
       commitNodeMove,
       nudgeNode,

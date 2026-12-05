@@ -16,6 +16,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: false,
     activeInPhase1: true,
     ports: buildMonocanalPorts('T12'),
+    rackMount: { system: 'T12', widthSlots: 1 },
     rfSpecs: {
       freqRangeMhz: [470, 890],
       channelsSupported: [21, 48],
@@ -167,6 +168,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: false,
     activeInPhase1: true,
     ports: buildMonocanalPorts('SZB'),
+    rackMount: { system: 'DID', widthSlots: 1 },
     rfSpecs: {
       freqRangeMhz: [470, 694],
       channelsSupported: [21, 48],
@@ -315,6 +317,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: true,
     activeInPhase1: true,
     ports: buildMonocanalPorts('DID_Z'),
+    rackMount: { system: 'DID', widthSlots: 1 },
     rfSpecs: {
       freqRangeMhz: [470, 694],
       channelsSupported: [21, 48],
@@ -357,6 +360,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: true,
     activeInPhase1: true,
     ports: buildMonocanalPorts('DID_Z'),
+    rackMount: { system: 'DID', widthSlots: 1 },
     rfSpecs: {
       freqRangeMhz: [470, 694],
       channelsSupported: [21, 48],

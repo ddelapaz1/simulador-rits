@@ -7,6 +7,7 @@ import type {
   PortDirection,
   PortSpec,
 } from '../../contracts';
+import { areMountedAdjacent } from '../rack/rackLayout';
 
 export interface ValidateLinkParams {
   candidate: LinkInput;
@@ -31,9 +32,12 @@ function areDirectionsCompatible(
   linkType: LinkInput['linkType'],
 ): boolean {
   if (linkType === 'dc_power') {
-    const srcOk = sourcePort.direction === 'out' || sourcePort.direction === 'bidirectional';
-    const dstOk = targetPort.direction === 'in' || targetPort.direction === 'bidirectional';
-    return srcOk && dstOk;
+    // L'alimentació CC no té sentit de senyal: només es rebutgen dues sortides de font
+    // (fonts en paral·lel) o dues entrades pures sense pas.
+    const dirs = [sourcePort.direction, targetPort.direction];
+    if (dirs.every((d) => d === 'out')) return false;
+    if (dirs.every((d) => d === 'in')) return false;
+    return dirs.every((d) => d === 'out' || d === 'in' || d === 'bidirectional');
   }
 
   // 75 Ω terminators use bidirectional ports and can terminate loop_out, mix_in, or unused outputs.
@@ -268,6 +272,49 @@ export function validateLink({
           messageCa: `El pont Z seleccionat no correspon a la família ${sourcePort.zBridgeFamily}.`,
         };
       }
+    }
+  }
+
+  // 3b. Encaix mecànic: ponts Z rígids i ponts d'alimentació entre mòduls contigus
+  if (candidate.linkType === 'bridge_z') {
+    const group = (portId: string) => (portId.startsWith('rf_in') ? 'in' : portId.startsWith('rf_out') ? 'out' : portId);
+    if (group(sourcePort.id) !== group(targetPort.id)) {
+      return {
+        valid: false,
+        errorCode: 'incompatible_connector_or_z',
+        messageCa:
+          "Un pont Z uneix el bus d'entrada amb el bus d'entrada (o la sortida amb la sortida) de mòduls veïns, no l'entrada amb la sortida.",
+      };
+    }
+    if (!areMountedAdjacent(sourceNode, targetNode, catalogMap)) {
+      return {
+        valid: false,
+        errorCode: 'not_adjacent',
+        messageCa:
+          'El pont Z és rígid i de mida fixa: només encaixa entre dos mòduls muntats un al costat de l’altre al mateix bastidor.',
+      };
+    }
+  }
+
+  if (candidate.linkType === 'dc_power') {
+    const srcIsPsu = sourceModel.subtype === 'power_supply';
+    const dstIsPsu = targetModel.subtype === 'power_supply';
+    const bothMounted = Boolean(sourceNode.mount && targetNode.mount);
+    if (bothMounted && !areMountedAdjacent(sourceNode, targetNode, catalogMap)) {
+      return {
+        valid: false,
+        errorCode: 'not_adjacent',
+        messageCa:
+          "El pont d'alimentació només encaixa entre equips contigus del bastidor: l'alimentació passa de mòdul a mòdul.",
+      };
+    }
+    if (!bothMounted && !srcIsPsu && !dstIsPsu) {
+      return {
+        valid: false,
+        errorCode: 'not_adjacent',
+        messageCa:
+          "Entre dos mòduls l'alimentació es transmet amb un pont d'alimentació, i només si estan muntats l'un al costat de l'altre.",
+      };
     }
   }
 

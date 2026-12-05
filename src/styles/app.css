@@ -1807,3 +1807,176 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Vista física 2D (frontals dels equips) */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 8px;
+}
+
+.rits-node-physical {
+  position: relative;
+  border-radius: 5px;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.28));
+}
+
+.rits-node-physical > svg {
+  display: block;
+}
+
+.rits-node-physical.rits-node-selected {
+  outline: 2px solid #0284c7;
+  outline-offset: 3px;
+}
+
+.rits-node-physical.rits-node-error {
+  outline: 2px solid #dc2626;
+  outline-offset: 3px;
+}
+
+.rits-node-physical.rits-node-warning {
+  outline: 2px dashed #d97706;
+  outline-offset: 3px;
+}
+
+.rits-physical-caption {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.rits-physical-caption .rits-node-id {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0 3px;
+  border-radius: 2px;
+}
+
+.rits-physical-alert {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  border: 1px solid currentColor;
+  z-index: 2;
+}
+
+.react-flow__handle.rits-handle-physical {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  box-shadow: none;
+}
+
+.react-flow__handle.rits-handle-physical.rits-handle-dc {
+  width: 14px;
+  height: 18px;
+  background: rgba(217, 119, 6, 0.15);
+  border-color: rgba(245, 158, 11, 0.9);
+}
+
+.react-flow__handle.rits-handle-physical:hover {
+  background: rgba(2, 132, 199, 0.35);
+}
+
+.react-flow__handle.rits-handle-physical.rits-handle-compatible {
+  background: rgba(22, 163, 74, 0.35);
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.8);
+}
+
+.react-flow__handle.rits-handle-physical.rits-handle-incompatible {
+  background: rgba(220, 38, 38, 0.25);
+  border-color: #dc2626;
+  opacity: 0.6;
+}
+
+.react-flow__handle.rits-handle-physical.rits-handle-active-source {
+  background: rgba(2, 132, 199, 0.45);
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.45);
+}
+
+.rits-node-physical .port-tag {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.rits-node-physical:hover .port-tag,
+.rits-node-physical.rits-node-selected .port-tag,
+.rits-handle-physical.rits-handle-compatible .port-tag,
+.rits-handle-physical.rits-handle-active-source .port-tag {
+  opacity: 1;
+}
+
+.catalog-thumb.catalog-thumb-physical {
+  width: 58px;
+  height: 70px;
+  background: #f1f5f9;
+}
+
+.equip-illustration-physical {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 90px;
+  padding: 4px 0;
+}
+
+/* Bastidor amb carril */
+.rits-rack-node {
+  position: relative;
+}
+
+.rits-rack-node > svg {
+  display: block;
+}
+
+.rits-rack-node.rits-node-selected {
+  outline: 2px solid #0284c7;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.rits-rack-caption {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mount-error-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 8px 0;
+}
+
+.inspector-header-actions {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}

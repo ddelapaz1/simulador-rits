@@ -29,7 +29,10 @@ describe('Catàleg Fase 1 — Integritat estructural i documental', () => {
       ids.add(model.id);
       expect(CATALOG_BY_ID[model.id]).toBe(model);
 
-      expect(model.ports.length).toBeGreaterThan(0);
+      // Bastidors i ponts d'alimentació són elements mecànics o d'enllaç sense ports propis.
+      if (model.subtype !== 'rack_rail' && model.subtype !== 'bridge_dc') {
+        expect(model.ports.length).toBeGreaterThan(0);
+      }
       const portIds = new Set<string>();
       for (const port of model.ports) {
         expect(portIds.has(port.id)).toBe(false);

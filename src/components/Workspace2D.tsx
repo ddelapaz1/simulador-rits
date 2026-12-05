@@ -24,6 +24,7 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
   const [wiringExpanded, setWiringExpanded] = useState<boolean>(mode === 'wire');
   const [preferredLinkModel, setPreferredLinkModel] = useState<CatalogEquipmentModel | null>(null);
   const [wiringErrorBanner, setWiringErrorBanner] = useState<string | null>(null);
+  const [mountErrorBanner, setMountErrorBanner] = useState<string | null>(null);
   const [pendingWiringSource, setPendingWiringSource] = useState<{
     nodeId: string;
     portId: string;
@@ -56,7 +57,10 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
       data-testid={mode === 'build' ? 'step-2-page' : 'step-3-page'}
     >
       <CatalogPanel
-        onAddEquipment={(modelId) => addEquipment(modelId)}
+        onAddEquipment={(modelId) => {
+          const result = addEquipment(modelId);
+          setMountErrorBanner(result.ok ? null : (result.errorMessage ?? null));
+        }}
         onSelectLinkComponent={handleSelectLinkComponent}
         onOpenDatasheet={(model) => setDatasheetModel(model)}
       />
@@ -78,6 +82,19 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
             )}
           </div>
         </div>
+
+        {mountErrorBanner && (
+          <div className="banner banner-error mount-error-banner" role="alert" data-testid="mount-error-banner">
+            <span>{mountErrorBanner}</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-xs"
+              onClick={() => setMountErrorBanner(null)}
+            >
+              {t('app.dismiss')}
+            </button>
+          </div>
+        )}
 
         <ReactFlowProvider>
           <RitsCanvas

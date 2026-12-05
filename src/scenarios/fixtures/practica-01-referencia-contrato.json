@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "scenarioId": "practica-01",
   "scenarioVersion": "1.0.0",
-  "catalogVersion": "1.0.0",
+  "catalogVersion": "1.1.0",
   "ictProfileId": "ict-rd346-2025-vigente",
   "statementDate": "2026-12-04",
   "student": {
@@ -15,17 +15,17 @@
       "id": "ant-1",
       "modelId": "televes-149221",
       "position": {
-        "x": 60,
-        "y": 140
+        "x": 20,
+        "y": 70
       },
       "settings": {}
     },
     {
-      "id": "psu-1",
-      "modelId": "televes-549812",
+      "id": "rack-1",
+      "modelId": "televes-5239",
       "position": {
-        "x": 260,
-        "y": 330
+        "x": 230,
+        "y": 60
       },
       "settings": {}
     },
@@ -33,56 +33,85 @@
       "id": "mono-1",
       "modelId": "televes-509812",
       "position": {
-        "x": 260,
-        "y": 80
+        "x": 242,
+        "y": 60
       },
       "settings": {
         "channel": 22,
         "gainDb": 40.5
+      },
+      "mount": {
+        "rackNodeId": "rack-1",
+        "slot": 0
       }
     },
     {
       "id": "mono-2",
       "modelId": "televes-509812",
       "position": {
-        "x": 440,
-        "y": 80
+        "x": 295,
+        "y": 60
       },
       "settings": {
         "channel": 28,
         "gainDb": 30
+      },
+      "mount": {
+        "rackNodeId": "rack-1",
+        "slot": 1
       }
     },
     {
       "id": "mono-3",
       "modelId": "televes-509812",
       "position": {
-        "x": 620,
-        "y": 80
+        "x": 347,
+        "y": 60
       },
       "settings": {
         "channel": 35,
         "gainDb": 45.5
+      },
+      "mount": {
+        "rackNodeId": "rack-1",
+        "slot": 2
       }
     },
     {
       "id": "mono-4",
       "modelId": "televes-509812",
       "position": {
-        "x": 800,
-        "y": 80
+        "x": 400,
+        "y": 60
       },
       "settings": {
         "channel": 44,
         "gainDb": 39.5
+      },
+      "mount": {
+        "rackNodeId": "rack-1",
+        "slot": 3
+      }
+    },
+    {
+      "id": "psu-1",
+      "modelId": "televes-549812",
+      "position": {
+        "x": 452,
+        "y": 60
+      },
+      "settings": {},
+      "mount": {
+        "rackNodeId": "rack-1",
+        "slot": 4
       }
     },
     {
       "id": "load-in",
       "modelId": "televes-4061",
       "position": {
-        "x": 960,
-        "y": 40
+        "x": 440,
+        "y": -70
       },
       "settings": {}
     },
@@ -90,8 +119,8 @@
       "id": "load-out",
       "modelId": "televes-4061",
       "position": {
-        "x": 110,
-        "y": 235
+        "x": 170,
+        "y": 300
       },
       "settings": {}
     },
@@ -99,8 +128,8 @@
       "id": "rits-out",
       "modelId": "rits-dist-out",
       "position": {
-        "x": 980,
-        "y": 200
+        "x": 420,
+        "y": 420
       },
       "settings": {}
     }
@@ -200,38 +229,42 @@
       "id": "p1",
       "sourceNodeId": "psu-1",
       "sourcePortId": "dc_out",
-      "targetNodeId": "mono-1",
+      "targetNodeId": "mono-4",
       "targetPortId": "dc_in",
-      "linkType": "dc_power"
+      "linkType": "dc_power",
+      "catalogModelId": "did-pont-pwr"
     },
     {
       "id": "p2",
-      "sourceNodeId": "psu-1",
-      "sourcePortId": "dc_out",
-      "targetNodeId": "mono-2",
+      "sourceNodeId": "mono-4",
+      "sourcePortId": "dc_in",
+      "targetNodeId": "mono-3",
       "targetPortId": "dc_in",
-      "linkType": "dc_power"
+      "linkType": "dc_power",
+      "catalogModelId": "did-pont-pwr"
     },
     {
       "id": "p3",
-      "sourceNodeId": "psu-1",
-      "sourcePortId": "dc_out",
-      "targetNodeId": "mono-3",
+      "sourceNodeId": "mono-3",
+      "sourcePortId": "dc_in",
+      "targetNodeId": "mono-2",
       "targetPortId": "dc_in",
-      "linkType": "dc_power"
+      "linkType": "dc_power",
+      "catalogModelId": "did-pont-pwr"
     },
     {
       "id": "p4",
-      "sourceNodeId": "psu-1",
-      "sourcePortId": "dc_out",
-      "targetNodeId": "mono-4",
+      "sourceNodeId": "mono-2",
+      "sourcePortId": "dc_in",
+      "targetNodeId": "mono-1",
       "targetPortId": "dc_in",
-      "linkType": "dc_power"
+      "linkType": "dc_power",
+      "catalogModelId": "did-pont-pwr"
     }
   ],
   "activeFaults": [],
   "observations": "Muntatge complet de referència de la Pràctica 1 amb cadena Z T12, càrregues de 75 Ω i guanys ajustats a 96,0 dBµV.",
   "actionLog": [],
-  "fingerprintSha256": "66a310e68c453cb2f21961aea487b30ee6e43b45c164a798f33b949fa9fe2014",
+  "fingerprintSha256": "e7684e7f391d113ff86593212ac848df3f0aa7cabd7e580031690782d6920426",
   "updatedAt": "2026-12-04T12:00:00.000Z"
 }

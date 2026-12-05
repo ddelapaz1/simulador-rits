@@ -16,7 +16,24 @@ export type EquipmentSubtype =
   | 'power_supply'
   | 'bridge_z'
   | 'coax_rg6'
-  | 'rits_output';
+  | 'rits_output'
+  | 'rack_rail'
+  | 'bridge_dc';
+
+/** Sistema mecànic de muntatge en bastidor / carril (mòduls de capçalera). */
+export type RackSystem = 'T12' | 'DID';
+
+export interface RackMountSpec {
+  system: RackSystem;
+  /** Amplada del mòdul en posicions del bastidor (T12: 35 mm = 1 posició). */
+  widthSlots: number;
+}
+
+export interface RackSpec {
+  system: RackSystem;
+  slots: number;
+  slotPitchMm: number;
+}
 
 export type ZBridgeFamily = 'T12' | 'SZB' | 'ALCAD_ZG' | 'DID_Z';
 
@@ -146,4 +163,8 @@ export interface CatalogEquipmentModel {
   unknownFields: UnknownFieldNotice[];
   datasheetUrl?: string;
   dimensionsMm?: { width: number; height: number; depth: number };
+  /** Equip que s'ha de muntar obligatòriament en un bastidor del sistema indicat. */
+  rackMount?: RackMountSpec;
+  /** Bastidor / suport amb carril on es munten mòduls contigus. */
+  rackSpec?: RackSpec;
 }

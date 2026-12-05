@@ -190,14 +190,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             {selectedModel.manufacturer} · {selectedModel.reference}
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-xs"
-          onClick={() => onOpenDatasheet(selectedModel)}
-          data-testid="btn-inspector-datasheet"
-        >
-          {t('actions.datasheet')}
-        </button>
+        <div className="inspector-header-actions">
+          <button
+            type="button"
+            className="btn btn-secondary btn-xs"
+            onClick={() => onOpenDatasheet(selectedModel)}
+            data-testid="btn-inspector-datasheet"
+          >
+            {t('actions.datasheet')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-xs"
+            onClick={() => onSelectNode(null)}
+            aria-label={t('inspector.backToList')}
+            title={t('inspector.backToList')}
+            data-testid="btn-inspector-deselect"
+          >
+            ×
+          </button>
+        </div>
       </div>
 
       <div className="inspector-scroll">
@@ -376,9 +388,22 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div className="inspector-block">
           <h3>{t('inspector.positionSection')}</h3>
           <div className="nudge-row">
-            <span className="nudge-coords">
-              X: {Math.round(selectedNode.position.x)} · Y: {Math.round(selectedNode.position.y)}
-            </span>
+            {selectedNode.mount ? (
+              <span className="nudge-coords" data-testid="inspector-rack-slot">
+                {t('inspector.rackPosition', {
+                  rack: selectedNode.mount.rackNodeId,
+                  slot: selectedNode.mount.slot + 1,
+                  total:
+                    catalogMap[
+                      project.nodes.find((n) => n.id === selectedNode.mount?.rackNodeId)?.modelId ?? ''
+                    ]?.rackSpec?.slots ?? '?',
+                })}
+              </span>
+            ) : (
+              <span className="nudge-coords">
+                X: {Math.round(selectedNode.position.x)} · Y: {Math.round(selectedNode.position.y)}
+              </span>
+            )}
             <div className="nudge-buttons">
               <button
                 type="button"
@@ -389,6 +414,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               >
                 ←
               </button>
+              {!selectedNode.mount && (
               <button
                 type="button"
                 className="btn btn-secondary btn-xs"
@@ -398,6 +424,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               >
                 ↑
               </button>
+              )}
+              {!selectedNode.mount && (
               <button
                 type="button"
                 className="btn btn-secondary btn-xs"
@@ -407,6 +435,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               >
                 ↓
               </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary btn-xs"

@@ -1,8 +1,8 @@
 # Fonts tècniques, proves de sortida màxima i camps didàctics del catàleg
 
-- **Versió del catàleg:** `1.0.0`
+- **Versió del catàleg:** `1.1.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 26 (19 comercials, 7 didàctics)
+- **Total d'equips actius en Fase 1:** 29 (20 comercials, 9 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -23,6 +23,7 @@
 | `alcad-rc-110` | `passive (load_75ohm)` | Alcad RC-110 (Cód. 9080019) | — | 2.95 € (Oficial — Catálogo-Tarifa Alcad 2025–2026, p. 190 i 203 (PVP IVA excl.)) | [Enllaç](https://www.alcadelectronics.com/uploads/archivos/CATALOGO_TARIFA_ALCAD_ES.pdf) |
 | `televes-543503` | `passive (splitter_2way)` | Televés 543503 | — | 8.50 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/) |
 | `ikusi-v-2t` | `passive (splitter_2way)` | Ikusi V-2T (Ref. 1408) | — | 7.50 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
+| `televes-5239` | `accessory_power (rack_rail)` | Televés 5239 | — | 18.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/PSH01230738_0_Espanol_1643569.pdf/5239_es_ES_product_sheet_PSH01230738.pdf) |
 | `televes-549812` | `accessory_power (power_supply)` | Televés 549812 | — | 125.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/) |
 | `alcad-as-125` | `accessory_power (power_supply)` | Alcad AS-125 (Cód. 9050083) | — | 143.10 € (Oficial — Catálogo-Tarifa Alcad 2025–2026, p. 182 (PVP IVA excl.)) | [Enllaç](https://www.alcadelectronics.com/uploads/archivos/CATALOGO_TARIFA_ALCAD_ES.pdf) |
 | `televes-5074` | `accessory_power (bridge_z)` | Televés 5074 | — | 4.50 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/) |
@@ -40,6 +41,8 @@
 | `did-att-06` | `passive (attenuator_fixed)` | DID-ATT-06 | Atenuador fix didàctic de 6,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-att-10` | `passive (attenuator_fixed)` | DID-ATT-10 | Atenuador fix didàctic de 10,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.50 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `rits-dist-out` | `distribution_exit (rits_output)` | RITS-DIST-OUT | Port únic d’entrada F femella que representa la frontera de sortida de la capçalera al RITS cap a la xarxa de distribució ICT. | 0.00 € (Didàctic — Punt lògic de frontera RITS (sense cost)) |
+| `did-carril-modular` | `accessory_power (rack_rail)` | DID-CARRIL | Suport amb carril didàctic de 12 posicions de 38 mm per muntar contigus els mòduls Ikusi SZB i els monocanals didàctics. | 15.00 € (Didàctic — Tarifa didàctica interna d'aula) |
+| `did-pont-pwr` | `accessory_power (bridge_dc)` | DID-PONT-PWR | Pont curt que porta els +24 Vcc del connector PWR d'un equip al del mòdul veí del bastidor (cadena d'alimentació). | 1.50 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-psu-24v-300` | `accessory_power (power_supply)` | DID-PSU-24V-300 | Font d’alimentació didàctica limitada a 24 Vcc / 300 mA per verificar condicions de sobrecàrrega de corrent en el bus CC. | 38.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-pont-z` | `accessory_power (bridge_z)` | DID-PONT-Z | Pont Z didàctic compatible exclusivament amb mòduls monocanal de família DID_Z (pèrdua 0,2 dB per salt). | 3.50 € (Didàctic — Tarifa didàctica interna d'aula) |
 
@@ -60,6 +63,8 @@
 | `televes-4061` | Televés 4061 | `freqRangeMhz` | 5–2400 | MHz | Marges de banda no consignats en el resum de TEC05250030 rev. 1; es declara banda coaxial estàndard 5–2400 MHz. |
 | `alcad-rc-110` | Alcad RC-110 (Cód. 9080019) | `freqRangeMhz` | 5–2400 | MHz | La taula de tarifa Alcad (p. 190) no detalla banda de freqüència específica per a RC-110; s’assumeix rang coaxial estàndard 5–2400 MHz. |
 | `ikusi-v-2t` | Ikusi V-2T (Ref. 1408) | `freqRangeMhz` | 47–862 | MHz | Banda exacta del repartidor V-2T no transcrita en el resum de p. 93; s’assumeix banda de TV terrestre 47–862 MHz. |
+| `televes-5239` | Televés 5239 | `rackSpec.slots` | 16 | posicions de 35 mm | La fitxa no declara el nombre de mòduls; es dedueix de l’amplada útil (565 mm / 35 mm per mòdul T12 ≈ 16 posicions). |
+| `did-pont-pwr` | DIDÀCTIC DID-PONT-PWR | `reference` | DID-PONT-PWR | — | No s’ha localitzat una fitxa oficial del pont d’alimentació entre mòduls T12; es modela com a accessori didàctic. |
 | `televes-5074` | Televés 5074 | `bridgeInsertionLossDb` | 0.2 | dB | La fitxa TEC06230262 rev. 1 no quantifica la pèrdua d’inserció del pont en U; es modela 0,2 dB per salt com a referència didàctica. |
 | `ikusi-pzb-453` | Ikusi PZB-453 (Ref. 2247) | `bridgeInsertionLossDb` | 0.2 | dB | El catàleg Ikusi 2017 (p. 33) no especifica la pèrdua d’inserció del pont PZB-453; es modela 0,2 dB per salt. |
 | `alcad-pz-010` | Alcad PZ-010 (Cód. 9050102) | `bridgeInsertionLossDb` | 0.2 | dB | El Catálogo-Tarifa Alcad 2025–2026 (p. 183) no publica pèrdua d’inserció del pont PZ-010; s’aplica 0,2 dB didàctic. |
@@ -195,12 +200,24 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `insertionLossDb` | <=4.0 (modelat 4.0) | dB | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 93 (Ref. 1408) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 
+### `televes-5239` — Televés 5239
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/downloadfile/PSH01230738_0_Espanol_1643569.pdf/5239_es_ES_product_sheet_PSH01230738.pdf
+- **Dimensions:** 565 × 34 × 12 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `dimensionsMm` | 565 x 34 x 12 | mm | `PSH01230738` | 0 | Fitxa de producte Ref. 5239 (Soporte estándar de pared, instalación de varios módulos T12/T.0X) | 2026-12-04 | [Font](https://www.televes.com/downloadfile/PSH01230738_0_Espanol_1643569.pdf/5239_es_ES_product_sheet_PSH01230738.pdf) |
+
 ### `televes-549812` — Televés 549812
+
+- **Dimensions:** 70 × 198 × 92 mm
 
 | Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `supplyVoltageVdc` | 24 | Vdc | `TEC09220141` | 5 | Fitxa tècnica Televés Ref. 549812 | 2026-12-04 | [Font](https://www.televes.com/) |
 | `maxOutputCurrentMa` | 2500 | mA (60 W) | `TEC09220141` | 5 | Taula de característiques tècniques | 2026-12-04 | [Font](https://www.televes.com/) |
+| `dimensionsMm` | 70 x 198 x 92 | mm (amplada = 2 posicions T12 de 35 mm) | `PSH01232198` | 0 | Pàgina de producte Televés 549812: «Width 70 mm, Height 198 mm, Depth 92 mm»; «Can power up to 24 modules» | 2026-12-04 | [Font](https://www.televes.com/en/549812-t12-power-supply-24-v-2-5-a-60-w.html) |
 
 ### `alcad-as-125` — Alcad AS-125 (Cód. 9050083)
 

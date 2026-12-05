@@ -396,7 +396,26 @@ function makeCatalog(): Record<string, CatalogEquipmentModel> {
     unknownFields: [],
   };
 
+  const rackTest: CatalogEquipmentModel = {
+    id: 'rack-test',
+    family: 'accessory_power',
+    subtype: 'rack_rail',
+    manufacturer: 'Test',
+    reference: 'RACK-8',
+    nameCa: 'Bastidor de prova (8 posicions)',
+    nameEs: 'Bastidor de prueba',
+    descriptionCa: 'Bastidor T12 de prova.',
+    isDidactic: true,
+    activeInPhase1: true,
+    ports: [],
+    rackSpec: { system: 'T12', slots: 8, slotPitchMm: 35 },
+    rfSpecs: { freqRangeMhz: [0, 0] },
+    provenance: [],
+    unknownFields: [],
+  };
+
   return {
+    'rack-test': rackTest,
     'coax-test': coax10m2db,
     'bridge-z-t12': bridgeZ,
     'bridge-z-szb': bridgeSzB,
@@ -409,6 +428,26 @@ function makeCatalog(): Record<string, CatalogEquipmentModel> {
     'load-75': load75,
     'rits-out': ritsOut,
   };
+}
+
+const RACK_NODE: ProjectDocument['nodes'][number] = {
+  id: 'rack-1',
+  modelId: 'rack-test',
+  position: { x: 100, y: 0 },
+  settings: {},
+};
+
+/** Munta els mòduls indicats en posicions contigües del bastidor de prova (en l'ordre donat). */
+function mountInOrder(
+  nodes: ProjectDocument['nodes'],
+  order: string[],
+): ProjectDocument['nodes'] {
+  return [
+    RACK_NODE,
+    ...nodes.map((n) =>
+      order.includes(n.id) ? { ...n, mount: { rackNodeId: 'rack-1', slot: order.indexOf(n.id) } } : n,
+    ),
+  ];
 }
 
 function makeBaseScenario(muxChannels: number[], baseLevels: number[]): PracticeScenario {
@@ -535,7 +574,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
     const buildChain = (order: [string, string, string]) => {
       const [first, second, third] = order;
       return makeProjectBase(
-        [
+        mountInOrder([
           { id: 'ant-1', modelId: 'ant-uhf', position: { x: 0, y: 0 }, settings: {} },
           { id: 'psu-1', modelId: 'psu-350', position: { x: 0, y: 200 }, settings: {} },
           { id: 'm1', modelId: 'mono-t12', position: { x: 100, y: 0 }, settings: { channel: 22, gainDb: 40 } },
@@ -544,7 +583,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
           { id: 'load-in', modelId: 'load-75', position: { x: 400, y: -40 }, settings: {} },
           { id: 'load-out', modelId: 'load-75', position: { x: 50, y: 40 }, settings: {} },
           { id: 'rits-1', modelId: 'rits-out', position: { x: 420, y: 40 }, settings: {} },
-        ],
+        ], order),
         [
           { id: 'l1', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: first, targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'coax-test', lengthMeters: 0 },
           { id: 'l2', sourceNodeId: first, sourcePortId: 'rf_in_b', targetNodeId: second, targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'bridge-z-t12' },
@@ -713,7 +752,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
     //   6) altered_config a m2 (forcedGainDb: 28.0): C22 intacte (97.5 dBµV); C28 cau a 86.5 dBµV
     const catalogMap = makeCatalog();
     const scenario = makeBaseScenario([22, 28], [60, 60]);
-    const nodes: ProjectDocument['nodes'] = [
+    const nodes: ProjectDocument['nodes'] = mountInOrder([
       { id: 'ant-1', modelId: 'ant-uhf', position: { x: 0, y: 0 }, settings: {} },
       { id: 'psu-1', modelId: 'psu-350', position: { x: 0, y: 160 }, settings: {} },
       { id: 'm1', modelId: 'mono-t12', position: { x: 100, y: 0 }, settings: { channel: 22, gainDb: 40 } },
@@ -721,7 +760,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
       { id: 'load-in', modelId: 'load-75', position: { x: 280, y: -40 }, settings: {} },
       { id: 'load-out', modelId: 'load-75', position: { x: 50, y: 40 }, settings: {} },
       { id: 'rits-1', modelId: 'rits-out', position: { x: 300, y: 40 }, settings: {} },
-    ];
+    ], ['m1', 'm2']);
     const links: ProjectDocument['links'] = [
       { id: 'l1', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: 'm1', targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'coax-test', lengthMeters: 0 },
       { id: 'l2', sourceNodeId: 'm1', sourcePortId: 'rf_in_b', targetNodeId: 'm2', targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'bridge-z-t12' },
@@ -803,7 +842,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
     expect(repaired.measurementPoints['rits-1:rf_in'].channels.find((c) => c.channel === 28)?.levelDbuv).toBeCloseTo(98.5, 5);
   });
 
-  it('7. PSU overcurrent warning, unpowered amp no-amplification, F/Z mismatch, RF cycle rejection, and field-strength conversion', () => {
+  it('7. PSU overcurrent error, unpowered amp no-amplification, F/Z mismatch, RF cycle rejection, and field-strength conversion', () => {
     // Balance pas a pas:
     //   a) 3 monocanals (3 * 150 mA = 450 mA) sobre PSU de 350 mA -> psu_overcurrent warning (450 > 350)
     //   b) Monocanal desconnectat de DC -> no amplifica (levelDbuv null) + diagnostic unpowered
@@ -815,14 +854,14 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
 
     // a) PSU overcurrent (3 * 150 mA = 450 mA > 350 mA)
     const overcurrentProj = makeProjectBase(
-      [
+      mountInOrder([
         { id: 'ant-1', modelId: 'ant-uhf', position: { x: 0, y: 0 }, settings: {} },
         { id: 'psu-1', modelId: 'psu-350', position: { x: 0, y: 150 }, settings: {} },
         { id: 'm1', modelId: 'mono-t12', position: { x: 100, y: 0 }, settings: { channel: 22, gainDb: 35 } },
         { id: 'm2', modelId: 'mono-t12', position: { x: 200, y: 0 }, settings: { channel: 28, gainDb: 35 } },
         { id: 'm3', modelId: 'mono-t12', position: { x: 300, y: 0 }, settings: { channel: 35, gainDb: 35 } },
         { id: 'rits-1', modelId: 'rits-out', position: { x: 400, y: 0 }, settings: {} },
-      ],
+      ], ['m1', 'm2', 'm3']),
       [
         { id: 'l1', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: 'm1', targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'coax-test', lengthMeters: 0 },
         { id: 'l2', sourceNodeId: 'm1', sourcePortId: 'rf_in_b', targetNodeId: 'm2', targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'bridge-z-t12' },
@@ -838,7 +877,7 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
     const simPsuOver = simulateHeadend({ project: overcurrentProj, scenario, catalogMap });
     expect(simPsuOver.powerSummary[0].totalLoadMa).toBe(450);
     expect(simPsuOver.powerSummary[0].overloaded).toBe(true);
-    expect(simPsuOver.equipmentDiagnostics.some((d) => d.code === 'psu_overcurrent' && d.severity === 'warning')).toBe(true);
+    expect(simPsuOver.equipmentDiagnostics.some((d) => d.code === 'psu_overcurrent' && d.severity === 'error')).toBe(true);
 
     // b) Unpowered monocanal does not amplify
     const unpoweredProj = makeProjectBase(
@@ -905,13 +944,13 @@ describe('RF Engine (simulateHeadend & physical helpers)', () => {
     // f) Channel collision when two monocanals amplify the same channel (C22) + unterminated 75Ω warning
     // Balance: M1(C22: 60+40-2.5=97.5 dBµV) + M2(C22: 60-1.5+40=98.5 dBµV) => col·lisió al combinador M2
     const collisionProj = makeProjectBase(
-      [
+      mountInOrder([
         { id: 'ant-1', modelId: 'ant-uhf', position: { x: 0, y: 0 }, settings: {} },
         { id: 'psu-1', modelId: 'psu-350', position: { x: 0, y: 150 }, settings: {} },
         { id: 'm1', modelId: 'mono-t12', position: { x: 100, y: 0 }, settings: { channel: 22, gainDb: 40 } },
         { id: 'm2', modelId: 'mono-t12', position: { x: 200, y: 0 }, settings: { channel: 22, gainDb: 40 } },
         { id: 'rits-1', modelId: 'rits-out', position: { x: 300, y: 0 }, settings: {} },
-      ],
+      ], ['m1', 'm2']),
       [
         { id: 'l1', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: 'm1', targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'coax-test', lengthMeters: 0 },
         { id: 'l2', sourceNodeId: 'm1', sourcePortId: 'rf_in_b', targetNodeId: 'm2', targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'bridge-z-t12' },

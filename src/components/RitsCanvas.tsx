@@ -16,13 +16,38 @@ import { getActivePhase1Catalog } from '../catalog';
 import type { CatalogEquipmentModel, LinkType, PortSpec } from '../contracts';
 import { validateLink } from '../domain';
 import { useProjectStore } from '../state/useProjectStore';
+import {
+  computeSchematicPositions,
+  nearestSlot,
+  occupiedSlots,
+  slotOffsetPx,
+} from '../domain/rack/rackLayout';
 import { RitsEdge, type RitsFlowEdge } from './RitsEdge';
-import { RitsEquipmentNode, type RitsFlowNode } from './RitsEquipmentNode';
+import { RitsRackNode, type RitsRackFlowNode } from './RitsRackNode';
+import {
+  RitsEquipmentNode,
+  type CanvasViewMode,
+  type RitsFlowNode,
+} from './RitsEquipmentNode';
 import { SymbolLegend } from './SymbolLegend';
 
 const nodeTypes = {
   ritsEquipment: RitsEquipmentNode,
+  ritsRack: RitsRackNode,
 };
+
+type CanvasFlowNode = RitsFlowNode | RitsRackFlowNode;
+
+const VIEW_MODE_STORAGE_KEY = 'rits.canvasViewMode';
+
+function readStoredViewMode(): CanvasViewMode {
+  try {
+    const stored = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+    return stored === 'schematic' ? 'schematic' : 'physical';
+  } catch {
+    return 'physical';
+  }
+}
 
 const edgeTypes = {
   ritsEdge: RitsEdge,
@@ -99,6 +124,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     removeEquipment,
     addLink,
     removeLink,
+    moveToSlot,
   } = useProjectStore();
   const { project, simulation } = state;
 
@@ -106,12 +132,39 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   const catalog = useMemo(() => getActivePhase1Catalog(), []);
 
   const dragOriginRef = useRef<Record<string, { x: number; y: number }>>({});
+  // Posició provisional (relativa al bastidor) d'un mòdul muntat mentre s'arrossega.
+  const [mountedDrag, setMountedDrag] = useState<{ id: string; x: number } | null>(null);
   const [dragSourcePort, setDragSourcePort] = useState<{
     nodeId: string;
     portId: string;
   } | null>(null);
 
   const activeSource = dragSourcePort ?? pendingWiringSource;
+
+  const [viewMode, setViewModeState] = useState<CanvasViewMode>(readStoredViewMode);
+  const setViewMode = useCallback(
+    (mode: CanvasViewMode) => {
+      setViewModeState(mode);
+      try {
+        window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+      } catch {
+        // Preferència només de comoditat: si l'emmagatzematge falla, s'ignora.
+      }
+      window.setTimeout(() => fitView({ padding: 0.16, duration: 200 }), 60);
+    },
+    [fitView],
+  );
+
+  const poweredNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const link of project.links) {
+      if (link.linkType === 'dc_power') {
+        ids.add(link.sourceNodeId);
+        ids.add(link.targetNodeId);
+      }
+    }
+    return ids;
+  }, [project.links]);
 
   // Compute inline compatibility for every port when a source port is active
   const portCompatibility = useMemo(() => {
@@ -151,15 +204,51 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     return map;
   }, [activeSource, project.nodes, project.links, catalogMap, catalog, preferredLinkModel]);
 
-  const flowNodes: RitsFlowNode[] = useMemo(() => {
-    const result: RitsFlowNode[] = [];
+  const flowNodes: CanvasFlowNode[] = useMemo(() => {
+    const racks: CanvasFlowNode[] = [];
+    const others: CanvasFlowNode[] = [];
+    const schematicPositions =
+      viewMode === 'schematic' ? computeSchematicPositions(project.nodes, catalogMap) : null;
+    const nodeById = new Map(project.nodes.map((n) => [n.id, n]));
+
     for (const node of project.nodes) {
       const model = catalogMap[node.modelId];
       if (!model) continue;
-      result.push({
+
+      if (model.rackSpec) {
+        if (viewMode === 'schematic') continue;
+        racks.push({
+          id: node.id,
+          type: 'ritsRack',
+          position: node.position,
+          selected: node.id === selectedNodeId,
+          zIndex: 0,
+          data: {
+            placedNode: node,
+            model,
+            occupiedSlots: Array.from(occupiedSlots(node.id, project.nodes, catalogMap).keys()),
+          },
+        });
+        continue;
+      }
+
+      const rackNode = node.mount ? nodeById.get(node.mount.rackNodeId) : undefined;
+      const rackModel = rackNode ? catalogMap[rackNode.modelId] : undefined;
+      const isMountedPhysical = viewMode === 'physical' && Boolean(rackNode && rackModel?.rackSpec);
+
+      let position = schematicPositions?.get(node.id) ?? node.position;
+      if (isMountedPhysical && rackModel && node.mount) {
+        const offset = slotOffsetPx(rackModel, node.mount.slot);
+        position =
+          mountedDrag?.id === node.id ? { x: mountedDrag.x, y: offset.y } : offset;
+      }
+
+      others.push({
         id: node.id,
         type: 'ritsEquipment',
-        position: node.position,
+        position,
+        ...(isMountedPhysical && rackNode ? { parentId: rackNode.id } : {}),
+        draggable: viewMode === 'schematic' ? !node.mount : true,
         selected: node.id === selectedNodeId,
         data: {
           placedNode: node,
@@ -172,10 +261,13 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           pendingSourcePortKey: activeSource
             ? `${activeSource.nodeId}:${activeSource.portId}`
             : null,
+          viewMode,
+          powered: poweredNodeIds.has(node.id),
         },
       });
     }
-    return result;
+    // Els bastidors (nodes pare) han d'anar abans que els mòduls que hi ha muntats.
+    return [...racks, ...others];
   }, [
     project.nodes,
     catalogMap,
@@ -184,7 +276,18 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     simulation.wiringErrors,
     portCompatibility,
     activeSource,
+    viewMode,
+    poweredNodeIds,
+    mountedDrag,
   ]);
+
+  const isRigidBridge = useCallback(
+    (link: { linkType: LinkType; catalogModelId?: string }) =>
+      link.linkType === 'bridge_z' ||
+      (link.linkType === 'dc_power' &&
+        Boolean(link.catalogModelId && catalogMap[link.catalogModelId]?.subtype === 'bridge_dc')),
+    [catalogMap],
+  );
 
   const flowEdges: RitsFlowEdge[] = useMemo(() => {
     return project.links.map((link) => {
@@ -197,21 +300,30 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         target: link.targetNodeId,
         targetHandle: link.targetPortId,
         selected: link.id === selectedEdgeId,
+        // Els ponts (Z i d'alimentació) són peces rígides que queden per sobre dels frontals.
+        ...(viewMode === 'physical' && isRigidBridge(link) ? { zIndex: 1000 } : {}),
         data: {
           placedLink: link,
           hasError: linkErrors.length > 0,
           errorMessage: linkErrors.map((e) => e.messageCa).join(' · '),
           onRemoveLink: removeLink,
+          rigid: viewMode === 'physical' && isRigidBridge(link),
         },
       };
     });
-  }, [project.links, selectedEdgeId, simulation.wiringErrors, removeLink]);
+  }, [project.links, selectedEdgeId, simulation.wiringErrors, removeLink, viewMode, isRigidBridge]);
 
   const handleNodesChange = useCallback(
-    (changes: NodeChange<RitsFlowNode>[]) => {
+    (changes: NodeChange<CanvasFlowNode>[]) => {
       const positionUpdates: { id: string; position: { x: number; y: number } }[] = [];
       for (const ch of changes) {
         if (ch.type === 'position' && ch.position) {
+          const placed = project.nodes.find((n) => n.id === ch.id);
+          if (placed?.mount) {
+            // Mòdul muntat: només llisca pel carril; la posició es fixa en deixar-lo anar.
+            if (viewMode === 'physical') setMountedDrag({ id: ch.id, x: ch.position.x });
+            continue;
+          }
           positionUpdates.push({ id: ch.id, position: ch.position });
         } else if (ch.type === 'select') {
           if (ch.selected) {
@@ -226,7 +338,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         setNodesPositionsLive(positionUpdates);
       }
     },
-    [onSelectNode, onSelectEdge, selectedNodeId, setNodesPositionsLive],
+    [onSelectNode, onSelectEdge, selectedNodeId, setNodesPositionsLive, project.nodes, viewMode],
   );
 
   const handleEdgesChange = useCallback(
@@ -245,19 +357,30 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     [onSelectEdge, onSelectNode, selectedEdgeId],
   );
 
-  const handleNodeDragStart: OnNodeDrag<RitsFlowNode> = useCallback((_event, node) => {
+  const handleNodeDragStart: OnNodeDrag<CanvasFlowNode> = useCallback((_event, node) => {
     dragOriginRef.current[node.id] = { ...node.position };
   }, []);
 
-  const handleNodeDragStop: OnNodeDrag<RitsFlowNode> = useCallback(
+  const handleNodeDragStop: OnNodeDrag<CanvasFlowNode> = useCallback(
     (_event, node) => {
       const origin = dragOriginRef.current[node.id];
       delete dragOriginRef.current[node.id];
+      const placed = project.nodes.find((n) => n.id === node.id);
+      if (placed?.mount) {
+        const rackNode = project.nodes.find((n) => n.id === placed.mount?.rackNodeId);
+        const rackModel = rackNode ? catalogMap[rackNode.modelId] : undefined;
+        if (rackModel) {
+          const slot = nearestSlot(rackModel, node.position.x);
+          if (slot !== placed.mount.slot) moveToSlot(placed.id, slot);
+        }
+        setMountedDrag(null);
+        return;
+      }
       if (origin) {
         commitNodeMove(node.id, origin, node.position);
       }
     },
-    [commitNodeMove],
+    [commitNodeMove, moveToSlot, project.nodes, catalogMap],
   );
 
   const handleConnectStart = useCallback(
@@ -321,7 +444,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       nodes: delNodes,
       edges: delEdges,
     }: {
-      nodes: RitsFlowNode[];
+      nodes: CanvasFlowNode[];
       edges: RitsFlowEdge[];
     }) => {
       const removedNodeIds = new Set(delNodes.map((n) => n.id));
@@ -347,6 +470,26 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           <SymbolLegend />
         </div>
         <div className="canvas-toolbar-right">
+          <div className="segmented" role="group" aria-label="Mode de visualització del llenç">
+            <button
+              type="button"
+              className={`btn btn-xs ${viewMode === 'physical' ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={viewMode === 'physical'}
+              onClick={() => setViewMode('physical')}
+              data-testid="btn-view-physical"
+            >
+              {t('actions.viewPhysical')}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-xs ${viewMode === 'schematic' ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={viewMode === 'schematic'}
+              onClick={() => setViewMode('schematic')}
+              data-testid="btn-view-schematic"
+            >
+              {t('actions.viewSchematic')}
+            </button>
+          </div>
           <button
             type="button"
             className="btn btn-secondary btn-xs"

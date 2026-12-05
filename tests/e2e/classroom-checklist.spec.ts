@@ -98,7 +98,11 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     await expect(page.getByTestId('step-2-page')).toBeVisible();
 
     await addModel(page, 'televes-149221'); // ant-1
-    await addModel(page, 'televes-549812'); // psu-1
+    // Sense bastidor no es pot muntar cap mòdul T12
+    await addModel(page, 'televes-509812');
+    await expect(page.getByTestId('mount-error-banner')).toContainText('5239');
+    await addModel(page, 'televes-5239');   // rack-1 (suport amb carril)
+    await addModel(page, 'televes-549812'); // psu-1 (posicions 1-2)
     await addModel(page, 'televes-509812'); // mono-1
     await addModel(page, 'televes-509812'); // mono-2
     await addModel(page, 'televes-509812'); // mono-3
@@ -216,14 +220,20 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
       catalogModelId: 'televes-214102',
       lengthMeters: 1,
     });
-    for (const m of ['mono-1', 'mono-2', 'mono-3', 'mono-4']) {
-      await createWire(page, {
-        srcNode: 'psu-1',
-        srcPort: 'dc_out',
-        dstNode: m,
-        dstPort: 'dc_in',
-        linkType: 'dc_power',
-      });
+    // Alimentació en cadena amb ponts entre equips contigus: font → mono-1 → mono-2 → mono-3 → mono-4
+    await createWire(page, {
+      srcNode: 'psu-1',
+      srcPort: 'dc_out',
+      dstNode: 'mono-1',
+      dstPort: 'dc_in',
+      linkType: 'dc_power',
+    });
+    for (const [a, b] of [
+      ['mono-1', 'mono-2'],
+      ['mono-2', 'mono-3'],
+      ['mono-3', 'mono-4'],
+    ] as const) {
+      await createWire(page, { srcNode: a, srcPort: 'dc_in', dstNode: b, dstPort: 'dc_in', linkType: 'dc_power' });
     }
 
     await expect(page.getByTestId('wiring-errors-badge')).toHaveCount(0);
@@ -318,7 +328,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     };
     expect(parsed.effectiveSeed).toBe(studentSeed);
     expect(parsed.fingerprintSha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(parsed.nodes.length).toBe(9);
+    expect(parsed.nodes.length).toBe(10);
 
     if (saveShots) {
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step6-lliurar.png') });
@@ -348,7 +358,9 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     // Afegir antena, monocanal i sortida RITS només amb Tab + Enter
     await tabUntilFocused(page, 'btn-add-model-televes-149221');
     await page.keyboard.press('Enter');
-    await tabUntilFocused(page, 'btn-add-model-televes-509812');
+    await tabUntilFocused(page, 'btn-add-model-televes-5239', 200);
+    await page.keyboard.press('Enter');
+    await tabUntilFocused(page, 'btn-add-model-televes-509812', 200);
     await page.keyboard.press('Enter');
     await tabUntilFocused(page, 'btn-add-model-rits-dist-out');
     await page.keyboard.press('Enter');
@@ -391,6 +403,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     await page.getByTestId('btn-start-build').click();
 
     await addModel(page, 'televes-149221');
+    await addModel(page, 'televes-5239');
     await addModel(page, 'televes-509812');
     await addModel(page, 'televes-549812');
     await page.getByTestId('step-tab-3').click();
@@ -408,7 +421,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
 
     await expect(page.getByTestId('recovery-banner')).toBeVisible();
     await expect(page.getByTestId('header-student-summary')).toContainText('Alumne Recàrrega');
-    await expect(page.getByTestId('step-tab-2')).toContainText('3');
+    await expect(page.getByTestId('step-tab-2')).toContainText('4');
     await page.getByTestId('step-tab-3').click();
     await expect(page.locator('.links-list-details summary')).toContainText('(1)');
   });
@@ -418,6 +431,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     await page.getByTestId('btn-start-build').click();
 
     await addModel(page, 'televes-149221');
+    await addModel(page, 'televes-5239');
     await addModel(page, 'televes-509812');
 
     await page.getByTestId('step-tab-6').click();

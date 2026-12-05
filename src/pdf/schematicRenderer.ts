@@ -1,4 +1,6 @@
 import type { PDFFont, PDFPage, RGB } from 'pdf-lib';
+import { getPhysicalLayout } from '../components/physical/physicalLayout';
+import { computeSchematicPositions } from '../domain/rack/rackLayout';
 import type {
   CatalogEquipmentModel,
   LinkType,
@@ -165,7 +167,8 @@ function getPortAnchor(
     case 'dc_in':
       return { x: box.cx, y: box.cy - halfH };
     case 'dc_out':
-      return { x: box.cx, y: box.cy + halfH };
+      // Font muntada al bastidor: la sortida baixa cap a la barra de la cadena d'alimentació
+      return box.node.mount ? { x: box.cx, y: box.cy - halfH } : { x: box.cx, y: box.cy + halfH };
     case 'rf_out':
       return { x: box.cx + halfW, y: box.cy };
     case 'rf_out_1':
@@ -294,9 +297,18 @@ function buildNodeSubtitle(node: PlacedNode, model?: CatalogEquipmentModel): str
 
 export function renderNormalizedSchematic(
   layout: PdfLayout,
-  project: ProjectDocument,
+  fullProject: ProjectDocument,
   catalogMap: Record<string, CatalogEquipmentModel>,
 ): void {
+  // L'esquema funcional no representa el bastidor (element mecànic) i espaia els mòduls
+  // muntats perquè els símbols no se superposin.
+  const schematicPositions = computeSchematicPositions(fullProject.nodes, catalogMap);
+  const project: ProjectDocument = {
+    ...fullProject,
+    nodes: fullProject.nodes
+      .filter((n) => !catalogMap[n.modelId]?.rackSpec)
+      .map((n) => ({ ...n, position: schematicPositions.get(n.id) ?? n.position })),
+  };
   if (project.nodes.length === 0) {
     layout.drawCalloutBox("No hi ha equips col·locats a l'esquema de capçalera.", {
       bgColor: PDF_COLORS.surface,
@@ -350,8 +362,17 @@ export function renderNormalizedSchematic(
   );
 
   // Compute node placement bounds
-  const xs = project.nodes.map((n) => n.position.x);
-  const ys = project.nodes.map((n) => n.position.y);
+  // Es fa servir el centre de cada equip a la vista física del llenç (no la cantonada),
+  // perquè equips de mides molt diferents (mòduls T.12 vs. càrregues) quedin ben relacionats.
+  const centerOf = (n: (typeof project.nodes)[number]): { x: number; y: number } => {
+    const model = catalogMap[n.modelId];
+    if (!model) return n.position;
+    const { width, height } = getPhysicalLayout(model);
+    return { x: n.position.x + width / 2, y: n.position.y + height / 2 };
+  };
+  const centers = new Map(project.nodes.map((n) => [n.id, centerOf(n)] as const));
+  const xs = project.nodes.map((n) => centers.get(n.id)!.x);
+  const ys = project.nodes.map((n) => centers.get(n.id)!.y);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const minY = Math.min(...ys);
@@ -380,8 +401,8 @@ export function renderNormalizedSchematic(
 
   // Determine adaptive symbol size so neighboring nodes keep generous clearance
   const rawPositions = project.nodes.map((n) => ({
-    x: mapX(n.position.x),
-    y: mapY(n.position.y),
+    x: mapX(centers.get(n.id)!.x),
+    y: mapY(centers.get(n.id)!.y),
   }));
   let minPairDist = 120;
   for (let i = 0; i < rawPositions.length; i++) {
@@ -451,6 +472,13 @@ export function renderNormalizedSchematic(
     }
   }
 
+  // Cadena d'alimentació entre equips del bastidor: barra horitzontal per sota de les etiquetes
+  const mountedBoxes = Array.from(nodeMap.values()).filter((b) => Boolean(b.node.mount));
+  const rackChainBusY =
+    mountedBoxes.length > 0
+      ? Math.min(...mountedBoxes.map((b) => b.cy - b.h / 2)) - 34
+      : null;
+
   let dcLabelDrawn = false;
   for (const link of project.links) {
     const srcBox = nodeMap.get(link.sourceNodeId);
@@ -462,7 +490,10 @@ export function renderNormalizedSchematic(
     const p2 = getPortAnchor(dstBox, link.targetPortId, srcBox);
 
     if (link.linkType === 'dc_power') {
-      const busY = dcBusLevelBySource.get(link.sourceNodeId) ?? (p1.y + p2.y) / 2;
+      const isRackChain = Boolean(srcBox.node.mount && dstBox.node.mount && rackChainBusY !== null);
+      const busY = isRackChain
+        ? (rackChainBusY as number)
+        : (dcBusLevelBySource.get(link.sourceNodeId) ?? (p1.y + p2.y) / 2);
       const pts = [p1, { x: p1.x, y: busY }, { x: p2.x, y: busY }, p2];
       for (let i = 0; i < pts.length - 1; i++) {
         layout.page.drawLine({

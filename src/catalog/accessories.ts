@@ -9,6 +9,113 @@ const CONSULTED_AT = '2026-12-04';
 
 export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   {
+    id: 'televes-5239',
+    family: 'accessory_power',
+    subtype: 'rack_rail',
+    manufacturer: 'Televés',
+    reference: '5239',
+    nameCa: 'Suport de paret amb carril per a mòduls T12 (Televés 5239)',
+    nameEs: 'Soporte de pared con carril para módulos T12 (Televés 5239)',
+    descriptionCa:
+      'Suport estàndard de paret per a la instal·lació de capçaleres amb diversos mòduls T12/T.0X (565 mm). Els mòduls s’hi fixen l’un al costat de l’altre, cosa que permet unir-los amb ponts Z rígids i ponts d’alimentació.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: [],
+    rackSpec: { system: 'T12', slots: 16, slotPitchMm: 35 },
+    dimensionsMm: { width: 565, height: 34, depth: 12 },
+    rfSpecs: {
+      freqRangeMhz: [0, 0],
+    },
+    price: {
+      amountEur: 18.0,
+      isDidactic: true,
+      source: "Estimació didàctica de referència d'aula",
+      date: CONSULTED_AT,
+    },
+    datasheetUrl:
+      'https://www.televes.com/downloadfile/PSH01230738_0_Espanol_1643569.pdf/5239_es_ES_product_sheet_PSH01230738.pdf',
+    provenance: [
+      {
+        field: 'dimensionsMm',
+        value: '565 x 34 x 12',
+        unit: 'mm',
+        documentCode: 'PSH01230738',
+        revision: '0',
+        location: 'Fitxa de producte Ref. 5239 (Soporte estándar de pared, instalación de varios módulos T12/T.0X)',
+        url: 'https://www.televes.com/downloadfile/PSH01230738_0_Espanol_1643569.pdf/5239_es_ES_product_sheet_PSH01230738.pdf',
+        consultedAt: CONSULTED_AT,
+      },
+    ],
+    unknownFields: [
+      {
+        field: 'rackSpec.slots',
+        didacticFallbackValue: 16,
+        unit: 'posicions de 35 mm',
+        reasonCa:
+          'La fitxa no declara el nombre de mòduls; es dedueix de l’amplada útil (565 mm / 35 mm per mòdul T12 ≈ 16 posicions).',
+      },
+    ],
+  },
+  {
+    id: 'did-carril-modular',
+    family: 'accessory_power',
+    subtype: 'rack_rail',
+    manufacturer: 'DIDÀCTIC',
+    reference: 'DID-CARRIL',
+    nameCa: 'Carril didàctic per a mòduls Z (SZB i DID_Z)',
+    nameEs: 'Carril didáctico para módulos Z (SZB y DID_Z)',
+    descriptionCa:
+      'Suport amb carril didàctic de 12 posicions de 38 mm per muntar contigus els mòduls Ikusi SZB i els monocanals didàctics.',
+    isDidactic: true,
+    activeInPhase1: true,
+    ports: [],
+    rackSpec: { system: 'DID', slots: 12, slotPitchMm: 38 },
+    rfSpecs: {
+      freqRangeMhz: [0, 0],
+    },
+    price: {
+      amountEur: 15.0,
+      isDidactic: true,
+      source: "Tarifa didàctica interna d'aula",
+      date: CONSULTED_AT,
+    },
+    provenance: [],
+    unknownFields: [],
+  },
+  {
+    id: 'did-pont-pwr',
+    family: 'accessory_power',
+    subtype: 'bridge_dc',
+    manufacturer: 'DIDÀCTIC',
+    reference: 'DID-PONT-PWR',
+    nameCa: "Pont d'alimentació +24 Vcc entre mòduls contigus",
+    nameEs: 'Puente de alimentación +24 Vcc entre módulos contiguos',
+    descriptionCa:
+      "Pont curt que porta els +24 Vcc del connector PWR d'un equip al del mòdul veí del bastidor (cadena d'alimentació).",
+    isDidactic: true,
+    activeInPhase1: true,
+    ports: [],
+    rfSpecs: {
+      freqRangeMhz: [0, 0],
+    },
+    price: {
+      amountEur: 1.5,
+      isDidactic: true,
+      source: "Tarifa didàctica interna d'aula",
+      date: CONSULTED_AT,
+    },
+    provenance: [],
+    unknownFields: [
+      {
+        field: 'reference',
+        didacticFallbackValue: 'DID-PONT-PWR',
+        unit: '—',
+        reasonCa:
+          'No s’ha localitzat una fitxa oficial del pont d’alimentació entre mòduls T12; es modela com a accessori didàctic.',
+      },
+    ],
+  },
+  {
     id: 'televes-549812',
     family: 'accessory_power',
     subtype: 'power_supply',
@@ -21,6 +128,8 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: false,
     activeInPhase1: true,
     ports: buildPowerSupplyPorts(),
+    rackMount: { system: 'T12', widthSlots: 2 },
+    dimensionsMm: { width: 70, height: 198, depth: 92 },
     rfSpecs: {
       freqRangeMhz: [0, 0],
     },
@@ -53,6 +162,16 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
         revision: '5',
         location: 'Taula de característiques tècniques',
         url: 'https://www.televes.com/',
+        consultedAt: CONSULTED_AT,
+      },
+      {
+        field: 'dimensionsMm',
+        value: '70 x 198 x 92',
+        unit: 'mm (amplada = 2 posicions T12 de 35 mm)',
+        documentCode: 'PSH01232198',
+        revision: '0',
+        location: 'Pàgina de producte Televés 549812: «Width 70 mm, Height 198 mm, Depth 92 mm»; «Can power up to 24 modules»',
+        url: 'https://www.televes.com/en/549812-t12-power-supply-24-v-2-5-a-60-w.html',
         consultedAt: CONSULTED_AT,
       },
     ],

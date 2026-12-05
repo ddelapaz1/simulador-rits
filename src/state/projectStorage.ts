@@ -2,6 +2,7 @@ import {
   CATALOG_VERSION,
   DEFAULT_ICT_PROFILE_DATE,
   PROJECT_SCHEMA_VERSION,
+  SUPPORTED_PROJECT_SCHEMA_VERSIONS,
   type CatalogEquipmentModel,
   type LinkType,
   type PlacedLink,
@@ -88,7 +89,10 @@ export function validateImportedProjectJson(
 
   const errors: string[] = [];
 
-  if (parsed.schemaVersion !== PROJECT_SCHEMA_VERSION) {
+  if (
+    typeof parsed.schemaVersion !== 'string' ||
+    !SUPPORTED_PROJECT_SCHEMA_VERSIONS.includes(parsed.schemaVersion)
+  ) {
     errors.push(
       `Versió d’esquema incompatible (${String(parsed.schemaVersion ?? 'absent')}; s’esperava ${PROJECT_SCHEMA_VERSION}).`,
     );
@@ -189,11 +193,28 @@ export function validateImportedProjectJson(
       }
     }
 
+    const rawMount = rawNode.mount;
+    let cleanMount: PlacedNode['mount'];
+    if (rawMount !== undefined) {
+      if (
+        !isPlainObject(rawMount) ||
+        typeof rawMount.rackNodeId !== 'string' ||
+        !isFiniteNumber(rawMount.slot) ||
+        !Number.isInteger(rawMount.slot) ||
+        rawMount.slot < 0
+      ) {
+        errors.push(`El node "${id}" té un muntatge en bastidor ("mount") invàlid.`);
+      } else {
+        cleanMount = { rackNodeId: rawMount.rackNodeId, slot: rawMount.slot };
+      }
+    }
+
     validatedNodes.push({
       id,
       modelId,
       position: { x: pos.x, y: pos.y },
       settings: cleanSettings,
+      ...(cleanMount ? { mount: cleanMount } : {}),
     });
   });
 

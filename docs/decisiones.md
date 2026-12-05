@@ -1,5 +1,13 @@
 # Decisiones de arquitectura, normativa y contratos
 
+## 2026-12-04 — Vista física, bastidor con carril y montaje contiguo
+- **Decisión:** El lienzo muestra por defecto una **vista física** con carátulas vectoriales a escala (1,5 px/mm) de cada equipo (Televés T.12, Ikusi SZB, fuente, antena, cargas…); la vista esquemática UNE-EN 60617 se conserva como alternativa y en el PDF.
+- **Decisión:** Los módulos con `rackMount` (monocanales T.12 y fuente 549812 → sistema `T12`; Ikusi SZB y didácticos → sistema `DID`) **solo pueden añadirse si antes hay un soporte con carril compatible** (Televés 5239, 16 posiciones de 35 mm; carril didáctico de 12 × 38 mm). Se encajan en la primera posición libre contigua y se pueden desplazar posición a posición (arrastre o teclado).
+- **Decisión:** Los **puentes Z son de medida fija**: solo son válidos entre equipos contiguos del mismo soporte y en el mismo bus (entrada↔entrada o salida↔salida). Se aceptan en ambos sentidos (puente «girado»), que invierte el sentido de la señal.
+- **Decisión:** La **alimentación pasa en puente de módulo a módulo** (`did-pont-pwr`, solo entre contiguos). La suma de consumos de la cadena se compara con la corriente máxima de la fuente; si la supera es un **error** que indica añadir una segunda fuente. Dos fuentes en la misma cadena se marcan como «fuentes en paralelo».
+- **Motivo:** Reproducir el montaje real de cabeceras T.12 (soporte 5239 + puentes Z + puentes de alimentación). La capacidad de 16 posiciones del 5239 se deriva de su anchura (565 mm / 35 mm) y el puente de alimentación es didáctico: no se ha encontrado ficha oficial (la Ref. 422110 es un cable adaptador).
+- **Contratos:** `schemaVersion` 1.1.0 (`PlacedNode.mount`, `RackSpec`, `RackMountSpec`); los JSON 1.0.0 se siguen importando, pero los módulos sin bastidor se marcan con error de montaje.
+
 ## 2026-12-04 — Stack tecnológico y compatibilidad con GitHub Pages
 - **Decisión:** React 18 + TypeScript estricto + Vite 6 con `base` configurable (`VITE_BASE_PATH || './'`) y enrutado hash (`#/...`).
 - **Motivo:** Despliegue estático sin servidor en GitHub Pages (`ddelapaz1.github.io/simulador-rits`), sin claves externas y con carga fluida en equipos de aula (1366 × 768).
