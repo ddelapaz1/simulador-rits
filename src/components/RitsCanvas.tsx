@@ -34,13 +34,30 @@ import {
 } from './RitsEquipmentNode';
 import { SymbolLegend } from './SymbolLegend';
 import { getPhysicalLayout } from './physical/physicalLayout';
+import {
+  computeRitsRoomGeometry,
+  conduitLaneOffsets,
+  isAntennaModelFamily,
+} from './physical/ritsRoom';
+import {
+  RITS_CONDUIT_NODE_ID,
+  RITS_ROOM_NODE_ID,
+  RitsConduitNode,
+  RitsRoomNode,
+  type RitsRoomFlowNode,
+} from './RitsRoomNode';
 
 const nodeTypes = {
   ritsEquipment: RitsEquipmentNode,
   ritsRack: RitsRackNode,
+  ritsRoom: RitsRoomNode,
+  ritsConduit: RitsConduitNode,
 };
 
-type CanvasFlowNode = RitsFlowNode | RitsRackFlowNode;
+type CanvasFlowNode = RitsFlowNode | RitsRackFlowNode | RitsRoomFlowNode;
+
+/** Nodes decoratius (recinte RITS, canalització): no formen part del projecte. */
+const isDecorNodeId = (id: string) => id.startsWith('__');
 
 const VIEW_MODE_STORAGE_KEY = 'rits.canvasViewMode';
 
@@ -273,8 +290,39 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     return { byHost, hiddenNodeIds, hiddenLinkIds };
   }, [viewMode, project.nodes, project.links, catalogMap]);
 
+  const roomGeometry = useMemo(
+    () =>
+      viewMode === 'physical'
+        ? computeRitsRoomGeometry(project.nodes, catalogMap, measured, screwed.hiddenNodeIds)
+        : null,
+    [viewMode, project.nodes, catalogMap, measured, screwed],
+  );
+
   const flowNodes: CanvasFlowNode[] = useMemo(() => {
     const racks: CanvasFlowNode[] = [];
+    const decor: CanvasFlowNode[] = [];
+    if (roomGeometry) {
+      const g = roomGeometry;
+      const originX = Math.min(g.left, g.conduitX - g.conduitWidth / 2 - 20);
+      const originY = g.conduitTop - 30;
+      const width = Math.max(g.right, g.conduitX + 360) - originX;
+      const height = g.bottom - originY;
+      const common = {
+        position: { x: originX, y: originY },
+        width,
+        height,
+        measured: { width, height },
+        draggable: false,
+        selectable: false,
+        connectable: false,
+        focusable: false,
+        deletable: false,
+        style: { pointerEvents: 'none' as const },
+        data: { geometry: g, originX, originY, width, height },
+      };
+      decor.push({ ...common, id: RITS_ROOM_NODE_ID, type: 'ritsRoom', zIndex: -10 });
+      decor.push({ ...common, id: RITS_CONDUIT_NODE_ID, type: 'ritsConduit', zIndex: 1001 });
+    }
     const others: CanvasFlowNode[] = [];
     const schematicPositions =
       viewMode === 'schematic' ? computeSchematicPositions(project.nodes, catalogMap) : null;
@@ -340,8 +388,9 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       });
     }
     // Els bastidors (nodes pare) han d'anar abans que els mòduls que hi ha muntats.
-    return [...racks, ...others];
+    return [...decor, ...racks, ...others];
   }, [
+    roomGeometry,
     project.nodes,
     catalogMap,
     selectedNodeId,
@@ -375,7 +424,40 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const anchor = getPhysicalLayout(model, node.settings).ports[portId];
       return anchor ? { x: anchor.x, y: anchor.y, side: anchor.side } : undefined;
     };
+    // Cables d'antena que passen per la canalització d'enllaç superior i el passamurs
+    const conduitRoutes = new Map<string, { x: number; yTop: number; yBottom: number }>();
+    if (roomGeometry) {
+      const isAntenna = (nodeId: string) => {
+        const n = nodeById.get(nodeId);
+        return isAntennaModelFamily(n ? catalogMap[n.modelId]?.family : undefined);
+      };
+      const antennaLinks = project.links
+        .filter(
+          (l) =>
+            l.linkType === 'coax_rg6' &&
+            !screwed.hiddenLinkIds.has(l.id) &&
+            isAntenna(l.sourceNodeId) !== isAntenna(l.targetNodeId),
+        )
+        .map((l) => {
+          const antId = isAntenna(l.sourceNodeId) ? l.sourceNodeId : l.targetNodeId;
+          return { link: l, antX: nodeById.get(antId)?.position.x ?? 0 };
+        })
+        .sort((a, b) => a.antX - b.antX || a.link.id.localeCompare(b.link.id));
+      const offsets = conduitLaneOffsets(antennaLinks.length, roomGeometry.conduitWidth);
+      antennaLinks.forEach(({ link }, i) => {
+        conduitRoutes.set(link.id, {
+          x: roomGeometry.conduitX + offsets[i],
+          yTop: roomGeometry.conduitTop,
+          yBottom: roomGeometry.passThroughBottom,
+        });
+      });
+    }
+    const isDistributionExit = (nodeId: string) => {
+      const n = nodeById.get(nodeId);
+      return n ? catalogMap[n.modelId]?.family === 'distribution_exit' : false;
+    };
     return project.links.filter((link) => !screwed.hiddenLinkIds.has(link.id)).map((link) => {
+      const conduit = conduitRoutes.get(link.id);
       const linkErrors = simulation.wiringErrors.filter((e) => e.linkId === link.id);
       const sourceAnchor = anchorOf(link.sourceNodeId, link.sourcePortId);
       const targetAnchor = anchorOf(link.targetNodeId, link.targetPortId);
@@ -401,10 +483,14 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           physical: viewMode === 'physical',
           ...(sourceAnchor ? { sourceAnchor } : {}),
           ...(targetAnchor ? { targetAnchor } : {}),
+          ...(conduit ? { conduit } : {}),
+          ...(viewMode === 'physical' && isDistributionExit(link.sourceNodeId) ? { bareSource: true } : {}),
+          ...(viewMode === 'physical' && isDistributionExit(link.targetNodeId) ? { bareTarget: true } : {}),
         },
       };
     });
   }, [
+    roomGeometry,
     project.links,
     project.nodes,
     catalogMap,
@@ -421,6 +507,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const positionUpdates: { id: string; position: { x: number; y: number } }[] = [];
       const dimensionUpdates: Record<string, { width: number; height: number }> = {};
       for (const ch of changes) {
+        if ('id' in ch && isDecorNodeId(ch.id)) continue;
         if (ch.type === 'dimensions' && ch.dimensions) {
           const isRack = Boolean(catalogMap[project.nodes.find((n) => n.id === ch.id)?.modelId ?? '']?.rackSpec);
           dimensionUpdates[isRack ? ch.id : `${viewMode}:${ch.id}`] = {
@@ -828,6 +915,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
             openContextMenu(event, { linkId: edge.id });
           }}
           onNodeContextMenu={(event, node) => {
+            if (isDecorNodeId(node.id)) return;
             onSelectNode(node.id);
             onSelectEdge(null);
             openContextMenu(event, { nodeId: node.id });

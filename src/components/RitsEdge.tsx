@@ -25,6 +25,11 @@ export interface RitsEdgeData extends Record<string, unknown> {
   targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom' };
   /** Vista física: els cables coaxials es dibuixen com a cable RG-6 real. */
   physical?: boolean;
+  /** Cable d'antena que baixa per la canalització d'enllaç superior i el passamurs. */
+  conduit?: { x: number; yTop: number; yBottom: number };
+  /** L'extrem entra directament al tub corrugat de sortida (sense connector F). */
+  bareSource?: boolean;
+  bareTarget?: boolean;
 }
 
 export type RitsFlowEdge = Edge<RitsEdgeData, 'ritsEdge'>;
@@ -151,6 +156,9 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         y2={targetY}
         side1={data.sourceAnchor?.side ?? sidefromPosition(sourcePosition)}
         side2={data.targetAnchor?.side ?? sidefromPosition(targetPosition)}
+        conduit={data.conduit}
+        bare1={Boolean(data.bareSource)}
+        bare2={Boolean(data.bareTarget)}
         hasError={Boolean(data.hasError)}
         errorMessage={data.errorMessage}
         selected={Boolean(selected)}
@@ -452,12 +460,32 @@ const CoaxCableEdge: React.FC<{
   y2: number;
   side1: Side;
   side2: Side;
+  conduit?: { x: number; yTop: number; yBottom: number };
+  bare1?: boolean;
+  bare2?: boolean;
   hasError: boolean;
   errorMessage?: string;
   selected: boolean;
   labelText: string;
   onRemoveLink: (linkId: string) => void;
-}> = ({ id, link, x1, y1, x2, y2, side1, side2, hasError, errorMessage, selected, labelText, onRemoveLink }) => {
+}> = ({
+  id,
+  link,
+  x1,
+  y1,
+  x2,
+  y2,
+  side1,
+  side2,
+  conduit,
+  bare1 = false,
+  bare2 = false,
+  hasError,
+  errorMessage,
+  selected,
+  labelText,
+  onRemoveLink,
+}) => {
   const dist = Math.hypot(x2 - x1, y2 - y1);
   const reach = Math.max(30, Math.min(140, dist * 0.4));
   // Direcció de sortida de cada connector acodat: barreja la normal del port, la direcció
@@ -471,19 +499,47 @@ const CoaxCableEdge: React.FC<{
     const n = Math.hypot(vx, vy) || 1;
     return [vx / n, vy / n] as const;
   };
-  const [v1x, v1y] = exitDir(side1, x1, y1, x2, y2);
-  const [v2x, v2y] = exitDir(side2, x2, y2, x1, y1);
+  // Si passa per la canalització, cada extrem s'orienta cap a la boca del tub corresponent.
+  const goingDown = y1 <= y2;
+  const via1 = conduit ? { x: conduit.x, y: goingDown ? conduit.yTop : conduit.yBottom } : null;
+  const via2 = conduit ? { x: conduit.x, y: goingDown ? conduit.yBottom : conduit.yTop } : null;
+  const toward1 = via1 ?? { x: x2, y: y2 };
+  const toward2 = via2 ?? { x: x1, y: y1 };
+  // Un extrem «nu» entra verticalment dins el tub corrugat de sortida
+  const [v1x, v1y] = bare1 ? [0, -1] : exitDir(side1, x1, y1, toward1.x, toward1.y);
+  const [v2x, v2y] = bare2 ? [0, -1] : exitDir(side2, x2, y2, toward2.x, toward2.y);
   // Connector F acodat: el cos i la virolla de compressió ocupen ~21 px des del centre
-  const lead = 21;
-  const a = { x: x1 + v1x * lead, y: y1 + v1y * lead };
-  const b = { x: x2 + v2x * lead, y: y2 + v2y * lead };
+  const lead1 = bare1 ? 14 : 21;
+  const lead2 = bare2 ? 14 : 21;
+  const a = { x: x1 + v1x * lead1, y: y1 + v1y * lead1 };
+  const b = { x: x2 + v2x * lead2, y: y2 + v2y * lead2 };
   // Punts de control alineats amb la sortida: el cable continua recte des de la virolla
   const c1 = { x: a.x + v1x * reach, y: a.y + v1y * reach };
   const c2 = { x: b.x + v2x * reach, y: b.y + v2y * reach };
-  const path = `M ${x1} ${y1} L ${a.x} ${a.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y} L ${x2} ${y2}`;
-  // Punt mitjà aproximat de la corba (t = 0,5) per a l'etiqueta
-  const midX = 0.125 * a.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * b.x;
-  const midY = 0.125 * a.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * b.y;
+  // Els extrems nus s'enfonsen una mica dins la boca del tub
+  const end1 = bare1 ? { x: x1, y: y1 + 10 } : { x: x1, y: y1 };
+  const end2 = bare2 ? { x: x2, y: y2 + 10 } : { x: x2, y: y2 };
+  let path: string;
+  let midX: number;
+  let midY: number;
+  if (via1 && via2) {
+    // Tram vertical dins el tub corrugat i el passamurs
+    const dirY = goingDown ? 1 : -1;
+    const r1 = Math.max(24, Math.min(110, Math.hypot(via1.x - a.x, via1.y - a.y) * 0.45));
+    const r2 = Math.max(24, Math.min(110, Math.hypot(via2.x - b.x, via2.y - b.y) * 0.45));
+    path =
+      `M ${end1.x} ${end1.y} L ${a.x} ${a.y} ` +
+      `C ${a.x + v1x * r1} ${a.y + v1y * r1} ${via1.x} ${via1.y - dirY * r1} ${via1.x} ${via1.y} ` +
+      `L ${via2.x} ${via2.y} ` +
+      `C ${via2.x} ${via2.y + dirY * r2} ${b.x + v2x * r2} ${b.y + v2y * r2} ${b.x} ${b.y} L ${end2.x} ${end2.y}`;
+    midX = via2.x;
+    midY = (via1.y + via2.y) / 2;
+  } else {
+    path = `M ${end1.x} ${end1.y} L ${a.x} ${a.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y} L ${end2.x} ${end2.y}`;
+    // Punt mitjà aproximat de la corba (t = 0,5) per a l'etiqueta
+    midX = 0.125 * a.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * b.x;
+    midY = 0.125 * a.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * b.y;
+  }
   const jacketEdge = hasError ? '#b91c1c' : selected ? '#0284c7' : '#9ca3af';
   const jacket = hasError ? '#fee2e2' : '#f8fafc';
   const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -516,9 +572,9 @@ const CoaxCableEdge: React.FC<{
         />
         <path d={path} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} transform="translate(-0.9 -0.9)" />
         {[
-          { x: x1, y: y1, vx: v1x, vy: v1y },
-          { x: x2, y: y2, vx: v2x, vy: v2y },
-        ].map(({ x, y, vx, vy }) => {
+          { x: x1, y: y1, vx: v1x, vy: v1y, bare: bare1 },
+          { x: x2, y: y2, vx: v2x, vy: v2y, bare: bare2 },
+        ].filter((end) => !end.bare).map(({ x, y, vx, vy }) => {
           const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
           const hex = Array.from({ length: 6 }, (_, i) => {
             const t = (Math.PI / 3) * i;

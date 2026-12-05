@@ -16,6 +16,10 @@ export type FaceplateKind =
   | 'televes_t12_psu'
   | 'generic_psu'
   | 'antenna_yagi'
+  | 'antenna_fm'
+  | 'antenna_dab'
+  | 'antenna_fm_dab'
+  | 'antenna_dish'
   | 'load_75'
   | 'splitter_2way'
   | 'attenuator_variable'
@@ -47,7 +51,20 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
   if (model.subtype === 'power_supply') {
     return model.manufacturer === 'Televés' ? 'televes_t12_psu' : 'generic_psu';
   }
-  if (model.family === 'antenna_uhf') return 'antenna_yagi';
+  if (model.family === 'antenna_uhf') {
+    switch (model.rfSpecs.serviceBand) {
+      case 'FM':
+        return 'antenna_fm';
+      case 'BIII_DAB':
+        return 'antenna_dab';
+      case 'FM_DAB':
+        return 'antenna_fm_dab';
+      case 'SAT_FI':
+        return 'antenna_dish';
+      default:
+        return 'antenna_yagi';
+    }
+  }
   if (model.subtype === 'load_75ohm') return 'load_75';
   if (model.subtype === 'splitter_2way') return 'splitter_2way';
   if (model.subtype === 'attenuator_variable') return 'attenuator_variable';
@@ -129,6 +146,14 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         height: 96,
         ports: { rf_out: { x: 52, y: 78, side: 'bottom' } },
       };
+    case 'antenna_fm':
+      return { kind, width: 120, height: 120, ports: { rf_out: { x: 60, y: 104, side: 'bottom' } } };
+    case 'antenna_dab':
+      return { kind, width: 150, height: 110, ports: { rf_out: { x: 48, y: 94, side: 'bottom' } } };
+    case 'antenna_fm_dab':
+      return { kind, width: 90, height: 150, ports: { rf_out: { x: 45, y: 134, side: 'bottom' } } };
+    case 'antenna_dish':
+      return { kind, width: 160, height: 170, ports: { rf_out: { x: 118, y: 120, side: 'bottom' } } };
     case 'load_75':
       return {
         kind,
@@ -170,9 +195,13 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
     case 'rits_output':
       return {
         kind,
-        width: 104,
-        height: 76,
-        ports: { rf_in: { x: 22, y: 40, side: 'left' } },
+        width: 170,
+        height: 150,
+        // Boca del tub corrugat: dos cables (MATV+SAT1 i MATV+SAT2) hi entren per dalt
+        ports: {
+          rf_in: { x: 32, y: 14, side: 'top' },
+          rf_in_2: { x: 48, y: 14, side: 'top' },
+        },
       };
     case 'generic':
     default:

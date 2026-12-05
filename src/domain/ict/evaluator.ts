@@ -15,6 +15,120 @@ import { roundToStep } from '../rf/rounding';
 import { resolveScenarioMuxes } from '../seed/studentVariant';
 import { loadIctProfileById, loadIctProfileForDate } from './profileLoader';
 
+const TWO_CABLES_RULE_ID = 'distribution_two_cables_matv_sat';
+const TWO_CABLES_TITLE =
+  'Dos coaxials cap a la xarxa de distribució: cable 1 (MATV + SAT1) i cable 2 (MATV + SAT2)';
+const TWO_CABLES_CITATION =
+  "RD 346/2011 (BOE-A-2011-5834) · Anexo I (xarxes de distribució i dispersió duplicades; la captació SAT no és obligatòria)";
+/** Diferència màxima admesa entre els nivells d'un mateix múltiplex als dos cables. */
+const TWO_CABLES_MAX_LEVEL_DIFF_DB = 3.0;
+
+function evaluateDuplicatedDistribution(
+  project: ProjectDocument,
+  catalogMap: Record<string, CatalogEquipmentModel>,
+  simulation: SimulationResult,
+  muxes: { muxId: string; channel: number }[],
+): EvaluatedRule {
+  const base = {
+    id: TWO_CABLES_RULE_ID,
+    layer: 'ict_regulation' as const,
+    titleCa: TWO_CABLES_TITLE,
+    limitDisplay: `2 cables amb tots els canals MATV (dif. ≤ ${TWO_CABLES_MAX_LEVEL_DIFF_DB.toFixed(1)} dB); SAT opcional`,
+    unit: 'cables',
+    operator: '>=' as const,
+    sourceCitation: TWO_CABLES_CITATION,
+  };
+  const allExits = project.nodes.filter((n) => catalogMap[n.modelId]?.family === 'distribution_exit');
+  // Només s'avaluen les sortides amb entrada per al segon cable (models de catàleg actuals)
+  const exits = allExits.filter((n) => catalogMap[n.modelId]?.ports.some((p) => p.id === 'rf_in_2'));
+  if (allExits.length > 0 && exits.length === 0) {
+    return {
+      ...base,
+      status: 'no_aplica',
+      measuredValue: null,
+      roundedValue: null,
+      evaluationPointCa: 'Sortida a la xarxa de distribució',
+      causeCa: 'La sortida utilitzada no té entrada per al segon cable.',
+    };
+  }
+  if (exits.length === 0) {
+    return {
+      ...base,
+      status: 'no_avaluable',
+      measuredValue: null,
+      roundedValue: null,
+      evaluationPointCa: 'Sortida a la xarxa de distribució',
+      causeCa: 'No hi ha cap sortida a la xarxa de distribució al muntatge.',
+    };
+  }
+
+  const problems: string[] = [];
+  let okCables = 0;
+  let totalCables = 0;
+  for (const exit of exits) {
+    const cables = [
+      { portId: 'rf_in', labelCa: 'cable 1 (MATV + SAT1)' },
+      { portId: 'rf_in_2', labelCa: 'cable 2 (MATV + SAT2)' },
+    ];
+    const levelsByCable: Map<string, number | null>[] = [];
+    for (const cable of cables) {
+      totalCables += 1;
+      const connected = project.links.some(
+        (l) =>
+          (l.targetNodeId === exit.id && l.targetPortId === cable.portId) ||
+          (l.sourceNodeId === exit.id && l.sourcePortId === cable.portId),
+      );
+      if (!connected) {
+        problems.push(`No arriba el ${cable.labelCa} a la sortida.`);
+        levelsByCable.push(new Map());
+        continue;
+      }
+      const point = simulation.measurementPoints[`${exit.id}:${cable.portId}`];
+      const levels = new Map<string, number | null>(
+        (point?.channels ?? []).map((c) => [c.muxId, c.levelDbuv]),
+      );
+      levelsByCable.push(levels);
+      const missing = muxes.filter((m) => (levels.get(m.muxId) ?? null) === null);
+      if (missing.length > 0) {
+        problems.push(
+          `El ${cable.labelCa} no porta tots els canals MATV (falten ${missing
+            .map((m) => `${m.muxId} C${m.channel}`)
+            .join(', ')}).`,
+        );
+        continue;
+      }
+      okCables += 1;
+    }
+    // Els dos cables han de sortir de la mateixa capçalera (mateix senyal MATV)
+    const [first, second] = levelsByCable;
+    for (const m of muxes) {
+      const a = first.get(m.muxId);
+      const b = second.get(m.muxId);
+      if (a == null || b == null) continue;
+      if (Math.abs(a - b) > TWO_CABLES_MAX_LEVEL_DIFF_DB) {
+        problems.push(
+          `El ${m.muxId} C${m.channel} arriba amb nivells molt diferents als dos cables (${a.toFixed(1)} i ${b.toFixed(1)} dBµV): els dos cables han de sortir de la capçalera (p. ex. amb un repartidor).`,
+        );
+        okCables = Math.min(okCables, 1);
+        break;
+      }
+    }
+  }
+
+  return {
+    ...base,
+    status: problems.length === 0 ? 'compleix' : 'no_compleix',
+    measuredValue: okCables,
+    roundedValue: okCables,
+    limitDisplay: base.limitDisplay.replace('2 cables', `${totalCables} cables`),
+    evaluationPointCa: 'Sortida a la xarxa de distribució (canalització principal)',
+    causeCa:
+      problems.length > 0
+        ? problems.join(' ')
+        : 'Baixen els dos coaxials amb tots els canals MATV. El SAT1/SAT2 no és obligatori i el simulador no en genera senyal.',
+  };
+}
+
 export interface EvaluateProjectParams {
   project: ProjectDocument;
   scenario: PracticeScenario;
@@ -906,6 +1020,14 @@ export function evaluateProject({
         break;
     }
   }
+
+  // -------------------------------------------------------------------------
+  // Xarxa de distribució duplicada: han de baixar dos coaxials, el cable 1 amb
+  // MATV + SAT1 i el cable 2 amb MATV + SAT2 (RD 346/2011, Anexo I). Es comprova el
+  // cablejat i el contingut MATV de tots dos cables; el SAT no és obligatori (no cal
+  // haver instal·lat parabòliques) i el simulador no en genera senyal.
+  // -------------------------------------------------------------------------
+  rules.push(evaluateDuplicatedDistribution(project, catalogMap, simulation, resolvedMuxes));
 
   const counts: Record<RuleStatus, number> = {
     compleix: 0,

@@ -85,7 +85,9 @@ export interface WiringDiagnostic {
     | 'missing_rits_output'
     | 'disconnected_path'
     | 'not_mounted'
-    | 'psu_parallel';
+    | 'psu_parallel'
+    | 'band_mismatch'
+    | 'missing_second_cable';
   nodeId?: string;
   portId?: string;
   linkId?: string;

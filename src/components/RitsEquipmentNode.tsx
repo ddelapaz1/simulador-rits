@@ -154,13 +154,20 @@ function getHandleStyle(placement: PortPlacement): React.CSSProperties {
 }
 
 const SERVICE_BAND_BADGE: Record<string, string> = {
+  FM: 'FM',
   FM_DAB: 'FM/DAB',
   BIII_DAB: 'DAB',
   SAT_FI: 'FI SAT',
 };
 
 function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel): string | null {
-  if (model.rfSpecs.serviceBand) return SERVICE_BAND_BADGE[model.rfSpecs.serviceBand] ?? null;
+  if (model.rfSpecs.serviceBand) {
+    const band = SERVICE_BAND_BADGE[model.rfSpecs.serviceBand] ?? null;
+    if (model.family === 'antenna_uhf' && model.rfSpecs.gainDbi !== undefined) {
+      return `${band} · ${String(model.rfSpecs.gainDbi).replace('.', ',')} dBi`;
+    }
+    return band;
+  }
   if (model.family === 'monocanal_uhf') {
     const ch = placedNode.settings.channel !== undefined ? `C${placedNode.settings.channel}` : 'C--';
     const gain =

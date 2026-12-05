@@ -1,8 +1,8 @@
 # Fonts tècniques, proves de sortida màxima i camps didàctics del catàleg
 
-- **Versió del catàleg:** `1.2.0`
+- **Versió del catàleg:** `1.3.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 32 (23 comercials, 9 didàctics)
+- **Total d'equips actius en Fase 1:** 36 (27 comercials, 9 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -15,6 +15,10 @@
 | `alcad-neo-042` | `antenna_uhf` | Alcad NEO-042 (Cód. 9000200) | — | 69.40 € (Oficial — Catálogo-Tarifa Alcad 2025–2026, p. 168 i p. 203 (PVP IVA excl.)) | [Enllaç](https://www.alcadelectronics.com/uploads/archivos/CATALOGO_TARIFA_ALCAD_ES.pdf) |
 | `ikusi-hdt694v` | `antenna_uhf` | Ikusi FLASHD LTE HDT694V (Ref. 1812) | — | 74.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `televes-149922-off` | `antenna_uhf` | Televés 149922 (Mode OFF passiu) | — | 85.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/PSH01230902_0_Espanol_1741694.pdf/149922_es_ES_product_sheet_PSH01230902_149922.pdf) |
+| `televes-1201` | `antenna_uhf` | Televés 1201 | — | 24.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/en/1201-fm-antenna-radio-reception.html) |
+| `televes-1050` | `antenna_uhf` | Televés 1050 | — | 32.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html) |
+| `iskra-dab-fm-f` | `antenna_uhf` | Iskra DAB+FM F | — | 45.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f) |
+| `televes-7903-7475` | `antenna_uhf` | Televés 7903 + 7475 | — | 78.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html) |
 | `televes-509812` | `monocanal_uhf` | Televés 509812 | 118 dBµV `EN50083_DIN45004B_3T` | 98.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 | `ikusi-szb-148` | `monocanal_uhf` | Ikusi SZB-148 (Ref. 2246) | 113 dBµV `EN50083_3_IMD3_35dB_2x` | 112.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `televes-509012` | `monocanal_uhf` | Televés 509012 | 120 dBµV `EN50083_DIN45004B_3T` | No declarat | [Enllaç](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
@@ -43,7 +47,7 @@
 | `did-mono-sel52` | `monocanal_uhf` | DID-MONO-SEL52 | Mòdul monocanal didàctic d’alta selectivitat amb sortida màxima de fitxa de 112,0 dBµV (< 113 dBµV del límit ICT), útil per verificar el compliment del límit del fabricant. | 105.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-att-06` | `passive (attenuator_fixed)` | DID-ATT-06 | Atenuador fix didàctic de 6,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-att-10` | `passive (attenuator_fixed)` | DID-ATT-10 | Atenuador fix didàctic de 10,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.50 € (Didàctic — Tarifa didàctica interna d'aula) |
-| `rits-dist-out` | `distribution_exit (rits_output)` | RITS-DIST-OUT | Port únic d’entrada F femella que representa la frontera de sortida de la capçalera al RITS cap a la xarxa de distribució ICT. | 0.00 € (Didàctic — Punt lògic de frontera RITS (sense cost)) |
+| `rits-dist-out` | `distribution_exit (rits_output)` | RITS-DIST-OUT | Inici de la xarxa de distribució al RITS: tub corrugat que baixa per la canalització principal. Hi entren els dos cables coaxials que exigeix l’ICT (xarxes de distribució i dispersió per duplicat, RD 346/2011, annex I): cable 1 amb MATV + SAT1 i cable 2 amb MATV + SAT2. | 0.00 € (Didàctic — Punt lògic de frontera RITS (sense cost)) |
 | `did-carril-modular` | `accessory_power (rack_rail)` | DID-CARRIL | Suport amb carril didàctic de 12 posicions de 38 mm per muntar contigus els mòduls Ikusi SZB i els monocanals didàctics. | 15.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-pont-pwr` | `accessory_power (bridge_dc)` | DID-PONT-PWR | Pont curt que porta els +24 Vcc del connector PWR d'un equip al del mòdul veí del bastidor (cadena d'alimentació). | 1.50 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-psu-24v-300` | `accessory_power (power_supply)` | DID-PSU-24V-300 | Font d’alimentació didàctica limitada a 24 Vcc / 300 mA per verificar condicions de sobrecàrrega de corrent en el bus CC. | 38.00 € (Didàctic — Tarifa didàctica interna d'aula) |
@@ -56,6 +60,14 @@
 | `alcad-neo-042` | Alcad NEO-042 (Cód. 9000200) | `frontToBackRatioDb` | 20 | dB | La relació davant/darrere (D/A) no figura a la taula del Catálogo-Tarifa Alcad 2025–2026 (p. 168); es declara valor didàctic de referència. |
 | `ikusi-hdt694v` | Ikusi FLASHD LTE HDT694V (Ref. 1812) | `gainDbiUnitConversion` | 17 dBi (literal fitxa: 17 dB) | dBi | El catàleg Ikusi Multimedia 2017 (p. 10) expressa el guany en «17 dB» sense especificar dBi vs dBd; al simulador es tracta com a 17 dBi. |
 | `televes-149922-off` | Televés 149922 (Mode OFF passiu) | `activeBossMode` | Mode passiu OFF (17 dBi fix) | dBi | El mode actiu automàtic BOSS ON (42 dBi) no se simula dinàmicament en Fase 1; el model representa el funcionament en mode passiu OFF. |
+| `televes-1201` | Televés 1201 | `serviceBand` | sense senyal TDT | — | El simulador només genera els múltiplexos TDT de la pràctica: aquesta antena no en capta cap. Es pot muntar i cablejar per practicar la capçalera completa. |
+| `televes-1050` | Televés 1050 | `serviceBand` | sense senyal TDT | — | El simulador només genera els múltiplexos TDT de la pràctica: aquesta antena no en capta cap. Es pot muntar i cablejar per practicar la capçalera completa. |
+| `iskra-dab-fm-f` | Iskra DAB+FM F | `serviceBand` | sense senyal TDT | — | El simulador només genera els múltiplexos TDT de la pràctica: aquesta antena no en capta cap. Es pot muntar i cablejar per practicar la capçalera completa. |
+| `iskra-dab-fm-f` | Iskra DAB+FM F | `freqRangeMhz` | 87,5–240 | MHz | La pàgina del fabricant indica les bandes FM i DAB+ sense límits numèrics; es prenen els límits habituals de la FM i de la banda III. |
+| `iskra-dab-fm-f` | Iskra DAB+FM F | `price` | 45 | € | Televés no té cap antena combinada FM + DAB al catàleg; es fa servir aquest model d’Iskra amb preu didàctic. |
+| `televes-7903-7475` | Televés 7903 + 7475 | `serviceBand` | sense senyal TDT | — | El simulador només genera els múltiplexos TDT de la pràctica: aquesta antena no en capta cap. Es pot muntar i cablejar per practicar la capçalera completa. |
+| `televes-7903-7475` | Televés 7903 + 7475 | `powerSpecs` | 90 mA pel coaxial | mA | L’LNB s’alimenta pel mateix coaxial (13/18 V des del mòdul FI 508012); el simulador no calcula aquesta telealimentació. |
+| `televes-7903-7475` | Televés 7903 + 7475 | `dimensionsMm.depth` | 600 | mm | La fitxa no indica la profunditat del conjunt plat + braç de l’LNB; valor orientatiu. |
 | `televes-509812` | Televés 509812 | `inputLoopLossDb` | 1.2 | dB | La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas de desmescla en el bus d’entrada Z; s’aplica valor didàctic explícit. |
 | `televes-509812` | Televés 509812 | `outputThroughLossDb` | 0.6 | dB | La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas en el bus d’autòmescla de sortida Z; s’aplica valor didàctic explícit. |
 | `televes-509812` | Televés 509812 | `maxInputDbuv` | 85 | dBµV | La fitxa declara únicament el nivell màxim de sortida (118 dBµV EN 50083) i no especifica el límit màxim d’entrada per canal. |
@@ -127,6 +139,49 @@
 | `gainDbi` | 17 | dBi (mode passiu OFF) | `PSH01230902` | 0 | Taula tècnica (mode OFF; mode BOSS ON 42 dBi automàtic no simulat en Fase 1) | 2026-12-04 | [Font](https://www.televes.com/downloadfile/PSH01230902_0_Espanol_1741694.pdf/149922_es_ES_product_sheet_PSH01230902_149922.pdf) |
 | `frontToBackRatioDb` | >20 | dB | `PSH01230902` | 0 | Taula tècnica (relació D/A) | 2026-12-04 | [Font](https://www.televes.com/downloadfile/PSH01230902_0_Espanol_1741694.pdf/149922_es_ES_product_sheet_PSH01230902_149922.pdf) |
 | `dimensionsMm` | 1142 x 736 x 560 | mm | `PSH01230902` | 0 | Especificacions mecàniques | 2026-12-04 | [Font](https://www.televes.com/downloadfile/PSH01230902_0_Espanol_1741694.pdf/149922_es_ES_product_sheet_PSH01230902_149922.pdf) |
+
+### `televes-1201` — Televés 1201
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/en/1201-fm-antenna-radio-reception.html
+- **Dimensions:** 665 × 500 × 90 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `freqRangeMhz` | 88–108 | MHz | `PSH01230023` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1201-fm-antenna-radio-reception.html) |
+| `gainDbi` | 1 | dBi | `PSH01230023` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1201-fm-antenna-radio-reception.html) |
+| `dimensionsMm` | 665 x 500 x 90 | mm | `PSH01230023` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1201-fm-antenna-radio-reception.html) |
+
+### `televes-1050` — Televés 1050
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html
+- **Dimensions:** 556 × 695 × 115 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `freqRangeMhz` | 174–230 | MHz (canals 5–12) | `PSH01230005` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html) |
+| `gainDbi` | 8 | dBi | `PSH01230005` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html) |
+| `frontToBackRatioDb` | >15 | dB | `PSH01230005` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html) |
+| `dimensionsMm` | 556 x 695 x 115 | mm | `PSH01230005` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html) |
+
+### `iskra-dab-fm-f` — Iskra DAB+FM F
+
+- **Fitxa / catàleg PDF:** https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `gainDbi` | 2,2 (DAB+) / −0,8 (FM) | dBi | `Iskra DAB+FM F` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f) |
+| `freqRangeMhz` | FM + DAB+ (banda III) | MHz | `Iskra DAB+FM F` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f) |
+
+### `televes-7903-7475` — Televés 7903 + 7475
+
+- **Fitxa / catàleg PDF:** https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html
+- **Dimensions:** 850 × 955 × 600 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `gainDbi` | 39.5 (Banda 10,7–12,75 GHz; angle offset 27,2°; F/D 0,6) | dBi a 11,75 GHz | `QSD85 7903xx` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html) |
+| `dimensionsMm` | 850 x 955 | mm (plat) | `QSD85 7903xx` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html) |
+| `noiseFigureDb` | 0.3 (Oscil·lador local 9,75 GHz (sense to 22 kHz) / 10,6 GHz (amb to)) | dB (LNB) | `LNB single 7475` | — | Taula d’especificacions de la pàgina de producte | 2026-12-05 | [Font](https://www.televes.com/en/lnb-single-single-lnb-offset-universal-1-output-hh-vh-hl-vl.html) |
 
 ### `televes-509812` — Televés 509812
 

@@ -221,9 +221,9 @@ describe('Simulador RITS UI integration', () => {
     // Free-standing equipment still moves in X/Y
     fireEvent.click(screen.getByTestId('btn-inspector-deselect'));
     fireEvent.click(screen.getByTestId('pick-node-ant-1'));
-    expect(screen.getByText(/X: 20 · Y: 70/)).toBeInTheDocument();
+    expect(screen.getByText(/X: 40 · Y: -330/)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('nudge-right'));
-    expect(screen.getByText(/X: 40 · Y: 70/)).toBeInTheDocument();
+    expect(screen.getByText(/X: 60 · Y: -330/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('btn-inspector-deselect'));
     fireEvent.click(screen.getByTestId('pick-node-mono-1'));

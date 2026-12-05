@@ -7,7 +7,8 @@ export type EquipmentFamily =
   | 'accessory_power'
   | 'distribution_exit';
 
-export type ServiceBand = 'FM_DAB' | 'BIII_DAB' | 'SAT_FI';
+/** Banda de servei d'antenes i mòduls no TDT (FM, DAB/banda III, FI de satèl·lit). */
+export type ServiceBand = 'FM' | 'FM_DAB' | 'BIII_DAB' | 'SAT_FI';
 
 export type EquipmentSubtype =
   | 'attenuator_fixed'

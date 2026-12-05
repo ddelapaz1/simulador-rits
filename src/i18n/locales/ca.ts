@@ -82,6 +82,13 @@ const ca = {
     curriculumTitle: 'Criteris curriculars M0237 associats',
     curriculumExpandHint: 'Desplegar resultats d’aprenentatge i criteris (RA2–RA6)',
   },
+  ritsRoom: {
+    title: 'RITS · recinte superior de telecomunicacions',
+    exterior: 'Exterior · coberta (antenes)',
+    conduit: "Canalització d'enllaç superior (tub corrugat)",
+    passThrough: 'Passamurs',
+    distribution: 'Canalització principal cap a la xarxa de distribució',
+  },
   contextMenu: {
     flipBridge: 'Canviar posició (girar el pont Z)',
     removeLink: 'Treure aquest enllaç',

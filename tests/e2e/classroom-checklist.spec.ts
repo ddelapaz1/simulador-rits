@@ -124,6 +124,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     await addModel(page, 'televes-4061');   // load-1
     await addModel(page, 'televes-4061');   // load-2
     await addModel(page, 'rits-dist-out');  // rits-1
+    await addModel(page, 'televes-543503'); // rep-1 (repartidor: dos cables de sortida)
 
     await page.getByTestId('btn-fit-view').click();
 
@@ -161,7 +162,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
       dstPort: 'rf_in_a',
       linkType: 'coax_rg6',
       catalogModelId: 'televes-214102',
-      lengthMeters: 10,
+      lengthMeters: 5,
     });
     await createWire(page, {
       srcNode: 'mono-1',
@@ -225,15 +226,30 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
       linkType: 'bridge_z',
       catalogModelId: 'televes-5074',
     });
+    // Sortida duplicada (RD 346/2011): repartidor → cable 1 (MATV+SAT1) i cable 2 (MATV+SAT2)
     await createWire(page, {
       srcNode: 'mono-4',
       srcPort: 'rf_out_b',
-      dstNode: 'rits-1',
+      dstNode: 'rep-1',
       dstPort: 'rf_in',
       linkType: 'coax_rg6',
       catalogModelId: 'televes-214102',
       lengthMeters: 1,
     });
+    for (const [srcPort, dstPort] of [
+      ['rf_out_1', 'rf_in'],
+      ['rf_out_2', 'rf_in_2'],
+    ] as const) {
+      await createWire(page, {
+        srcNode: 'rep-1',
+        srcPort,
+        dstNode: 'rits-1',
+        dstPort,
+        linkType: 'coax_rg6',
+        catalogModelId: 'televes-214102',
+        lengthMeters: 1,
+      });
+    }
     // Alimentació en cadena amb ponts entre equips contigus: font → mono-1 → mono-2 → mono-3 → mono-4
     await createWire(page, {
       srcNode: 'psu-1',
@@ -342,7 +358,7 @@ test.describe('Llista de comprovació d’aula (1366×768 · Chromium & Firefox)
     };
     expect(parsed.effectiveSeed).toBe(studentSeed);
     expect(parsed.fingerprintSha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(parsed.nodes.length).toBe(10);
+    expect(parsed.nodes.length).toBe(11);
 
     if (saveShots) {
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step6-lliurar.png') });

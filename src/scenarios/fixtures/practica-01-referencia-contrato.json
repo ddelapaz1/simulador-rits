@@ -2,7 +2,7 @@
   "schemaVersion": "1.1.0",
   "scenarioId": "practica-01",
   "scenarioVersion": "1.0.0",
-  "catalogVersion": "1.2.0",
+  "catalogVersion": "1.3.0",
   "ictProfileId": "ict-rd346-2025-vigente",
   "statementDate": "2026-12-04",
   "student": {
@@ -15,8 +15,8 @@
       "id": "ant-1",
       "modelId": "televes-149221",
       "position": {
-        "x": 20,
-        "y": 70
+        "x": 40,
+        "y": -330
       },
       "settings": {}
     },
@@ -38,7 +38,7 @@
       },
       "settings": {
         "channel": 22,
-        "gainDb": 40.5
+        "gainDb": 44
       },
       "mount": {
         "rackNodeId": "rack-1",
@@ -54,7 +54,7 @@
       },
       "settings": {
         "channel": 28,
-        "gainDb": 30
+        "gainDb": 33.5
       },
       "mount": {
         "rackNodeId": "rack-1",
@@ -70,7 +70,7 @@
       },
       "settings": {
         "channel": 35,
-        "gainDb": 45.5
+        "gainDb": 49.5
       },
       "mount": {
         "rackNodeId": "rack-1",
@@ -86,7 +86,7 @@
       },
       "settings": {
         "channel": 44,
-        "gainDb": 39.5
+        "gainDb": 43.5
       },
       "mount": {
         "rackNodeId": "rack-1",
@@ -111,7 +111,7 @@
       "modelId": "televes-4061",
       "position": {
         "x": 440,
-        "y": -70
+        "y": -40
       },
       "settings": {}
     },
@@ -125,11 +125,20 @@
       "settings": {}
     },
     {
+      "id": "split-1",
+      "modelId": "televes-543503",
+      "position": {
+        "x": 236,
+        "y": 420
+      },
+      "settings": {}
+    },
+    {
       "id": "rits-out",
       "modelId": "rits-dist-out",
       "position": {
-        "x": 420,
-        "y": 420
+        "x": 380,
+        "y": 500
       },
       "settings": {}
     }
@@ -143,7 +152,7 @@
       "targetPortId": "rf_in_a",
       "linkType": "coax_rg6",
       "catalogModelId": "televes-214102",
-      "lengthMeters": 10
+      "lengthMeters": 5
     },
     {
       "id": "l2",
@@ -219,8 +228,28 @@
       "id": "l10",
       "sourceNodeId": "mono-4",
       "sourcePortId": "rf_out_b",
+      "targetNodeId": "split-1",
+      "targetPortId": "rf_in",
+      "linkType": "coax_rg6",
+      "catalogModelId": "televes-214102",
+      "lengthMeters": 1
+    },
+    {
+      "id": "l11",
+      "sourceNodeId": "split-1",
+      "sourcePortId": "rf_out_1",
       "targetNodeId": "rits-out",
       "targetPortId": "rf_in",
+      "linkType": "coax_rg6",
+      "catalogModelId": "televes-214102",
+      "lengthMeters": 1
+    },
+    {
+      "id": "l12",
+      "sourceNodeId": "split-1",
+      "sourcePortId": "rf_out_2",
+      "targetNodeId": "rits-out",
+      "targetPortId": "rf_in_2",
       "linkType": "coax_rg6",
       "catalogModelId": "televes-214102",
       "lengthMeters": 1
@@ -265,6 +294,6 @@
   "activeFaults": [],
   "observations": "Muntatge complet de referència de la Pràctica 1 amb cadena Z T12, càrregues de 75 Ω i guanys ajustats a 96,0 dBµV.",
   "actionLog": [],
-  "fingerprintSha256": "74cb5b689a65158d636b736bdb1111885d04d3f7eaa288e75a0029f25abe4377",
+  "fingerprintSha256": "868771188c2199ea65c818564c848c676c45ee229990c26bdc7677cce1fe2273",
   "updatedAt": "2026-12-04T12:00:00.000Z"
 }

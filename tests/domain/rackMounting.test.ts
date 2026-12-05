@@ -107,7 +107,7 @@ describe('Muntatge en bastidor, ponts Z de mida fixa i alimentació en cadena', 
       { id: 'p2', sourceNodeId: 'm2', sourcePortId: 'dc_in', targetNodeId: 'm1', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: 'did-pont-pwr' },
     ];
     const sim = simulate(withNodesAndLinks(nodes, links));
-    expect(sim.wiringErrors.filter((w) => w.severity === 'error')).toHaveLength(0);
+    expect(sim.wiringErrors.filter((w) => w.severity === 'error' && w.code !== 'missing_second_cable')).toHaveLength(0);
     const out = sim.measurementPoints['rits-out:rf_in'];
     expect(out.channels.find((c) => c.channel === 22)?.levelDbuv).not.toBeNull();
     expect(out.channels.find((c) => c.channel === 28)?.levelDbuv).not.toBeNull();
@@ -232,5 +232,46 @@ describe('Ponts Z en diagonal, gir del pont i mòduls T12 de FM/DAB/FI', () => {
     expect(sim.powerSummary.find((p) => p.psuNodeId === 'psu-1')?.totalLoadMa).toBe(350);
     const out = sim.measurementPoints['fi-1:rf_out_b'];
     expect(out?.channels.every((c) => c.levelDbuv === null) ?? true).toBe(true);
+  });
+});
+
+describe('Antenes de FM, DAB, FM + DAB i parabòlica', () => {
+  const antIds = ['televes-1201', 'televes-1050', 'iskra-dab-fm-f', 'televes-7903-7475'];
+
+  it('tenen banda de servei, una sortida F i no capten els múltiplexos TDT', () => {
+    for (const id of antIds) {
+      const model = catalogMap[id];
+      expect(model.rfSpecs.serviceBand).toBeDefined();
+      expect(model.ports.map((p) => p.id)).toEqual(['rf_out']);
+    }
+    const nodes: PlacedNode[] = [
+      { id: 'ant-1', modelId: 'televes-1201', position: { x: 0, y: 0 }, settings: {} },
+      { id: 'rits-out', modelId: 'rits-dist-out', position: { x: 0, y: 0 }, settings: {} },
+    ];
+    const links: PlacedLink[] = [
+      { id: 'c', sourceNodeId: 'ant-1', sourcePortId: 'rf_out', targetNodeId: 'rits-out', targetPortId: 'rf_in', linkType: 'coax_rg6', catalogModelId: 'televes-214102', lengthMeters: 3 },
+    ];
+    const sim = simulate(withNodesAndLinks(nodes, links));
+    // Una antena de FM sola no compta com a antena receptora de TDT
+    expect(sim.wiringErrors.some((w) => w.code === 'missing_antenna')).toBe(true);
+    const out = sim.measurementPoints['rits-out:rf_in'];
+    expect(out?.channels.every((c) => c.levelDbuv === null) ?? true).toBe(true);
+  });
+
+  it('avisa si una antena es connecta a un mòdul d’una altra banda i no si les bandes coincideixen', () => {
+    const base: PlacedNode[] = [
+      rack,
+      mono('m1', 0, 22),
+      { id: 'fm-1', modelId: 'televes-509012', position: { x: 0, y: 0 }, settings: { gainDb: 30 }, mount: { rackNodeId: 'rack-1', slot: 1 } },
+      { id: 'ant-fm', modelId: 'televes-1201', position: { x: 0, y: 0 }, settings: {} },
+      { id: 'ant-dab', modelId: 'televes-1050', position: { x: 0, y: 0 }, settings: {} },
+    ];
+    const coax = (id: string, from: string, to: string): PlacedLink => ({
+      id, sourceNodeId: from, sourcePortId: 'rf_out', targetNodeId: to, targetPortId: 'rf_in_a', linkType: 'coax_rg6', catalogModelId: 'televes-214102', lengthMeters: 5,
+    });
+    const wrong = simulate(withNodesAndLinks(base, [coax('x', 'ant-fm', 'm1')]));
+    expect(wrong.wiringErrors.some((w) => w.code === 'band_mismatch' && w.linkId === 'x')).toBe(true);
+    const ok = simulate(withNodesAndLinks(base, [coax('y', 'ant-dab', 'fm-1')]));
+    expect(ok.wiringErrors.some((w) => w.code === 'band_mismatch')).toBe(false);
   });
 });

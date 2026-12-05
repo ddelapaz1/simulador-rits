@@ -25,13 +25,18 @@ function clampAndRoundStep(value: number, min: number, max: number, step: number
 }
 
 const RACK_POSITION = { x: 230, y: 60 };
-const LOAD_IN_POSITION = { x: 440, y: -70 };
-const RITS_OUT_POSITION = { x: 420, y: 420 };
+const LOAD_IN_POSITION = { x: 440, y: -40 };
+/** Sortida a la xarxa de distribució (tub corrugat) a la part inferior del RITS. */
+const RITS_OUT_POSITION = { x: 380, y: 500 };
+/** Repartidor que genera els dos cables de la xarxa de distribució. */
+const SPLITTER_POSITION = { x: 236, y: 420 };
+/** Antenes a l'exterior (coberta), per sobre del RITS. */
+const ANTENNA_POSITION = { x: 40, y: -330 };
 const DC_BRIDGE_ID = 'did-pont-pwr';
 
 function createBaseNodes(gains: [number, number, number, number], includeLoads = true): PlacedNode[] {
   const nodes: PlacedNode[] = [
-    { id: 'ant-1', modelId: 'televes-149221', position: { x: 20, y: 70 }, settings: {} },
+    { id: 'ant-1', modelId: 'televes-149221', position: ANTENNA_POSITION, settings: {} },
     { id: 'rack-1', modelId: 'televes-5239', position: RACK_POSITION, settings: {} },
     {
       id: 'mono-1',
@@ -77,7 +82,10 @@ function createBaseNodes(gains: [number, number, number, number], includeLoads =
     );
   }
 
-  nodes.push({ id: 'rits-out', modelId: 'rits-dist-out', position: RITS_OUT_POSITION, settings: {} });
+  nodes.push(
+    { id: 'split-1', modelId: 'televes-543503', position: SPLITTER_POSITION, settings: {} },
+    { id: 'rits-out', modelId: 'rits-dist-out', position: RITS_OUT_POSITION, settings: {} },
+  );
   return nodes;
 }
 
@@ -91,7 +99,7 @@ function createBaseLinks(includeLoadIn: boolean, includeLoadOut: boolean): Place
       targetPortId: 'rf_in_a',
       linkType: 'coax_rg6',
       catalogModelId: 'televes-214102',
-      lengthMeters: 10,
+      lengthMeters: 5,
     },
     {
       id: 'l2',
@@ -176,8 +184,29 @@ function createBaseLinks(includeLoadIn: boolean, includeLoadOut: boolean): Place
       id: 'l10',
       sourceNodeId: 'mono-4',
       sourcePortId: 'rf_out_b',
+      targetNodeId: 'split-1',
+      targetPortId: 'rf_in',
+      linkType: 'coax_rg6',
+      catalogModelId: 'televes-214102',
+      lengthMeters: 1,
+    },
+    // Dos cables cap a la xarxa de distribució (RD 346/2011, annex I): MATV + SAT1 i MATV + SAT2
+    {
+      id: 'l11',
+      sourceNodeId: 'split-1',
+      sourcePortId: 'rf_out_1',
       targetNodeId: 'rits-out',
       targetPortId: 'rf_in',
+      linkType: 'coax_rg6',
+      catalogModelId: 'televes-214102',
+      lengthMeters: 1,
+    },
+    {
+      id: 'l12',
+      sourceNodeId: 'split-1',
+      sourcePortId: 'rf_out_2',
+      targetNodeId: 'rits-out',
+      targetPortId: 'rf_in_2',
       linkType: 'coax_rg6',
       catalogModelId: 'televes-214102',
       lengthMeters: 1,
@@ -345,7 +374,7 @@ export function buildPractica01IncompleteProject(
   group = '2n STI',
 ): ProjectDocument {
   const nodes: PlacedNode[] = [
-    { id: 'ant-1', modelId: 'televes-149221', position: { x: 20, y: 70 }, settings: {} },
+    { id: 'ant-1', modelId: 'televes-149221', position: ANTENNA_POSITION, settings: {} },
     { id: 'rack-1', modelId: 'televes-5239', position: RACK_POSITION, settings: {} },
     {
       id: 'mono-1',

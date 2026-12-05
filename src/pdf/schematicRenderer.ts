@@ -371,6 +371,17 @@ export function renderNormalizedSchematic(
     return { x: n.position.x + width / 2, y: n.position.y + height / 2 };
   };
   const centers = new Map(project.nodes.map((n) => [n.id, centerOf(n)] as const));
+  // Les antenes es dibuixen a l'exterior, molt per sobre del RITS a la vista física; a
+  // l'esquema s'acosten als equips perquè la distància vertical no comprimeixi el dibuix.
+  const isAntenna = (n: (typeof project.nodes)[number]) => catalogMap[n.modelId]?.family === 'antenna_uhf';
+  const indoorYs = project.nodes.filter((n) => !isAntenna(n)).map((n) => centers.get(n.id)!.y);
+  if (indoorYs.length > 0) {
+    const indoorTop = Math.min(...indoorYs);
+    for (const n of project.nodes) {
+      const c = centers.get(n.id)!;
+      if (isAntenna(n) && c.y < indoorTop - 90) centers.set(n.id, { x: c.x, y: indoorTop - 90 });
+    }
+  }
   const xs = project.nodes.map((n) => centers.get(n.id)!.x);
   const ys = project.nodes.map((n) => centers.get(n.id)!.y);
   const minX = Math.min(...xs);
@@ -479,6 +490,17 @@ export function renderNormalizedSchematic(
       ? Math.min(...mountedBoxes.map((b) => b.cy - b.h / 2)) - 34
       : null;
 
+  // Enllaços paral·lels entre el mateix parell d'equips (p. ex. els dos cables de
+  // sortida cap a la distribució): es desplacen en perpendicular perquè no se superposin.
+  const pairKey = (l: (typeof project.links)[number]) =>
+    [l.sourceNodeId, l.targetNodeId].sort().join('|');
+  const pairCount = new Map<string, number>();
+  for (const l of project.links) {
+    if (l.linkType === 'dc_power') continue;
+    pairCount.set(pairKey(l), (pairCount.get(pairKey(l)) ?? 0) + 1);
+  }
+  const pairSeen = new Map<string, number>();
+
   let dcLabelDrawn = false;
   for (const link of project.links) {
     const srcBox = nodeMap.get(link.sourceNodeId);
@@ -486,8 +508,21 @@ export function renderNormalizedSchematic(
     if (!srcBox || !dstBox || srcBox === dstBox) continue;
 
     const style = getLinkStyle(link);
-    const p1 = getPortAnchor(srcBox, link.sourcePortId, dstBox);
-    const p2 = getPortAnchor(dstBox, link.targetPortId, srcBox);
+    let p1 = getPortAnchor(srcBox, link.sourcePortId, dstBox);
+    let p2 = getPortAnchor(dstBox, link.targetPortId, srcBox);
+    let labelT = 0.5;
+    const parallel = link.linkType === 'dc_power' ? 1 : (pairCount.get(pairKey(link)) ?? 1);
+    if (parallel > 1) {
+      const idx = pairSeen.get(pairKey(link)) ?? 0;
+      pairSeen.set(pairKey(link), idx + 1);
+      const len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const off = (idx - (parallel - 1) / 2) * 5;
+      const nx = (-(p2.y - p1.y) / len) * off;
+      const ny = ((p2.x - p1.x) / len) * off;
+      p1 = { x: p1.x + nx, y: p1.y + ny };
+      p2 = { x: p2.x + nx, y: p2.y + ny };
+      labelT = (idx + 1) / (parallel + 1);
+    }
 
     if (link.linkType === 'dc_power') {
       const isRackChain = Boolean(srcBox.node.mount && dstBox.node.mount && rackChainBusY !== null);
@@ -524,8 +559,8 @@ export function renderNormalizedSchematic(
 
       const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       if (dist >= 16) {
-        const midX = (p1.x + p2.x) / 2;
-        const midY = (p1.y + p2.y) / 2;
+        const midX = p1.x + (p2.x - p1.x) * labelT;
+        const midY = p1.y + (p2.y - p1.y) * labelT;
         drawLabelPill(layout.page, layout.bold, style.shortTag, midX, midY, style.color);
       }
     }

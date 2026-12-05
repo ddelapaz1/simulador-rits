@@ -196,7 +196,9 @@ function defaultPositionForNewNode(
   const count = nodes.length;
   // Posicions pensades per a la vista física (mòduls T.12 de ~52 × 300 px).
   if (model.family === 'antenna_uhf') {
-    return { x: 20, y: 70 + (count % 3) * 110 };
+    // Fila d'antenes a l'exterior, per sobre del recinte RITS (les més altes fan ~170 px)
+    const antennaCount = nodes.filter((n) => n.id.startsWith('ant')).length;
+    return { x: 40 + antennaCount * 190, y: -330 };
   }
   if (model.family === 'monocanal_uhf') {
     const monoCount = nodes.filter((n) => n.id.startsWith('mono')).length;
@@ -209,8 +211,13 @@ function defaultPositionForNewNode(
   if (model.family === 'accessory_power') {
     return { x: 250, y: 430 };
   }
+  if (model.subtype === 'splitter_2way') {
+    // Repartidor just per sobre de la sortida: d'aquí surten els dos cables de distribució
+    return { x: 262, y: 440 };
+  }
   if (model.family === 'distribution_exit') {
-    return { x: 760, y: 250 };
+    // Sota el bastidor: el tub corrugat travessa la paret inferior del RITS
+    return { x: 250, y: 570 };
   }
   return { x: 400 + (count % 5) * 100, y: 430 + Math.floor(count / 5) * 90 };
 }
@@ -518,8 +525,9 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
           return projectReducer(state, { type: 'MOVE_TO_SLOT', nodeId: target.id, slot });
         }
         const nextPos = {
-          x: Math.max(0, Math.round(target.position.x + action.dx)),
-          y: Math.max(0, Math.round(target.position.y + action.dy)),
+          // Sense límit a 0: les antenes queden a l'exterior, per sobre del RITS (y < 0).
+          x: Math.round(target.position.x + action.dx),
+          y: Math.round(target.position.y + action.dy),
         };
         const nextProject: ProjectDocument = {
           ...state.project,

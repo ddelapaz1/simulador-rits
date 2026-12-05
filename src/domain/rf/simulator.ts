@@ -24,6 +24,7 @@ import { computeCoaxLossDb } from './coax';
 import { getInternalRfPortEdges, validateLink } from './linkValidator';
 import { aggregatePowerDbuv } from './rounding';
 import { getMountProblem } from '../rack/rackLayout';
+import type { ServiceBand } from '../../contracts';
 
 export interface SimulateHeadendParams {
   project: ProjectDocument;
@@ -305,8 +306,10 @@ export function simulateHeadend({
   }
 
   // 2. Check missing essential nodes & unused 75 Ω terminations
+  // Només compten les antenes de TDT (UHF): FM, DAB i parabòliques no reben els múltiplexos.
   const antennaNodes = project.nodes.filter(
-    (n) => catalogMap[n.modelId]?.family === 'antenna_uhf',
+    (n) =>
+      catalogMap[n.modelId]?.family === 'antenna_uhf' && !catalogMap[n.modelId]?.rfSpecs.serviceBand,
   );
   if (antennaNodes.length === 0) {
     wiringErrors.push({
@@ -328,6 +331,32 @@ export function simulateHeadend({
       code: 'missing_rits_output',
       messageCa: 'Falta el punt de sortida cap a la xarxa de distribució RITS.',
     });
+  }
+
+  // Banda de l'antena incompatible amb la del mòdul al qual es connecta directament
+  for (const link of project.links) {
+    const src = project.nodes.find((n) => n.id === link.sourceNodeId);
+    const dst = project.nodes.find((n) => n.id === link.targetNodeId);
+    const srcModel = src ? catalogMap[src.modelId] : undefined;
+    const dstModel = dst ? catalogMap[dst.modelId] : undefined;
+    if (!srcModel || !dstModel) continue;
+    const [antModel, modModel, modNode] =
+      srcModel.family === 'antenna_uhf'
+        ? [srcModel, dstModel, dst]
+        : dstModel.family === 'antenna_uhf'
+          ? [dstModel, srcModel, src]
+          : [undefined, undefined, undefined];
+    if (!antModel || modModel?.family !== 'monocanal_uhf' || !modNode) continue;
+    if (!serviceBandsOverlap(antModel.rfSpecs.serviceBand, modModel.rfSpecs.serviceBand)) {
+      wiringErrors.push({
+        id: `wire-band-${link.id}`,
+        severity: 'warning',
+        code: 'band_mismatch',
+        linkId: link.id,
+        nodeId: modNode.id,
+        messageCa: `L'antena ${antModel.reference} (${serviceBandLabel(antModel.rfSpecs.serviceBand)}) està connectada a ${modModel.nameCa} (${serviceBandLabel(modModel.rfSpecs.serviceBand)}): les bandes no coincideixen i el mòdul no rebrà senyal útil.`,
+      });
+    }
   }
 
   const connectedPortKeys = new Set<string>();
@@ -743,6 +772,7 @@ export function simulateHeadend({
     }
   };
 
+  const secondCableSamples = new Map<string, ChannelSample[]>();
   let headendOutputPointId: string | null = null;
   let headendOutputSamples: ChannelSample[] = [];
   const headendOutputLinksReachable = new Set<string>();
@@ -775,7 +805,9 @@ export function simulateHeadend({
           (f.targetPortId === undefined || f.targetPortId === port.id),
       );
 
-      for (const mux of resolvedMuxes) {
+      // Les antenes de FM, DAB i satèl·lit no capten els múltiplexos TDT de la pràctica.
+      const tdtMuxes = model.rfSpecs.serviceBand ? [] : resolvedMuxes;
+      for (const mux of tdtMuxes) {
         const freqMhz = channelCenterFreqMhz(mux.channel);
         const placedGainDbi = getAntennaGainAtFreq(model, freqMhz);
         const hasAntennaGainSpec =
@@ -1317,8 +1349,49 @@ export function simulateHeadend({
 
       const sortedHeadend = sortSamples(completeSamples);
       recordMeasurementPoint(node, port, model, sortedHeadend);
-      headendOutputPointId = key;
-      headendOutputSamples = sortedHeadend;
+      // El cable 1 (rf_in) és la referència de sortida de capçalera; el cable 2 es mesura a part.
+      if (port.id === 'rf_in' || !headendOutputPointId) {
+        headendOutputPointId = key;
+        headendOutputSamples = sortedHeadend;
+      }
+      if (port.id === 'rf_in_2') secondCableSamples.set(node.id, sortedHeadend);
+    }
+  }
+
+  // 7a. Dos cables a la xarxa de distribució (RD 346/2011, annex I: distribució per duplicat)
+  for (const rits of ritsOutputNodes) {
+    const ritsModel = catalogMap[rits.modelId];
+    if (!ritsModel?.ports.some((p) => p.id === 'rf_in_2')) continue;
+    const has = (portId: string) =>
+      rfLinks.some(
+        (l) =>
+          (l.targetNodeId === rits.id && l.targetPortId === portId) ||
+          (l.sourceNodeId === rits.id && l.sourcePortId === portId),
+      );
+    if (has('rf_in') !== has('rf_in_2')) {
+      const missing = has('rf_in') ? 2 : 1;
+      wiringErrors.push({
+        id: `wire-second-cable-${rits.id}`,
+        severity: 'error',
+        code: 'missing_second_cable',
+        nodeId: rits.id,
+        portId: missing === 2 ? 'rf_in_2' : 'rf_in',
+        messageCa: `Falta el cable ${missing} cap a la xarxa de distribució: l'ICT exigeix dos cables coaxials (cable 1 amb MATV + SAT1 i cable 2 amb MATV + SAT2; RD 346/2011, annex I). Fes servir un repartidor a la sortida de la capçalera.`,
+      });
+    } else if (has('rf_in_2')) {
+      const second = secondCableSamples.get(rits.id) ?? [];
+      const firstPresent = headendOutputSamples.filter((s) => s.levelDbuv !== null).length;
+      const secondPresent = second.filter((s) => s.levelDbuv !== null).length;
+      if (firstPresent > 0 && secondPresent < firstPresent) {
+        wiringErrors.push({
+          id: `wire-second-cable-matv-${rits.id}`,
+          severity: 'warning',
+          code: 'missing_second_cable',
+          nodeId: rits.id,
+          portId: 'rf_in_2',
+          messageCa: 'El cable 2 no porta tots els canals de MATV que porta el cable 1: tots dos cables han de distribuir la TDT.',
+        });
+      }
     }
   }
 
@@ -1397,4 +1470,31 @@ export function simulateHeadend({
     outletEstimates,
     headendOutputPointId,
   };
+}
+
+const SERVICE_BAND_LABELS: Record<string, string> = {
+  UHF: 'UHF TDT',
+  FM: 'FM 88–108 MHz',
+  FM_DAB: 'FM + DAB',
+  BIII_DAB: 'DAB / banda III',
+  SAT_FI: 'FI satèl·lit 950–2150 MHz',
+};
+
+function serviceBandLabel(band: ServiceBand | undefined): string {
+  return SERVICE_BAND_LABELS[band ?? 'UHF'];
+}
+
+/** Bandes cobertes per cada tipus (UHF = TDT). */
+const BAND_PARTS: Record<string, string[]> = {
+  UHF: ['UHF'],
+  FM: ['FM'],
+  FM_DAB: ['FM', 'DAB'],
+  BIII_DAB: ['DAB'],
+  SAT_FI: ['SAT'],
+};
+
+export function serviceBandsOverlap(a: ServiceBand | undefined, b: ServiceBand | undefined): boolean {
+  const pa = BAND_PARTS[a ?? 'UHF'];
+  const pb = BAND_PARTS[b ?? 'UHF'];
+  return pa.some((x) => pb.includes(x));
 }

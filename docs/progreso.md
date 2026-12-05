@@ -31,7 +31,10 @@
 - [x] Módulos T12 FM/DAB (509012), banda III/DAB (508312) y FI satélite (508012).
 - [x] Catálogo en submenús desplegables y colocación de equipos arrastrándolos al lienzo.
 - [x] Fallo «desaparece el esquema al arrastrar en la vista física»: el lienzo controlado no devolvía a React Flow las medidas de los nodos (`measured`); corregido (pendiente de confirmación en el aula, no se reproducía en las pruebas automáticas).
+- [x] Antenas FM (Televés 1201), DAB (Televés 1050), FM + DAB (Iskra DAB+FM F) y parabólica QSD85 + LNB (Televés 7903 + 7475), con aviso de banda incompatible.
 - [x] Cable coaxial RG-6 realista en la vista física (cubierta blanca, curva natural y conectores F de compresión roscados).
+- [x] Salida a distribución como tubo corrugado con dos cables (MATV + SAT1 y MATV + SAT2) y error si falta el segundo cable (red duplicada, RD 346/2011). La verificación incluye la regla «dos coaxiales MATV+SAT1 / MATV+SAT2» aunque no haya parabólicas.
+- [x] Recinto RITS en la vista física: antenas en el exterior y cables por la canalización de enlace superior (tubo corrugado + pasamuros).
 
 ## Alcance pendiente para fases posteriores
 ### Fase 2 (pendiente de autorización tras revisión docente)

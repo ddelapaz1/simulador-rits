@@ -326,3 +326,168 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
     ],
   },
 ];
+
+const CONSULTED_ANT = '2026-12-05';
+
+function antProv(
+  field: string,
+  value: string | number,
+  unit: string,
+  documentCode: string,
+  url: string,
+  notes?: string,
+) {
+  return {
+    field,
+    value,
+    unit,
+    documentCode,
+    revision: '—',
+    location: 'Taula d’especificacions de la pàgina de producte',
+    url,
+    consultedAt: CONSULTED_ANT,
+    ...(notes ? { notes } : {}),
+  };
+}
+
+const NO_TDT_NOTICE = {
+  field: 'serviceBand',
+  didacticFallbackValue: 'sense senyal TDT',
+  unit: '—',
+  reasonCa:
+    'El simulador només genera els múltiplexos TDT de la pràctica: aquesta antena no en capta cap. Es pot muntar i cablejar per practicar la capçalera completa.',
+};
+
+const URL_1201 = 'https://www.televes.com/en/1201-fm-antenna-radio-reception.html';
+const URL_1050 = 'https://www.televes.com/en/1050xx-antenadab-dab-biii-antenna.html';
+const URL_ISKRA = 'https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f';
+const URL_QSD85 = 'https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html';
+const URL_LNB = 'https://www.televes.com/en/lnb-single-single-lnb-offset-universal-1-output-hh-vh-hl-vl.html';
+
+/** Antenes de radio (FM, DAB) i parabòlica de satèl·lit. */
+export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
+  {
+    id: 'televes-1201',
+    family: 'antenna_uhf',
+    manufacturer: 'Televés',
+    reference: '1201',
+    nameCa: 'Antena FM circular omnidireccional (Televés 1201)',
+    nameEs: 'Antena FM circular omnidireccional (Televés 1201)',
+    descriptionCa:
+      'Antena de FM (88–108 MHz) omnidireccional formada per un dipol circular compacte amb balun a la caixa de connexions. Guany 1 dBi.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildAntennaPorts(),
+    rfSpecs: { serviceBand: 'FM', freqRangeMhz: [88, 108], gainDbi: 1 },
+    powerSpecs: { dcPass: false },
+    price: { amountEur: 24.0, isDidactic: true, source: "Estimació didàctica de referència d'aula", date: CONSULTED_ANT },
+    datasheetUrl: URL_1201,
+    dimensionsMm: { width: 665, height: 500, depth: 90 },
+    provenance: [
+      antProv('freqRangeMhz', '88–108', 'MHz', 'PSH01230023', URL_1201),
+      antProv('gainDbi', 1, 'dBi', 'PSH01230023', URL_1201),
+      antProv('dimensionsMm', '665 x 500 x 90', 'mm', 'PSH01230023', URL_1201),
+    ],
+    unknownFields: [NO_TDT_NOTICE],
+  },
+  {
+    id: 'televes-1050',
+    family: 'antenna_uhf',
+    manufacturer: 'Televés',
+    reference: '1050',
+    nameCa: 'Antena DAB banda III de 3 elements (Televés 1050)',
+    nameEs: 'Antena DAB banda III de 3 elementos (Televés 1050)',
+    descriptionCa:
+      'Antena directiva per a ràdio digital DAB (banda III, 174–230 MHz, canals 5–12). Guany 8 dBi, relació D/A > 15 dB.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildAntennaPorts(),
+    rfSpecs: { serviceBand: 'BIII_DAB', freqRangeMhz: [174, 230], gainDbi: 8, frontToBackRatioDb: 15 },
+    powerSpecs: { dcPass: false },
+    price: { amountEur: 32.0, isDidactic: true, source: "Estimació didàctica de referència d'aula", date: CONSULTED_ANT },
+    datasheetUrl: URL_1050,
+    dimensionsMm: { width: 556, height: 695, depth: 115 },
+    provenance: [
+      antProv('freqRangeMhz', '174–230', 'MHz (canals 5–12)', 'PSH01230005', URL_1050),
+      antProv('gainDbi', 8, 'dBi', 'PSH01230005', URL_1050),
+      antProv('frontToBackRatioDb', '>15', 'dB', 'PSH01230005', URL_1050),
+      antProv('dimensionsMm', '556 x 695 x 115', 'mm', 'PSH01230005', URL_1050),
+    ],
+    unknownFields: [NO_TDT_NOTICE],
+  },
+  {
+    id: 'iskra-dab-fm-f',
+    family: 'antenna_uhf',
+    manufacturer: 'Iskra',
+    reference: 'DAB+FM F',
+    nameCa: 'Antena combinada FM + DAB omnidireccional (Iskra DAB+FM F)',
+    nameEs: 'Antena combinada FM + DAB omnidireccional (Iskra DAB+FM F)',
+    descriptionCa:
+      'Antena omnidireccional combinada per a FM i DAB+ amb una sola sortida coaxial F. Guany FM −0,8 dBi; DAB+ 2,2 dBi.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildAntennaPorts(),
+    rfSpecs: { serviceBand: 'FM_DAB', freqRangeMhz: [87.5, 240], gainDbi: 2.2 },
+    powerSpecs: { dcPass: false },
+    price: { amountEur: 45.0, isDidactic: true, source: "Estimació didàctica de referència d'aula", date: CONSULTED_ANT },
+    datasheetUrl: URL_ISKRA,
+    provenance: [
+      antProv('gainDbi', '2,2 (DAB+) / −0,8 (FM)', 'dBi', 'Iskra DAB+FM F', URL_ISKRA),
+      antProv('freqRangeMhz', 'FM + DAB+ (banda III)', 'MHz', 'Iskra DAB+FM F', URL_ISKRA),
+    ],
+    unknownFields: [
+      NO_TDT_NOTICE,
+      {
+        field: 'freqRangeMhz',
+        didacticFallbackValue: '87,5–240',
+        unit: 'MHz',
+        reasonCa: 'La pàgina del fabricant indica les bandes FM i DAB+ sense límits numèrics; es prenen els límits habituals de la FM i de la banda III.',
+      },
+      {
+        field: 'price',
+        didacticFallbackValue: 45,
+        unit: '€',
+        reasonCa: 'Televés no té cap antena combinada FM + DAB al catàleg; es fa servir aquest model d’Iskra amb preu didàctic.',
+      },
+    ],
+  },
+  {
+    id: 'televes-7903-7475',
+    family: 'antenna_uhf',
+    manufacturer: 'Televés',
+    reference: '7903 + 7475',
+    nameCa: 'Parabòlica offset QSD85 (Televés 7903) amb LNB universal (Televés 7475)',
+    nameEs: 'Parabólica offset QSD85 (Televés 7903) con LNB universal (Televés 7475)',
+    descriptionCa:
+      'Antena parabòlica offset d’alumini de 85 × 95 cm (guany 39,5 dBi a 11,75 GHz, 10,7–12,75 GHz) amb LNB universal d’una sortida (OL 9,75 / 10,6 GHz, figura de soroll 0,3 dB). La sortida F de l’LNB lliura la FI de satèl·lit (950–2150 MHz).',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildAntennaPorts(),
+    rfSpecs: { serviceBand: 'SAT_FI', freqRangeMhz: [950, 2150], gainDbi: 39.5, noiseFigureDb: 0.3 },
+    powerSpecs: { dcPass: true, currentConsumptionMa: 90 },
+    price: { amountEur: 78.0, isDidactic: true, source: "Estimació didàctica de referència d'aula", date: CONSULTED_ANT },
+    datasheetUrl: URL_QSD85,
+    dimensionsMm: { width: 850, height: 955, depth: 600 },
+    provenance: [
+      antProv('gainDbi', 39.5, 'dBi a 11,75 GHz', 'QSD85 7903xx', URL_QSD85, 'Banda 10,7–12,75 GHz; angle offset 27,2°; F/D 0,6'),
+      antProv('dimensionsMm', '850 x 955', 'mm (plat)', 'QSD85 7903xx', URL_QSD85),
+      antProv('noiseFigureDb', 0.3, 'dB (LNB)', 'LNB single 7475', URL_LNB, 'Oscil·lador local 9,75 GHz (sense to 22 kHz) / 10,6 GHz (amb to)'),
+    ],
+    unknownFields: [
+      NO_TDT_NOTICE,
+      {
+        field: 'powerSpecs',
+        didacticFallbackValue: '90 mA pel coaxial',
+        unit: 'mA',
+        reasonCa:
+          'L’LNB s’alimenta pel mateix coaxial (13/18 V des del mòdul FI 508012); el simulador no calcula aquesta telealimentació.',
+      },
+      {
+        field: 'dimensionsMm.depth',
+        didacticFallbackValue: 600,
+        unit: 'mm',
+        reasonCa: 'La fitxa no indica la profunditat del conjunt plat + braç de l’LNB; valor orientatiu.',
+      },
+    ],
+  },
+];

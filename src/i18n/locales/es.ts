@@ -84,6 +84,13 @@ const es: TranslationResources = {
     curriculumTitle: 'Criterios curriculares M0237 asociados',
     curriculumExpandHint: 'Desplegar resultados de aprendizaje y criterios (RA2–RA6)',
   },
+  ritsRoom: {
+    title: 'RITS · recinto superior de telecomunicaciones',
+    exterior: 'Exterior · cubierta (antenas)',
+    conduit: 'Canalización de enlace superior (tubo corrugado)',
+    passThrough: 'Pasamuros',
+    distribution: 'Canalización principal hacia la red de distribución',
+  },
   contextMenu: {
     flipBridge: 'Cambiar posición (girar el puente Z)',
     removeLink: 'Quitar este enlace',

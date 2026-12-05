@@ -562,6 +562,115 @@ const AntennaYagi: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ mod
 };
 
 // ---------------------------------------------------------------------------
+// Antenes de ràdio (FM, DAB) i parabòlica
+// ---------------------------------------------------------------------------
+const AntennaCaption: React.FC<{ model: CatalogEquipmentModel; x: number; y: number; band: string }> = ({
+  model,
+  x,
+  y,
+  band,
+}) => (
+  <>
+    <text x={x} y={y} textAnchor="middle" fontSize={6.6} fontWeight={700} fill="#334155">
+      {model.manufacturer} {shortRef(model.reference)}
+    </text>
+    <text x={x} y={y + 9} textAnchor="middle" fontSize={5.4} fill="#64748b">
+      {band}
+      {model.rfSpecs.gainDbi !== undefined ? ` · ${String(model.rfSpecs.gainDbi).replace('.', ',')} dBi` : ''}
+    </text>
+  </>
+);
+
+/** Dipol circular de FM (Televés 1201) vist de cara, amb la caixa del balun. */
+const AntennaFm: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ ids }) => (
+  <g>
+    <rect x={0} y={0} width={120} height={120} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+    <rect x={57} y={4} width={6} height={112} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <path d="M 52 60 A 36 30 0 1 1 68 60" fill="none" stroke="#1f2937" strokeWidth={3.2} strokeLinecap="round" />
+    <path d="M 52 60 A 36 30 0 1 1 68 60" fill="none" stroke="#9ca3af" strokeWidth={1} strokeLinecap="round" />
+    <rect x={49} y={56} width={22} height={18} rx={2.5} fill="#f39200" stroke="#1f2937" strokeWidth={0.7} />
+    <text x={60} y={68} textAnchor="middle" fontSize={6} fontWeight={800} fill="#1f2937">
+      FM
+    </text>
+    <rect x={56} y={74} width={8} height={20} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <FConnector cx={60} cy={104} r={6} ids={ids} />
+  </g>
+);
+
+/** Antena directiva DAB de 3 elements (polarització vertical). */
+const AntennaDab: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
+  <g>
+    <rect x={0} y={0} width={150} height={110} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+    <rect x={18} y={4} width={7} height={102} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={14} y={46} width={126} height={5} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    {/* reflector, dipol i director (elements verticals) */}
+    <line x1={34} y1={12} x2={34} y2={86} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
+    <line x1={48} y1={18} x2={48} y2={42} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
+    <line x1={48} y1={56} x2={48} y2={80} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
+    <line x1={118} y1={20} x2={118} y2={78} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
+    <rect x={40} y={40} width={16} height={18} rx={2.5} fill="#f39200" stroke="#1f2937" strokeWidth={0.7} />
+    <rect x={44} y={80} width={8} height={6} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <FConnector cx={48} cy={94} r={6} ids={ids} />
+    <AntennaCaption model={model} x={100} y={92} band="DAB · banda III" />
+  </g>
+);
+
+/** Antena omnidireccional combinada FM + DAB (radiant vertical sobre caixa). */
+const AntennaFmDab: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ ids }) => (
+  <g>
+    <rect x={0} y={0} width={90} height={150} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+    <line x1={45} y1={8} x2={45} y2={86} stroke="#111827" strokeWidth={4} strokeLinecap="round" />
+    <line x1={45} y1={8} x2={45} y2={86} stroke="#6b7280" strokeWidth={1.2} strokeLinecap="round" />
+    {[30, 52].map((y) => (
+      <ellipse key={y} cx={45} cy={y} rx={9} ry={3} fill="#1f2937" />
+    ))}
+    <rect x={30} y={86} width={30} height={26} rx={4} fill="#e5e7eb" stroke="#475569" strokeWidth={0.8} />
+    <text x={45} y={97} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#0f172a">
+      FM
+    </text>
+    <text x={45} y={105} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#0f172a">
+      DAB+
+    </text>
+    <rect x={41} y={112} width={8} height={12} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <FConnector cx={45} cy={134} r={6} ids={ids} />
+  </g>
+);
+
+/** Parabòlica offset amb braç i LNB (vista frontal lleugerament de biaix). */
+const AntennaDish: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
+  <g>
+    <rect x={0} y={0} width={160} height={170} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+    <defs>
+      <radialGradient id={`${ids.metal}-dish`} cx="40%" cy="35%" r="70%">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="70%" stopColor="#d4d4d8" />
+        <stop offset="100%" stopColor="#a1a1aa" />
+      </radialGradient>
+    </defs>
+    {/* pal i suport */}
+    <rect x={16} y={60} width={8} height={106} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={20} y={78} width={30} height={8} rx={2} fill="#6b7280" />
+    {/* plat el·líptic */}
+    <ellipse cx={70} cy={68} rx={50} ry={56} fill={`url(#${ids.metal}-dish)`} stroke="#52525b" strokeWidth={1.2} />
+    <ellipse cx={70} cy={68} rx={42} ry={48} fill="none" stroke="rgba(82,82,91,0.25)" strokeWidth={0.8} />
+    <text x={70} y={64} textAnchor="middle" fontSize={7.5} fontWeight={800} fill="#f39200">
+      Televes
+    </text>
+    {/* braç de l'LNB */}
+    <path d="M 70 120 L 112 104" stroke="#52525b" strokeWidth={4} strokeLinecap="round" />
+    {/* LNB: bocina, cos i connector F inferior */}
+    <rect x={104} y={86} width={22} height={26} rx={4} fill="#f39200" stroke="#1f2937" strokeWidth={0.8} />
+    <ellipse cx={115} cy={86} rx={12} ry={5} fill="#1f2937" />
+    <text x={115} y={102} textAnchor="middle" fontSize={5} fontWeight={800} fill="#1f2937">
+      LNB
+    </text>
+    <rect x={114} y={112} width={8} height={4} fill={`url(#${ids.zamak})`} />
+    <FConnector cx={118} cy={120} r={6} ids={ids} />
+    <AntennaCaption model={model} x={80} y={146} band="Satèl·lit · FI 950–2150 MHz" />
+  </g>
+);
+
+// ---------------------------------------------------------------------------
 // Passius
 // ---------------------------------------------------------------------------
 const Load75: React.FC<{ ids: Ids }> = ({ ids }) => (
@@ -642,23 +751,52 @@ const AttenuatorFixed: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({
   </g>
 );
 
-const RitsOutput: React.FC<{ ids: Ids }> = ({ ids }) => (
-  <g>
-    <rect x={2} y={2} width={100} height={72} rx={4} fill="#ecfeff" stroke="#0e7490" strokeWidth={1.2} />
-    <rect x={8} y={8} width={28} height={64} rx={2} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-    <FConnector cx={22} cy={40} r={8} ids={ids} />
-    <text x={70} y={22} textAnchor="middle" fontSize={6.4} fontWeight={800} fill="#0e7490">
-      RITS
-    </text>
-    <path d="M 46 40 L 88 40 M 82 34 L 88 40 L 82 46" stroke="#0e7490" strokeWidth={2} fill="none" />
-    <text x={70} y={58} textAnchor="middle" fontSize={5.4} fontWeight={700} fill="#0e7490">
-      cap a la xarxa
-    </text>
-    <text x={70} y={65} textAnchor="middle" fontSize={5.4} fontWeight={700} fill="#0e7490">
-      de distribució
-    </text>
-  </g>
-);
+/**
+ * Sortida cap a la xarxa de distribució: tub corrugat que baixa des del RITS per la
+ * canalització principal. Hi entren dos cables coaxials (RD 346/2011, xarxa duplicada):
+ * cable 1 amb MATV + SAT1 i cable 2 amb MATV + SAT2.
+ */
+const RitsOutput: React.FC<{ ids: Ids }> = () => {
+  const cx = 40;
+  const w = 56;
+  const ribs: number[] = [];
+  for (let y = 30; y < 148; y += 6) ribs.push(y);
+  return (
+    <g>
+      <defs>
+        <linearGradient id="rits-corrugated" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#4b5563" />
+          <stop offset="35%" stopColor="#9ca3af" />
+          <stop offset="65%" stopColor="#6b7280" />
+          <stop offset="100%" stopColor="#374151" />
+        </linearGradient>
+      </defs>
+      {/* tub corrugat */}
+      <rect x={cx - w / 2} y={20} width={w} height={130} fill="url(#rits-corrugated)" />
+      {ribs.map((y) => (
+        <path key={y} d={`M ${cx - w / 2} ${y} Q ${cx} ${y + 3} ${cx + w / 2} ${y}`} stroke="#1f2937" strokeWidth={1.3} fill="none" opacity={0.55} />
+      ))}
+      {/* boca del tub (vista des de dalt, oberta) */}
+      <ellipse cx={cx} cy={18} rx={w / 2 + 3} ry={8} fill="#6b7280" stroke="#1f2937" strokeWidth={1} />
+      <ellipse cx={cx} cy={18} rx={w / 2 - 3} ry={5} fill="#111827" />
+      {/* identificació dels dos cables */}
+      <g fontSize={8.5} fontWeight={800}>
+        <circle cx={82} cy={30} r={6} fill="#0e7490" />
+        <text x={82} y={33} textAnchor="middle" fill="#ffffff">1</text>
+        <text x={92} y={33} fill="#0e7490">MATV + SAT1</text>
+        <circle cx={82} cy={46} r={6} fill="#7c3aed" />
+        <text x={82} y={49} textAnchor="middle" fill="#ffffff">2</text>
+        <text x={92} y={49} fill="#7c3aed">MATV + SAT2</text>
+      </g>
+      <path d="M 32 6 L 32 2 M 48 6 L 48 2" stroke="#94a3b8" strokeWidth={0.8} />
+      {/* fletxa cap avall: canalització principal */}
+      <path d="M 84 88 L 84 126 M 78 119 L 84 127 L 90 119" stroke="#0e7490" strokeWidth={2} fill="none" />
+      <text x={94} y={100} fontSize={7} fontWeight={700} fill="#0e7490">cap a la xarxa</text>
+      <text x={94} y={110} fontSize={7} fontWeight={700} fill="#0e7490">de distribució</text>
+      <text x={94} y={120} fontSize={6.2} fill="#475569">(canalització principal)</text>
+    </g>
+  );
+};
 
 const GenericBox: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
   model,
@@ -726,6 +864,18 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       break;
     case 'antenna_yagi':
       content = <AntennaYagi model={model} ids={ids} />;
+      break;
+    case 'antenna_fm':
+      content = <AntennaFm model={model} ids={ids} />;
+      break;
+    case 'antenna_dab':
+      content = <AntennaDab model={model} ids={ids} />;
+      break;
+    case 'antenna_fm_dab':
+      content = <AntennaFmDab model={model} ids={ids} />;
+      break;
+    case 'antenna_dish':
+      content = <AntennaDish model={model} ids={ids} />;
       break;
     case 'load_75':
       content = <Load75 ids={ids} />;
