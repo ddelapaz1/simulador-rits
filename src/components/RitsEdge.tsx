@@ -21,8 +21,10 @@ export interface RitsEdgeData extends Record<string, unknown> {
    * l'extrem de l'enllaç se situa al centre del connector dibuixat i no a la vora del
    * punt de connexió de React Flow.
    */
-  sourceAnchor?: { x: number; y: number };
-  targetAnchor?: { x: number; y: number };
+  sourceAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom' };
+  targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom' };
+  /** Vista física: els cables coaxials es dibuixen com a cable RG-6 real. */
+  physical?: boolean;
 }
 
 export type RitsFlowEdge = Edge<RitsEdgeData, 'ritsEdge'>;
@@ -129,6 +131,26 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         sourceY={sourceY}
         targetX={targetX}
         targetY={targetY}
+        hasError={Boolean(data.hasError)}
+        errorMessage={data.errorMessage}
+        selected={Boolean(selected)}
+        labelText={labelText}
+        onRemoveLink={data.onRemoveLink}
+      />
+    );
+  }
+
+  if (data?.physical && link.linkType === 'coax_rg6') {
+    return (
+      <CoaxCableEdge
+        id={id}
+        link={link}
+        x1={sourceX}
+        y1={sourceY}
+        x2={targetX}
+        y2={targetY}
+        side1={data.sourceAnchor?.side ?? sidefromPosition(sourcePosition)}
+        side2={data.targetAnchor?.side ?? sidefromPosition(targetPosition)}
         hasError={Boolean(data.hasError)}
         errorMessage={data.errorMessage}
         selected={Boolean(selected)}
@@ -391,5 +413,154 @@ const PowerHarness: React.FC<{
         </g>
       ))}
     </g>
+  );
+};
+
+type Side = 'left' | 'right' | 'top' | 'bottom';
+
+function sidefromPosition(position: string | undefined): Side {
+  switch (position) {
+    case 'left':
+      return 'left';
+    case 'right':
+      return 'right';
+    case 'top':
+      return 'top';
+    default:
+      return 'bottom';
+  }
+}
+
+const SIDE_VECTOR: Record<Side, [number, number]> = {
+  left: [-1, 0],
+  right: [1, 0],
+  top: [0, -1],
+  bottom: [0, 1],
+};
+
+/**
+ * Cable coaxial RG-6 vist de cara: coberta blanca amb volum, corba natural (el cable
+ * surt del connector i penja una mica) i connectors F mascle de compressió roscats als
+ * dos extrems, centrats sobre els connectors dels equips.
+ */
+const CoaxCableEdge: React.FC<{
+  id: string;
+  link: PlacedLink;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  side1: Side;
+  side2: Side;
+  hasError: boolean;
+  errorMessage?: string;
+  selected: boolean;
+  labelText: string;
+  onRemoveLink: (linkId: string) => void;
+}> = ({ id, link, x1, y1, x2, y2, side1, side2, hasError, errorMessage, selected, labelText, onRemoveLink }) => {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const reach = Math.max(36, Math.min(150, dist * 0.45));
+  const sag = Math.min(60, dist * 0.18);
+  const [v1x, v1y] = SIDE_VECTOR[side1];
+  const [v2x, v2y] = SIDE_VECTOR[side2];
+  // Tram recte del connector F + ferrule (el cable surt alineat amb el connector)
+  const lead = 13;
+  const a = { x: x1 + v1x * lead, y: y1 + v1y * lead };
+  const b = { x: x2 + v2x * lead, y: y2 + v2y * lead };
+  const c1 = { x: a.x + v1x * reach, y: a.y + v1y * reach + sag };
+  const c2 = { x: b.x + v2x * reach, y: b.y + v2y * reach + sag };
+  const path = `M ${x1} ${y1} L ${a.x} ${a.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y} L ${x2} ${y2}`;
+  // Punt mitjà aproximat de la corba (t = 0,5) per a l'etiqueta
+  const midX = 0.125 * a.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * b.x;
+  const midY = 0.125 * a.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * b.y;
+  const jacketEdge = hasError ? '#b91c1c' : selected ? '#0284c7' : '#9ca3af';
+  const jacket = hasError ? '#fee2e2' : '#f8fafc';
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+  return (
+    <>
+      <path d={path} fill="none" stroke="transparent" strokeWidth={18} className="react-flow__edge-interaction" />
+      <g className="rits-coax-cable" data-testid={`coax-cable-${link.id}`}>
+        <defs>
+          <radialGradient id={`fnut-${safeId}`} cx="38%" cy="32%" r="75%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="55%" stopColor="#d4d4d8" />
+            <stop offset="100%" stopColor="#71717a" />
+          </radialGradient>
+        </defs>
+        {/* ombra, contorn, coberta i reflex */}
+        <path d={path} fill="none" stroke="rgba(15,23,42,0.22)" strokeWidth={8.5} strokeLinecap="round" transform="translate(1.5 2.5)" />
+        <path d={path} fill="none" stroke={jacketEdge} strokeWidth={selected ? 8.4 : 7.6} strokeLinecap="round" />
+        <path
+          d={path}
+          fill="none"
+          stroke={jacket}
+          strokeWidth={5.8}
+          strokeLinecap="round"
+          strokeDasharray={hasError ? '7 4' : undefined}
+        />
+        <path d={path} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} transform="translate(-0.9 -0.9)" />
+        {[
+          { x: x1, y: y1, vx: v1x, vy: v1y },
+          { x: x2, y: y2, vx: v2x, vy: v2y },
+        ].map(({ x, y, vx, vy }) => {
+          const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
+          const hex = Array.from({ length: 6 }, (_, i) => {
+            const t = (Math.PI / 3) * i;
+            return `${x + 8.6 * Math.cos(t)},${y + 8.6 * Math.sin(t)}`;
+          }).join(' ');
+          return (
+            <g key={`${x}-${y}`}>
+              {/* ferrule de compressió (negra) en la direcció de sortida del cable */}
+              <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+                <rect x={5} y={-4.6} width={9} height={9.2} rx={1.6} fill="#27272a" stroke="#09090b" strokeWidth={0.6} />
+                <rect x={6.5} y={-4.6} width={1.2} height={9.2} fill="#52525b" />
+              </g>
+              {/* femella F hexagonal roscada al connector de l'equip */}
+              <polygon points={hex} fill={`url(#fnut-${safeId})`} stroke="#3f3f46" strokeWidth={0.8} />
+              <circle cx={x} cy={y} r={3.4} fill="#a1a1aa" stroke="#52525b" strokeWidth={0.6} />
+              <circle cx={x} cy={y} r={0.9} fill="#b45309" />
+            </g>
+          );
+        })}
+      </g>
+      <BaseEdge id={id} path={path} style={{ stroke: 'transparent', strokeWidth: 1 }} />
+      {(selected || hasError) && (
+        <EdgeLabelRenderer>
+          <div
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${midX}px,${midY - 16}px)`,
+              pointerEvents: 'all',
+            }}
+            className={[
+              'rits-edge-label',
+              `rits-edge-label-${link.linkType}`,
+              hasError ? 'rits-edge-label-error' : '',
+              selected ? 'rits-edge-label-selected' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            title={errorMessage || labelText}
+            data-testid={`edge-label-${link.id}`}
+          >
+            <span>{labelText}</span>
+            {selected && (
+              <button
+                type="button"
+                className="rits-edge-delete-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemoveLink(link.id);
+                }}
+                aria-label={`Eliminar ${labelText}`}
+                data-testid={`btn-edge-delete-${link.id}`}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
   );
 };

@@ -30,7 +30,8 @@
 - [x] Cargas de 75 Ω roscadas sobre el conector en la vista física (y roscado automático al soltarlas sobre un F libre).
 - [x] Módulos T12 FM/DAB (509012), banda III/DAB (508312) y FI satélite (508012).
 - [x] Catálogo en submenús desplegables y colocación de equipos arrastrándolos al lienzo.
-- [ ] Fallo «desaparece el esquema al arrastrar una carga sobre otro elemento»: no reproducido en Chromium ni WebKit; pendiente de más datos.
+- [x] Fallo «desaparece el esquema al arrastrar en la vista física»: el lienzo controlado no devolvía a React Flow las medidas de los nodos (`measured`); corregido (pendiente de confirmación en el aula, no se reproducía en las pruebas automáticas).
+- [x] Cable coaxial RG-6 realista en la vista física (cubierta blanca, curva natural y conectores F de compresión roscados).
 
 ## Alcance pendiente para fases posteriores
 ### Fase 2 (pendiente de autorización tras revisión docente)

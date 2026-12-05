@@ -162,6 +162,10 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   const dragOriginRef = useRef<Record<string, { x: number; y: number }>>({});
   // Posició provisional (relativa al bastidor) d'un mòdul muntat mentre s'arrossega.
   const [mountedDrag, setMountedDrag] = useState<{ id: string; x: number } | null>(null);
+  // Mides mesurades per React Flow. En un flux controlat s'han de retornar als nodes
+  // (`measured`): si no, cada vegada que es regeneren els nodes (p. ex. en arrossegar)
+  // queden sense mides i React Flow els oculta.
+  const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
   const [dragSourcePort, setDragSourcePort] = useState<{
     nodeId: string;
     portId: string;
@@ -288,6 +292,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           position: node.position,
           selected: node.id === selectedNodeId,
           zIndex: 0,
+          ...(measured[node.id] ? { measured: measured[node.id] } : {}),
           data: {
             placedNode: node,
             model,
@@ -315,6 +320,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         ...(isMountedPhysical && rackNode ? { parentId: rackNode.id } : {}),
         draggable: viewMode === 'schematic' ? !node.mount : true,
         selected: node.id === selectedNodeId,
+        ...(measured[`${viewMode}:${node.id}`] ? { measured: measured[`${viewMode}:${node.id}`] } : {}),
         data: {
           placedNode: node,
           model,
@@ -348,6 +354,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     mountedDrag,
     screwed,
     selectScrewedLoad,
+    measured,
   ]);
 
   const isRigidBridge = useCallback(
@@ -366,7 +373,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const model = node ? catalogMap[node.modelId] : undefined;
       if (!node || !model || model.rackSpec) return undefined;
       const anchor = getPhysicalLayout(model, node.settings).ports[portId];
-      return anchor ? { x: anchor.x, y: anchor.y } : undefined;
+      return anchor ? { x: anchor.x, y: anchor.y, side: anchor.side } : undefined;
     };
     return project.links.filter((link) => !screwed.hiddenLinkIds.has(link.id)).map((link) => {
       const linkErrors = simulation.wiringErrors.filter((e) => e.linkId === link.id);
@@ -381,13 +388,17 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         targetHandle: link.targetPortId,
         selected: link.id === selectedEdgeId,
         // Els ponts (Z i d'alimentació) són peces rígides que queden per sobre dels frontals.
-        ...(viewMode === 'physical' && isRigidBridge(link) ? { zIndex: 1000 } : {}),
+        // Els ponts (rígids) i els cables coaxials queden per davant dels frontals.
+        ...(viewMode === 'physical' && (isRigidBridge(link) || link.linkType === 'coax_rg6')
+          ? { zIndex: 1000 }
+          : {}),
         data: {
           placedLink: link,
           hasError: linkErrors.length > 0,
           errorMessage: linkErrors.map((e) => e.messageCa).join(' · '),
           onRemoveLink: removeLink,
           rigid: viewMode === 'physical' && isRigidBridge(link),
+          physical: viewMode === 'physical',
           ...(sourceAnchor ? { sourceAnchor } : {}),
           ...(targetAnchor ? { targetAnchor } : {}),
         },
@@ -408,8 +419,15 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   const handleNodesChange = useCallback(
     (changes: NodeChange<CanvasFlowNode>[]) => {
       const positionUpdates: { id: string; position: { x: number; y: number } }[] = [];
+      const dimensionUpdates: Record<string, { width: number; height: number }> = {};
       for (const ch of changes) {
-        if (ch.type === 'position' && ch.position) {
+        if (ch.type === 'dimensions' && ch.dimensions) {
+          const isRack = Boolean(catalogMap[project.nodes.find((n) => n.id === ch.id)?.modelId ?? '']?.rackSpec);
+          dimensionUpdates[isRack ? ch.id : `${viewMode}:${ch.id}`] = {
+            width: ch.dimensions.width,
+            height: ch.dimensions.height,
+          };
+        } else if (ch.type === 'position' && ch.position) {
           const placed = project.nodes.find((n) => n.id === ch.id);
           if (placed?.mount) {
             // Mòdul muntat: només llisca pel carril; la posició es fixa en deixar-lo anar.
@@ -426,11 +444,27 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           }
         }
       }
+      if (Object.keys(dimensionUpdates).length > 0) {
+        setMeasured((prev) => {
+          const changed = Object.entries(dimensionUpdates).some(
+            ([key, d]) => prev[key]?.width !== d.width || prev[key]?.height !== d.height,
+          );
+          return changed ? { ...prev, ...dimensionUpdates } : prev;
+        });
+      }
       if (positionUpdates.length > 0) {
         setNodesPositionsLive(positionUpdates);
       }
     },
-    [onSelectNode, onSelectEdge, selectedNodeId, setNodesPositionsLive, project.nodes, viewMode],
+    [
+      onSelectNode,
+      onSelectEdge,
+      selectedNodeId,
+      setNodesPositionsLive,
+      project.nodes,
+      viewMode,
+      catalogMap,
+    ],
   );
 
   const handleEdgesChange = useCallback(

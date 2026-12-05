@@ -1,5 +1,9 @@
 # Decisiones de arquitectura, normativa y contratos
 
+## 2026-12-05 — Medidas de nodos en el lienzo controlado y cable RG-6 realista
+- **Decisión:** El lienzo aplica los cambios `dimensions` de React Flow y devuelve `measured` a cada nodo (por vista). React Flow 12 reconstruye los nodos internos con las medidas que recibe; sin ellas, al regenerarlos durante un arrastre podían quedar marcados como no medidos y ocultos hasta cambiar de vista.
+- **Decisión:** En la vista física los enlaces coaxiales se dibujan como cable RG-6 blanco con curva natural, conectores F de compresión roscados centrados sobre los conectores y la etiqueta de longitud solo al seleccionarlo o si hay error.
+
 ## 2026-12-05 — Ponts Z a mida, gir del pont, càrregues roscades i catàleg desplegable
 - **Decisión:** Los extremos de los puentes Z y del arnés de alimentación se calculan desde el **centro exacto del conector dibujado** (posición absoluta del nodo + anclaje de la carátula), no desde el borde del punto de conexión de React Flow. El puente Z se dibuja con la forma del puente Televés (dos casquillos roscados + barra plana) y el bus de alimentación como un arnés negro con conectores sobre cada PWR.
 - **Decisión:** El puente Z es de medida fija y va **en diagonal** (conector superior de un módulo ↔ inferior del contiguo); un puente horizontal se rechaza. Con el menú contextual (botón derecho → «Canviar posició») el puente pasa a la otra diagonal. Como en una cadena todos los puentes de un mismo bus tienen forzosamente la misma orientación, **se gira toda la cadena**: se intercambian físicamente los conectores A/B del bus (`settings.zInSwapped` / `zOutSwapped`) sin cambiar el sentido lógico de la señal; la antena y la carga de los extremos pasan al otro conector.
