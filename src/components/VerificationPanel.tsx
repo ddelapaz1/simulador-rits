@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EvaluatedRule, EvaluationLayer, RuleStatus } from '../contracts';
+import { formatReference } from '../catalog/classify';
 import { useProjectStore } from '../state/useProjectStore';
 
 const LAYER_ORDER: EvaluationLayer[] = [
@@ -68,7 +69,7 @@ export const VerificationPanel: React.FC = () => {
         rows.push({
           key: `node-${modelId}`,
           name: model.nameCa,
-          reference: `${model.manufacturer} ${model.reference}`,
+          reference: `${model.manufacturer} ${formatReference(model)}`,
           qtyLabel: `${qty} u.`,
           unitPriceEur: null,
           subtotalEur: null,
@@ -82,7 +83,7 @@ export const VerificationPanel: React.FC = () => {
       rows.push({
         key: `node-${modelId}`,
         name: model.nameCa,
-        reference: `${model.manufacturer} ${model.reference}`,
+        reference: `${model.manufacturer} ${formatReference(model)}`,
         qtyLabel: `${qty} u.`,
         unitPriceEur: model.price.amountEur,
         subtotalEur: subtotal,
@@ -115,7 +116,7 @@ export const VerificationPanel: React.FC = () => {
       rows.push({
         key: `link-${modelId}`,
         name: model.nameCa,
-        reference: `${model.manufacturer} ${model.reference}`,
+        reference: `${model.manufacturer} ${formatReference(model)}`,
         qtyLabel: `${qty} u.`,
         unitPriceEur: model.price.amountEur,
         subtotalEur: subtotal,
@@ -128,14 +129,17 @@ export const VerificationPanel: React.FC = () => {
       const model = catalogMap[modelId];
       if (!model?.price) continue;
       const isRoll = /100\s*m|bobina|rotllo/i.test(`${model.nameCa} ${model.price.source}`);
-      const billableQty = isRoll ? 1 : meters;
-      const qtyLabel = isRoll ? `1 rotllo (${meters.toFixed(1)} m)` : `${meters.toFixed(1)} m`;
+      const rolls = Math.max(1, Math.ceil(meters / 100));
+      const billableQty = isRoll ? rolls : meters;
+      const qtyLabel = isRoll
+        ? `${rolls} ${rolls === 1 ? 'rotllo' : 'rotllos'} (${meters.toFixed(1)} m)`
+        : `${meters.toFixed(1)} m`;
       const subtotal = billableQty * model.price.amountEur;
       totalEur += subtotal;
       rows.push({
         key: `coax-${modelId}`,
         name: model.nameCa,
-        reference: `${model.manufacturer} ${model.reference}`,
+        reference: `${model.manufacturer} ${formatReference(model)}`,
         qtyLabel,
         unitPriceEur: model.price.amountEur,
         subtotalEur: subtotal,

@@ -22,6 +22,10 @@ export type FaceplateKind =
   | 'antenna_dish'
   | 'load_75'
   | 'splitter_2way'
+  | 'mixer_matv_sat'
+  | 'televes_5363'
+  | 'broadband_amp'
+  | 'programmable_headend'
   | 'attenuator_variable'
   | 'attenuator_fixed'
   | 'rits_output'
@@ -43,7 +47,7 @@ export interface PhysicalLayout {
 }
 
 export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     if (model.rfSpecs.zBridgeFamily === 'T12') return 'televes_t12_mono';
     if (model.rfSpecs.zBridgeFamily === 'SZB') return 'ikusi_szb_mono';
     return 'generic_mono';
@@ -51,7 +55,7 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
   if (model.subtype === 'power_supply') {
     return model.manufacturer === 'Televés' ? 'televes_t12_psu' : 'generic_psu';
   }
-  if (model.family === 'antenna_uhf') {
+  if (model.family === 'antenna') {
     switch (model.rfSpecs.serviceBand) {
       case 'FM':
         return 'antenna_fm';
@@ -67,6 +71,14 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
   }
   if (model.subtype === 'load_75ohm') return 'load_75';
   if (model.subtype === 'splitter_2way') return 'splitter_2way';
+  if (model.subtype === 'mixer_matv_sat') {
+    // El frontal dibuixat correspon al mesclador de 2 entrades SAT; la resta usa el genèric.
+    return model.ports.some((p) => p.id === 'rf_in_sat2') ? 'mixer_matv_sat' : 'generic';
+  }
+  if (model.family === 'broadband') {
+    return model.rfSpecs.serviceBand === 'SAT_FI' ? 'televes_5363' : 'broadband_amp';
+  }
+  if (model.family === 'programmable') return 'programmable_headend';
   if (model.subtype === 'attenuator_variable') return 'attenuator_variable';
   if (model.subtype === 'attenuator_fixed') return 'attenuator_fixed';
   if (model.family === 'distribution_exit') return 'rits_output';
@@ -172,6 +184,58 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
           rf_out_2: { x: 58, y: 61, side: 'bottom' },
         },
       };
+    case 'mixer_matv_sat':
+      return {
+        kind,
+        width: 136,
+        height: 92,
+        ports: {
+          rf_in_sat1: { x: 28, y: 11, side: 'top' },
+          rf_in_terr: { x: 68, y: 11, side: 'top' },
+          rf_in_sat2: { x: 108, y: 11, side: 'top' },
+          rf_out_1: { x: 44, y: 81, side: 'bottom' },
+          rf_out_2: { x: 92, y: 81, side: 'bottom' },
+        },
+      };
+    case 'televes_5363':
+      return {
+        kind,
+        width: 196,
+        height: 132,
+        ports: {
+          rf_in_terr: { x: 52, y: 12, side: 'top' },
+          rf_in_sat: { x: 144, y: 12, side: 'top' },
+          rf_out: { x: 98, y: 120, side: 'bottom' },
+        },
+      };
+    case 'broadband_amp': {
+      const width = 184;
+      const height = 136;
+      const ports: Record<string, PortAnchor> = {};
+      const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
+      const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+      inPorts.forEach((p, i) => {
+        ports[p.id] = { x: Math.round((width * (i + 1)) / (inPorts.length + 1)), y: 12, side: 'top' };
+      });
+      outPorts.forEach((p, i) => {
+        ports[p.id] = { x: Math.round((width * (i + 1)) / (outPorts.length + 1)), y: height - 12, side: 'bottom' };
+      });
+      return { kind, width, height, ports };
+    }
+    case 'programmable_headend': {
+      const width = 228;
+      const height = 150;
+      const ports: Record<string, PortAnchor> = {};
+      const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
+      const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+      inPorts.forEach((p, i) => {
+        ports[p.id] = { x: Math.round((width * (i + 1)) / (inPorts.length + 1)), y: 12, side: 'top' };
+      });
+      outPorts.forEach((p, i) => {
+        ports[p.id] = { x: Math.round((width * (i + 1)) / (outPorts.length + 1)), y: height - 12, side: 'bottom' };
+      });
+      return { kind, width, height, ports };
+    }
     case 'attenuator_variable':
       return {
         kind,

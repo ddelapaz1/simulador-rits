@@ -247,3 +247,225 @@ export function buildCoaxCablePorts(): PortSpec[] {
     },
   ];
 }
+
+export function buildFiAmplifierMixerPorts(): PortSpec[] {
+  return [
+    {
+      id: 'rf_in_terr',
+      labelCa: 'Entrada VHF/UHF (pas passiu MATV)',
+      labelEs: 'Entrada VHF/UHF (paso pasivo MATV)',
+      role: 'rf',
+      direction: 'in',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: false,
+    },
+    {
+      id: 'rf_in_sat',
+      labelCa: 'Entrada FI satèl·lit (950–2150 MHz)',
+      labelEs: 'Entrada FI satélite (950–2150 MHz)',
+      role: 'rf',
+      direction: 'in',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+    },
+    {
+      id: 'rf_out',
+      labelCa: 'Sortida RF (MATV + FI SAT)',
+      labelEs: 'Salida RF (MATV + FI SAT)',
+      role: 'rf',
+      direction: 'out',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: false,
+      requires75OhmTerminationWhenUnused: true,
+    },
+  ];
+}
+
+export function buildMixerMatv2SatPorts(): PortSpec[] {
+  return [
+    {
+      id: 'rf_in_terr',
+      labelCa: 'Entrada MATV (47–790 MHz)',
+      labelEs: 'Entrada MATV (47–790 MHz)',
+      role: 'rf',
+      direction: 'in',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: false,
+    },
+    {
+      id: 'rf_in_sat1',
+      labelCa: 'Entrada SAT 1 (950–2400 MHz)',
+      labelEs: 'Entrada SAT 1 (950–2400 MHz)',
+      role: 'rf',
+      direction: 'in',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+    },
+    {
+      id: 'rf_in_sat2',
+      labelCa: 'Entrada SAT 2 (950–2400 MHz)',
+      labelEs: 'Entrada SAT 2 (950–2400 MHz)',
+      role: 'rf',
+      direction: 'in',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+    },
+    {
+      id: 'rf_out_1',
+      labelCa: 'Sortida 1 (MATV + SAT 1)',
+      labelEs: 'Salida 1 (MATV + SAT 1)',
+      role: 'rf',
+      direction: 'out',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+      requires75OhmTerminationWhenUnused: true,
+    },
+    {
+      id: 'rf_out_2',
+      labelCa: 'Sortida 2 (MATV + SAT 2)',
+      labelEs: 'Salida 2 (MATV + SAT 2)',
+      role: 'rf',
+      direction: 'out',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+      requires75OhmTerminationWhenUnused: true,
+    },
+  ];
+}
+
+export interface MultibandInputSpec {
+  id: string;
+  labelCa: string;
+  labelEs: string;
+  dcPass?: boolean;
+}
+
+export function buildMultibandAmplifierPorts(
+  inputs: MultibandInputSpec[],
+  outputCount: 1 | 2 = 1,
+  outputLabels?: [string, string],
+): PortSpec[] {
+  const inPorts: PortSpec[] = inputs.map((inp) => ({
+    id: inp.id,
+    labelCa: inp.labelCa,
+    labelEs: inp.labelEs,
+    role: 'rf',
+    direction: 'in',
+    connector: 'F_female',
+    acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+    impedanceOhm: 75,
+    maxConnections: 1,
+    supportsCoaxDcPass: Boolean(inp.dcPass),
+  }));
+
+  if (outputCount === 2) {
+    return [
+      ...inPorts,
+      {
+        id: 'rf_out_1',
+        labelCa: outputLabels?.[0] ?? 'Sortida RF 1',
+        labelEs: outputLabels?.[0] ?? 'Salida RF 1',
+        role: 'rf',
+        direction: 'out',
+        connector: 'F_female',
+        acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+        impedanceOhm: 75,
+        maxConnections: 1,
+        requires75OhmTerminationWhenUnused: true,
+      },
+      {
+        id: 'rf_out_2',
+        labelCa: outputLabels?.[1] ?? 'Sortida RF 2',
+        labelEs: outputLabels?.[1] ?? 'Salida RF 2',
+        role: 'rf',
+        direction: 'out',
+        connector: 'F_female',
+        acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+        impedanceOhm: 75,
+        maxConnections: 1,
+        requires75OhmTerminationWhenUnused: true,
+      },
+    ];
+  }
+
+  return [
+    ...inPorts,
+    {
+      id: 'rf_out',
+      labelCa: 'Sortida RF',
+      labelEs: 'Salida RF',
+      role: 'rf',
+      direction: 'out',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      requires75OhmTerminationWhenUnused: true,
+    },
+  ];
+}
+
+/** Repartidor d'N sortides (N = 2, 3 o 4) amb entrada F i sortides que cal carregar si queden lliures. */
+export function buildSplitterPorts(outputs: 2 | 3 | 4, dcPass: boolean): PortSpec[] {
+  const [input] = buildSplitter2WayPorts(dcPass);
+  const outs: PortSpec[] = Array.from({ length: outputs }, (_, i) => ({
+    id: `rf_out_${i + 1}`,
+    labelCa: `Sortida ${i + 1}`,
+    labelEs: `Salida ${i + 1}`,
+    role: 'rf',
+    direction: 'out',
+    connector: 'F_female',
+    acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+    impedanceOhm: 75,
+    maxConnections: 1,
+    supportsCoaxDcPass: dcPass,
+    requires75OhmTerminationWhenUnused: true,
+  }));
+  return [input, ...outs];
+}
+
+/** Mesclador terrestre + 1 SAT amb una sola sortida (MATV + SAT). */
+export function buildMixerTerrSatPorts(): PortSpec[] {
+  const [terr, sat1] = buildMixerMatv2SatPorts();
+  return [
+    terr,
+    { ...sat1, labelCa: 'Entrada SAT (950–2400 MHz)', labelEs: 'Entrada SAT (950–2400 MHz)' },
+    {
+      id: 'rf_out_1',
+      labelCa: 'Sortida (MATV + SAT)',
+      labelEs: 'Salida (MATV + SAT)',
+      role: 'rf',
+      direction: 'out',
+      connector: 'F_female',
+      acceptedLinkTypes: ['coax_rg6', 'direct_f'],
+      impedanceOhm: 75,
+      maxConnections: 1,
+      supportsCoaxDcPass: true,
+      requires75OhmTerminationWhenUnused: true,
+    },
+  ];
+}

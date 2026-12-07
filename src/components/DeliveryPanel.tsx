@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { generateReportPdf, type PdfFontBuffers } from '../pdf/generateReportPdf';
+import type { PdfFontBuffers } from '../pdf/types';
 import {
   buildExportFilename,
   downloadProjectJson,
@@ -47,6 +47,7 @@ export const DeliveryPanel: React.FC = () => {
   const [copiedFp, setCopiedFp] = useState(false);
   const [importOkMsg, setImportOkMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewFingerprintRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -54,8 +55,22 @@ export const DeliveryPanel: React.FC = () => {
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    if (
+      previewUrl &&
+      previewFingerprintRef.current &&
+      previewFingerprintRef.current !== project.fingerprintSha256
+    ) {
+      previewFingerprintRef.current = null;
+      setPreviewUrl(null);
+    }
+  }, [previewUrl, project.fingerprintSha256]);
+
   const buildPdfBytes = async (): Promise<Uint8Array> => {
-    const fonts = await loadPdfFonts();
+    const [fonts, { generateReportPdf }] = await Promise.all([
+      loadPdfFonts(),
+      import('../pdf/generateReportPdf'),
+    ]);
     return generateReportPdf({
       project,
       scenario,
@@ -83,6 +98,7 @@ export const DeliveryPanel: React.FC = () => {
   const handlePreviewPdf = async () => {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
+      previewFingerprintRef.current = null;
       setPreviewUrl(null);
       return;
     }
@@ -92,6 +108,7 @@ export const DeliveryPanel: React.FC = () => {
       const bytes = await buildPdfBytes();
       const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
+      previewFingerprintRef.current = project.fingerprintSha256;
       setPreviewUrl(url);
     } catch (err) {
       setPdfError(err instanceof Error ? err.message : t('delivery.pdfError'));

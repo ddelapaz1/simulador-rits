@@ -13,6 +13,7 @@ import {
   type SimulationResult,
 } from '../contracts';
 import { M0237_CRITERIA_MAP } from '../curriculum/m0237';
+import { resolveScenarioMuxes } from '../domain/seed/studentVariant';
 import { PdfLayout } from './pdfLayout';
 import { renderNormalizedSchematic } from './schematicRenderer';
 import { renderSpectrumCharts } from './spectrumRenderer';
@@ -993,9 +994,10 @@ function renderSection10Budget(
     const model = catalogMap[modelId];
     if (!model?.price) continue;
     const isRoll = /100\s*m|bobina|rotllo/i.test(`${model.nameCa} ${model.price.source}`);
-    const billableQty = isRoll ? 1 : meters;
+    const rolls = Math.max(1, Math.ceil(meters / 100));
+    const billableQty = isRoll ? rolls : meters;
     const qtyLabel = isRoll
-      ? `1 rotllo (${meters.toFixed(1).replace('.', ',')} m)`
+      ? `${rolls} ${rolls === 1 ? 'rotllo' : 'rotllos'} (${meters.toFixed(1).replace('.', ',')} m)`
       : `${meters.toFixed(1).replace('.', ',')} m`;
     const subtotal = billableQty * model.price.amountEur;
     totalEur += subtotal;
@@ -1195,6 +1197,10 @@ export async function generateReportPdf(args: GenerateReportPdfArgs): Promise<Ui
   const layout = new PdfLayout(pdfDoc, regular, bold, headerRight);
 
   const points = extractPoints(simulation);
+  const resolvedScenario: PracticeScenario = {
+    ...scenario,
+    muxes: resolveScenarioMuxes(scenario, project.effectiveSeed || scenario.baseSeed),
+  };
 
   // Sections 1 to 11 (Apartado 10)
   renderTitleAndSection1(layout, args, timestamp);
@@ -1206,10 +1212,10 @@ export async function generateReportPdf(args: GenerateReportPdfArgs): Promise<Ui
   renderSection4Inventory(layout, project, catalogMap);
   renderSection5Wiring(layout, project, catalogMap);
   renderSection6Settings(layout, project, catalogMap);
-  renderSection7LevelsAndTraces(layout, scenario, simulation, points);
+  renderSection7LevelsAndTraces(layout, resolvedScenario, simulation, points);
 
   layout.drawSectionTitle('8', "Gràfics vectorials d'espectre simulat", 190);
-  renderSpectrumCharts(layout, scenario, points.antennaPoint, points.headendOutputPoint);
+  renderSpectrumCharts(layout, resolvedScenario, points.antennaPoint, points.headendOutputPoint);
 
   renderSection9Rules(layout, verification);
   renderSection10Budget(layout, project, catalogMap);

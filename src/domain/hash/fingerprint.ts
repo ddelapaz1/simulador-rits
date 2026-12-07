@@ -72,7 +72,11 @@ export function computeProjectFingerprint(
     basePayload = { ...input, project: restProject };
   }
   const payload =
-    extraContext !== undefined ? { project: basePayload, extra: extraContext } : basePayload;
+    extraContext !== undefined
+      ? isProjectDocument(input)
+        ? { project: basePayload, extra: extraContext }
+        : { ...(basePayload as Record<string, unknown>), extra: extraContext }
+      : basePayload;
   const canonical = canonicalJsonStringify(payload);
   return bytesToHex(sha256(utf8ToBytes(canonical)));
 }
@@ -110,4 +114,21 @@ export function computeEvaluatedProjectFingerprint(args: {
     simulation: args.simulation,
     verification: args.verification,
   });
+}
+
+/**
+ * Verifies whether a `ProjectDocument`'s stored `fingerprintSha256` matches its
+ * evaluated bundle (`computeEvaluatedProjectFingerprint`).
+ */
+export function verifyEvaluatedProjectFingerprint(args: {
+  project: ProjectDocument;
+  scenario: PracticeScenario;
+  simulation: SimulationResult;
+  verification: ProjectVerificationSummary;
+}): boolean {
+  const fp = args.project.fingerprintSha256;
+  if (!fp || !/^[0-9a-f]{64}$/i.test(fp)) {
+    return false;
+  }
+  return computeEvaluatedProjectFingerprint(args) === fp.toLowerCase();
 }

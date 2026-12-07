@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getActivePhase1Catalog } from '../catalog';
 import type { CatalogEquipmentModel, LinkType, PortSpec } from '../contracts';
 import { validateLink } from '../domain';
+import { alignFreeNodeForZBridge } from '../domain/rack/zBridges';
 import { useProjectStore } from '../state/useProjectStore';
 
 export interface WiringAssistantProps {
@@ -60,6 +61,10 @@ export const WiringAssistant: React.FC<WiringAssistantProps> = ({
   const catalog = useMemo(() => getActivePhase1Catalog(), []);
   const coaxModels = useMemo(() => catalog.filter((m) => m.subtype === 'coax_rg6'), [catalog]);
   const bridgeModels = useMemo(() => catalog.filter((m) => m.subtype === 'bridge_z'), [catalog]);
+  const wireableNodes = useMemo(
+    () => project.nodes.filter((n) => (catalogMap[n.modelId]?.ports.length ?? 0) > 0),
+    [project.nodes, catalogMap],
+  );
 
   // Apply preferred link model clicked from catalog
   useEffect(() => {
@@ -141,21 +146,34 @@ export const WiringAssistant: React.FC<WiringAssistantProps> = ({
 
   const previewValidation = useMemo(() => {
     if (!sourceNode || !sourcePort || !targetNode || !targetPort) return null;
-    return validateLink({
-      candidate: {
-        id: 'preview',
-        sourceNodeId: sourceNode.id,
-        sourcePortId: sourcePort.id,
-        targetNodeId: targetNode.id,
-        targetPortId: targetPort.id,
-        linkType,
-        ...(catalogModelId ? { catalogModelId } : {}),
-        ...(linkType === 'coax_rg6' ? { lengthMeters } : {}),
-      },
+    const candidate = {
+      id: 'preview',
+      sourceNodeId: sourceNode.id,
+      sourcePortId: sourcePort.id,
+      targetNodeId: targetNode.id,
+      targetPortId: targetPort.id,
+      linkType,
+      ...(catalogModelId ? { catalogModelId } : {}),
+      ...(linkType === 'coax_rg6' ? { lengthMeters } : {}),
+    };
+    const res = validateLink({
+      candidate,
       nodes: project.nodes,
       existingLinks: project.links,
       catalogMap,
     });
+    if (!res.valid && linkType === 'bridge_z') {
+      const aligned = alignFreeNodeForZBridge(project.nodes, project.links, candidate, catalogMap);
+      if (aligned) {
+        return validateLink({
+          candidate,
+          nodes: aligned,
+          existingLinks: project.links,
+          catalogMap,
+        });
+      }
+    }
+    return res;
   }, [
     sourceNode,
     sourcePort,
@@ -239,7 +257,7 @@ export const WiringAssistant: React.FC<WiringAssistantProps> = ({
                 data-testid="wiring-source-node"
               >
                 <option value="">{t('wiring.selectPlaceholder')}</option>
-                {project.nodes.map((n) => (
+                {wireableNodes.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.id} ({catalogMap[n.modelId]?.reference ?? n.modelId})
                   </option>
@@ -274,7 +292,7 @@ export const WiringAssistant: React.FC<WiringAssistantProps> = ({
                 data-testid="wiring-target-node"
               >
                 <option value="">{t('wiring.selectPlaceholder')}</option>
-                {project.nodes.map((n) => (
+                {wireableNodes.map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.id} ({catalogMap[n.modelId]?.reference ?? n.modelId})
                   </option>

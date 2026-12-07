@@ -9,6 +9,7 @@ export type NormalizedSymbolKind =
   | 'attenuator_variable'
   | 'filter_lte'
   | 'splitter_2way'
+  | 'mixer_matv_sat'
   | 'load_75ohm'
   | 'power_supply'
   | 'distribution_exit';
@@ -203,6 +204,25 @@ export const IEC60617_SYMBOLS: Record<NormalizedSymbolKind, SymbolDefinition> = 
       { kind: 'line', x1: 46, y1: 32, x2: 56, y2: 32, strokeWidth: 1.8 },
     ],
   },
+  mixer_matv_sat: {
+    kind: 'mixer_matv_sat',
+    standardRef: 'UNE-EN 60617 + convenció ICT2 (mesclador MATV + 2×SAT)',
+    labelCa: 'Mesclador MATV + 2×SAT',
+    labelEs: 'Mezclador MATV + 2×SAT',
+    legendDescCa: 'Combinació passiva d’1 entrada MATV i 2 entrades FI cap a les 2 baixants ICT2',
+    viewBox: [0, 0, 64, 48],
+    primitives: [
+      { kind: 'rect', x: 14, y: 8, width: 36, height: 32, rx: 2, fill: 'surface' },
+      { kind: 'line', x1: 6, y1: 14, x2: 24, y2: 14, strokeWidth: 1.5 },
+      { kind: 'line', x1: 6, y1: 24, x2: 28, y2: 24, strokeWidth: 1.8 },
+      { kind: 'line', x1: 6, y1: 34, x2: 24, y2: 34, strokeWidth: 1.5 },
+      { kind: 'line', x1: 28, y1: 24, x2: 46, y2: 16, strokeWidth: 1.6 },
+      { kind: 'line', x1: 28, y1: 24, x2: 46, y2: 32, strokeWidth: 1.6 },
+      { kind: 'line', x1: 46, y1: 16, x2: 58, y2: 16, strokeWidth: 1.6 },
+      { kind: 'line', x1: 46, y1: 32, x2: 58, y2: 32, strokeWidth: 1.6 },
+      { kind: 'text', x: 34, y: 27, text: 'M', fontSize: 9 },
+    ],
+  },
   load_75ohm: {
     kind: 'load_75ohm',
     standardRef: 'UNE-EN 60617-4 (resistència / càrrega adaptada de 75 Ω)',
@@ -255,22 +275,26 @@ export function resolveSymbolKind(
   if (subtype === 'attenuator_fixed') return 'attenuator_fixed';
   if (subtype === 'attenuator_variable') return 'attenuator_variable';
   if (subtype === 'filter_lte') return 'filter_lte';
-  if (subtype === 'splitter_2way') return 'splitter_2way';
+  if (subtype === 'splitter_2way' || subtype === 'splitter_3way' || subtype === 'splitter_4way') {
+    return 'splitter_2way';
+  }
+  if (subtype === 'mixer_matv_sat') return 'mixer_matv_sat';
   if (subtype === 'load_75ohm') return 'load_75ohm';
   if (subtype === 'power_supply') return 'power_supply';
   if (subtype === 'rits_output') return 'distribution_exit';
   switch (family) {
-    case 'antenna_uhf':
+    case 'antenna':
       return 'antenna_uhf';
-    case 'monocanal_uhf':
+    case 'monocanal':
       return 'monocanal_uhf';
-    case 'broadband_uhf':
+    case 'broadband':
       return 'broadband_uhf';
-    case 'programmable_uhf':
+    case 'programmable':
       return 'programmable_uhf';
     case 'distribution_exit':
       return 'distribution_exit';
     case 'accessory_power':
+    case 'interconnect':
       return 'power_supply';
     case 'passive':
     default:

@@ -1,16 +1,16 @@
 import type { CatalogEquipmentModel, PlacedNode } from '../../contracts';
-import { RACK_HEIGHT_PX, rackWidthPx } from '../../domain/rack/rackLayout';
-import { getPhysicalLayout } from './physicalLayout';
 
 type CatalogMap = Record<string, CatalogEquipmentModel>;
 
 /**
  * Geometria del recinte RITS a la vista física (coordenades absolutes del llenç).
  *
- * El recinte s'ajusta automàticament al voltant dels equips de capçalera. Les antenes
- * queden fora, a l'exterior (coberta), i els seus cables hi entren per la canalització
- * d'enllaç superior: un tub corrugat que baixa fins a un passamurs de la paret superior.
- * La sortida cap a la xarxa de distribució travessa la paret inferior.
+ * El recinte té una mida fixa àmplia per allotjar una capçalera monocanal completa
+ * (bastidor de 16 posicions), dos amplificadors externs de FI (p. ex. Televés 5363)
+ * i el mesclador/repartidor de sortida cap als dos cables de la xarxa de distribució
+ * (p. ex. Televés 740710). Les antenes queden fora, a l'exterior (coberta), i els seus
+ * cables hi entren per la canalització d'enllaç superior; la sortida cap a la xarxa de
+ * distribució travessa la paret inferior.
  */
 export interface RitsRoomGeometry {
   left: number;
@@ -30,75 +30,51 @@ export interface RitsRoomGeometry {
 }
 
 export const RITS_ROOM_WALL_PX = 14;
-const ROOM_PADDING_PX = 36;
-/** Marge superior més gran: els rètols dels equips queden per sobre dels nodes. */
-const ROOM_PADDING_TOP_PX = 58;
 const CONDUIT_HEIGHT_PX = 110;
-const CONDUIT_WIDTH_PX = 40;
+const CONDUIT_WIDTH_PX = 48;
 /** La paret inferior travessa la sortida corrugada a aquesta alçada del node. */
 export const RITS_OUTPUT_WALL_Y = 66;
 
+/** Límits fixos del recinte RITS (1320 × 772 px; interior útil 1292 × 744 px). */
+export const RITS_ROOM_FIXED_BOUNDS = {
+  left: 120,
+  top: -12,
+  right: 1440,
+  bottom: 760,
+} as const;
+
+/** Posició Y recomanada del node de sortida RITS perquè el tub travessi la paret inferior. */
+export const RITS_FIXED_OUTPUT_Y =
+  RITS_ROOM_FIXED_BOUNDS.bottom - RITS_ROOM_WALL_PX / 2 - RITS_OUTPUT_WALL_Y;
+
 export function isAntennaModelFamily(family: string | undefined): boolean {
-  return family === 'antenna_uhf';
+  return family === 'antenna';
 }
 
-export function computeRitsRoomGeometry(
-  nodes: PlacedNode[],
-  catalogMap: CatalogMap,
-  measured: Record<string, { width: number; height: number }>,
-  hiddenNodeIds: Set<string>,
-): RitsRoomGeometry | null {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  let outputBottom = -Infinity;
-  for (const node of nodes) {
-    const model = catalogMap[node.modelId];
-    if (!model || hiddenNodeIds.has(node.id) || node.mount) continue;
-    if (isAntennaModelFamily(model.family)) continue;
-    let width: number;
-    let height: number;
-    if (model.rackSpec) {
-      width = measured[node.id]?.width ?? rackWidthPx(model);
-      height = measured[node.id]?.height ?? RACK_HEIGHT_PX;
-    } else {
-      const layout = getPhysicalLayout(model, node.settings);
-      width = measured[`physical:${node.id}`]?.width ?? layout.width;
-      height = measured[`physical:${node.id}`]?.height ?? layout.height + 28;
-    }
-    minX = Math.min(minX, node.position.x);
-    minY = Math.min(minY, node.position.y);
-    maxX = Math.max(maxX, node.position.x + width);
-    if (model.family === 'distribution_exit') {
-      // Només la boca de la sortida queda dins: el tub travessa la paret inferior.
-      outputBottom = Math.max(outputBottom, node.position.y + RITS_OUTPUT_WALL_Y);
-    } else {
-      maxY = Math.max(maxY, node.position.y + height);
-    }
-  }
-  if (!Number.isFinite(minX)) return null;
-
+export function getFixedRitsRoomGeometry(): RitsRoomGeometry {
   const wall = RITS_ROOM_WALL_PX;
-  const left = minX - ROOM_PADDING_PX - wall;
-  const top = minY - ROOM_PADDING_TOP_PX - wall;
-  const right = maxX + ROOM_PADDING_PX + wall;
-  const contentBottom = Number.isFinite(maxY) ? maxY + ROOM_PADDING_PX + wall : -Infinity;
-  const bottom = Number.isFinite(outputBottom)
-    ? Math.max(outputBottom + wall / 2, Number.isFinite(maxY) ? maxY + 12 : -Infinity)
-    : contentBottom;
-  const conduitX = left + wall + 70;
+  const { left, top, right, bottom } = RITS_ROOM_FIXED_BOUNDS;
+  const conduitX = left + wall + 66;
   return {
     left,
     top,
     right,
-    bottom: Math.max(bottom, top + 2 * wall + 40),
+    bottom,
     wall,
     conduitX,
     conduitWidth: CONDUIT_WIDTH_PX,
     conduitTop: top - CONDUIT_HEIGHT_PX,
     passThroughBottom: top + wall + 14,
   };
+}
+
+export function computeRitsRoomGeometry(
+  _nodes?: PlacedNode[],
+  _catalogMap?: CatalogMap,
+  _measured?: Record<string, { width: number; height: number }>,
+  _hiddenNodeIds?: Set<string>,
+): RitsRoomGeometry {
+  return getFixedRitsRoomGeometry();
 }
 
 /**

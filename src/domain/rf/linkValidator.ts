@@ -18,7 +18,13 @@ export interface ValidateLinkParams {
 
 const VALID_SIGNAL_SOURCES: ReadonlySet<PortDirection> = new Set(['out', 'loop_out', 'bidirectional']);
 const VALID_SIGNAL_TARGETS: ReadonlySet<PortDirection> = new Set(['in', 'mix_in', 'bidirectional']);
-const TERMINABLE_DIRECTIONS: ReadonlySet<PortDirection> = new Set(['loop_out', 'mix_in', 'out', 'bidirectional']);
+const TERMINABLE_DIRECTIONS: ReadonlySet<PortDirection> = new Set([
+  'in',
+  'loop_out',
+  'mix_in',
+  'out',
+  'bidirectional',
+]);
 
 function isLoadModel(model: CatalogEquipmentModel | undefined): boolean {
   return model?.subtype === 'load_75ohm';
@@ -58,7 +64,7 @@ function areDirectionsCompatible(
  * true RF feedback loops are detected while independent input/output buses remain DAGs.
  */
 export function getInternalRfPortEdges(model: CatalogEquipmentModel): [string, string][] {
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     const hasInA = model.ports.some((p) => p.id === 'rf_in_a');
     const hasInB = model.ports.some((p) => p.id === 'rf_in_b');
     const hasOutA = model.ports.some((p) => p.id === 'rf_out_a');
@@ -68,6 +74,17 @@ export function getInternalRfPortEdges(model: CatalogEquipmentModel): [string, s
     if (hasInA && hasOutB) edges.push(['rf_in_a', 'rf_out_b']);
     if (hasOutA && hasOutB) edges.push(['rf_out_a', 'rf_out_b']);
     return edges;
+  }
+
+  if (model.subtype === 'mixer_matv_sat') {
+    const existing = new Set(model.ports.map((p) => p.id));
+    const pairs: [string, string][] = [
+      ['rf_in_terr', 'rf_out_1'],
+      ['rf_in_terr', 'rf_out_2'],
+      ['rf_in_sat1', 'rf_out_1'],
+      ['rf_in_sat2', 'rf_out_2'],
+    ];
+    return pairs.filter(([a, b]) => existing.has(a) && existing.has(b));
   }
 
   const rfInPorts = model.ports.filter((p) => p.role === 'rf' && (p.direction === 'in' || p.direction === 'mix_in'));

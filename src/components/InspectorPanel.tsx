@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CatalogEquipmentModel } from '../contracts';
+import type { CatalogEquipmentModel, ProjectDocument } from '../contracts';
+import { formatReference } from '../catalog/classify';
 import { channelCenterFreqMhz } from '../contracts';
 import { useProjectStore } from '../state/useProjectStore';
 import { EquipmentIllustration } from './EquipmentIllustration';
@@ -28,9 +29,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     nudgeNode,
     removeEquipment,
     removeLink,
+    flipZBridge,
     updateLinkLength,
   } = useProjectStore();
   const { project, simulation } = state;
+
+  const sliderSnapshotRef = useRef<ProjectDocument | null>(null);
+  const labelSnapshotRef = useRef<ProjectDocument | null>(null);
+
+  useEffect(() => {
+    sliderSnapshotRef.current = null;
+    labelSnapshotRef.current = null;
+  }, [selectedNodeId]);
 
   const selectedNode = project.nodes.find((n) => n.id === selectedNodeId);
   const selectedModel = selectedNode ? catalogMap[selectedNode.modelId] : undefined;
@@ -71,7 +81,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <div className="kv-row">
                 <span>Model:</span>
                 <span>
-                  {linkModel.manufacturer} {linkModel.reference}
+                  {linkModel.manufacturer} {formatReference(linkModel)}
                 </span>
               </div>
             )}
@@ -103,6 +113,17 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div key={err.id}>{err.messageCa}</div>
               ))}
             </div>
+          )}
+
+          {selectedEdge.linkType === 'bridge_z' && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm btn-full"
+              onClick={() => flipZBridge(selectedEdge.id)}
+              data-testid="btn-inspector-flip-bridge"
+            >
+              ⟲ {t('contextMenu.flipBridge')}
+            </button>
           )}
 
           <button
@@ -167,7 +188,31 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const nodeEquipDiags = simulation.equipmentDiagnostics.filter((d) => d.nodeId === selectedNode.id);
   const nodeWiringDiags = simulation.wiringErrors.filter((d) => d.nodeId === selectedNode.id);
-  const isUnpowered = nodeEquipDiags.some((d) => d.code === 'unpowered');
+  const isUnpowered =
+    selectedModel.subtype === 'power_supply'
+      ? simulation.powerSummary.some((p) => p.psuNodeId === selectedNode.id && p.failedByFault)
+      : nodeEquipDiags.some((d) => d.code === 'unpowered');
+
+  const captureSliderSnapshot = () => {
+    if (!sliderSnapshotRef.current) {
+      sliderSnapshotRef.current = project;
+    }
+  };
+  const commitSliderSetting = (patch: {
+    gainDb?: number;
+    targetOutputDbuv?: number;
+    attenuationDb?: number;
+  }) => {
+    const pastSnapshot = sliderSnapshotRef.current;
+    sliderSnapshotRef.current = null;
+    if (pastSnapshot) {
+      updateNodeSettings(selectedNode.id, patch, {
+        recordHistory: true,
+        logChange: true,
+        pastSnapshot,
+      });
+    }
+  };
 
   const connectedLinks = project.links.filter(
     (l) => l.sourceNodeId === selectedNode.id || l.targetNodeId === selectedNode.id,
@@ -179,6 +224,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const gainRange = selectedModel.rfSpecs.gainRegulationRangeDb;
   const gainStep = selectedModel.rfSpecs.gainStepDb ?? 0.5;
+  const targetOutputRange = selectedModel.rfSpecs.targetOutputRangeDbuv;
   const attRange = selectedModel.rfSpecs.variableAttenuationRangeDb;
 
   return (
@@ -187,7 +233,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div>
           <h2 className="sidebar-title">{selectedNode.id}</h2>
           <div className="caption-muted">
-            {selectedModel.manufacturer} · {selectedModel.reference}
+            {selectedModel.manufacturer} · {formatReference(selectedModel)}
           </div>
         </div>
         <div className="inspector-header-actions">
@@ -249,78 +295,171 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div className="inspector-block">
           <h3>{t('inspector.settingsSection')}</h3>
 
-          {selectedModel.family === 'monocanal_uhf' && (
+          {(selectedModel.family === 'monocanal' ||
+            selectedModel.family === 'broadband' ||
+            selectedModel.family === 'programmable') && (
             <>
-              {selectedModel.rfSpecs.serviceBand ? (
-                <p className="form-hint" data-testid="inspector-band-note">
-                  {t('inspector.serviceBandNote')}
-                </p>
-              ) : (
-              <div className="form-field">
-                <label htmlFor="inspector-channel">{t('inspector.channelLabel')}</label>
-                <select
-                  id="inspector-channel"
-                  value={selectedNode.settings.channel ?? minCh}
-                  onChange={(e) =>
-                    updateNodeSettings(selectedNode.id, { channel: Number(e.target.value) })
-                  }
-                  data-testid="inspector-channel-select"
-                >
-                  {channelOptions.map((ch) => (
-                    <option key={ch} value={ch}>
-                      C{ch} ({channelCenterFreqMhz(ch)} MHz)
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {selectedModel.family === 'monocanal' && (
+                selectedModel.rfSpecs.serviceBand ? (
+                  <p className="form-hint" data-testid="inspector-band-note">
+                    {t('inspector.serviceBandNote')}
+                  </p>
+                ) : (
+                  <div className="form-field">
+                    <label htmlFor="inspector-channel">{t('inspector.channelLabel')}</label>
+                    <select
+                      id="inspector-channel"
+                      value={selectedNode.settings.channel ?? minCh}
+                      onChange={(e) =>
+                        updateNodeSettings(selectedNode.id, { channel: Number(e.target.value) })
+                      }
+                      data-testid="inspector-channel-select"
+                    >
+                      {channelOptions.map((ch) => (
+                        <option key={ch} value={ch}>
+                          C{ch} ({channelCenterFreqMhz(ch)} MHz)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )
               )}
 
-              {gainRange && (
+              {selectedModel.family === 'broadband' &&
+                selectedModel.rfSpecs.serviceBand === 'SAT_FI' && (
+                  <p className="form-hint" data-testid="inspector-fi-note">
+                    {t('inspector.fiAmplifierNote')}
+                  </p>
+                )}
+
+              {selectedModel.family === 'programmable' && (
+                <p className="form-hint" data-testid="inspector-programmable-note">
+                  {t('inspector.programmableCagNote')}
+                </p>
+              )}
+
+              {selectedModel.family === 'programmable' && targetOutputRange ? (
                 <div className="form-field">
-                  <label htmlFor="inspector-gain-num">
-                    {t('inspector.gainLabel')} ({gainRange[0]}–{gainRange[1]} dB)
+                  <label htmlFor="inspector-target-output-num">
+                    {t('inspector.targetOutputLabel')} ({targetOutputRange[0]}–{targetOutputRange[1]} dBµV)
                   </label>
                   <div className="slider-number-row">
                     <input
                       type="range"
-                      min={gainRange[0]}
-                      max={gainRange[1]}
-                      step={gainStep}
-                      value={selectedNode.settings.gainDb ?? gainRange[1]}
+                      min={targetOutputRange[0]}
+                      max={targetOutputRange[1]}
+                      step={0.5}
+                      value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
+                      onPointerDown={captureSliderSnapshot}
+                      onMouseDown={captureSliderSnapshot}
+                      onKeyDown={captureSliderSnapshot}
                       onChange={(e) =>
                         updateNodeSettings(
                           selectedNode.id,
-                          { gainDb: Number(e.target.value) },
+                          { targetOutputDbuv: Number(e.target.value) },
                           { recordHistory: false, logChange: false },
                         )
                       }
+                      onPointerUp={(e) =>
+                        commitSliderSetting({
+                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                        })
+                      }
                       onMouseUp={(e) =>
-                        updateNodeSettings(selectedNode.id, {
-                          gainDb: Number((e.target as HTMLInputElement).value),
+                        commitSliderSetting({
+                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
                         })
                       }
                       onKeyUp={(e) =>
-                        updateNodeSettings(selectedNode.id, {
-                          gainDb: Number((e.target as HTMLInputElement).value),
+                        commitSliderSetting({
+                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
                         })
                       }
-                      aria-label={t('inspector.gainLabel')}
-                      data-testid="inspector-gain-slider"
+                      onBlur={(e) =>
+                        commitSliderSetting({
+                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                        })
+                      }
+                      aria-label={t('inspector.targetOutputLabel')}
+                      data-testid="inspector-target-output-slider"
                     />
                     <input
-                      id="inspector-gain-num"
+                      id="inspector-target-output-num"
                       type="number"
-                      min={gainRange[0]}
-                      max={gainRange[1]}
-                      step={gainStep}
-                      value={selectedNode.settings.gainDb ?? gainRange[1]}
+                      min={targetOutputRange[0]}
+                      max={targetOutputRange[1]}
+                      step={0.5}
+                      value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
                       onChange={(e) =>
-                        updateNodeSettings(selectedNode.id, { gainDb: Number(e.target.value) })
+                        updateNodeSettings(selectedNode.id, {
+                          targetOutputDbuv: Number(e.target.value),
+                        })
                       }
-                      data-testid="inspector-gain-input"
+                      data-testid="inspector-target-output-input"
                     />
                   </div>
                 </div>
+              ) : (
+                gainRange && (
+                  <div className="form-field">
+                    <label htmlFor="inspector-gain-num">
+                      {t('inspector.gainLabel')} ({gainRange[0]}–{gainRange[1]} dB)
+                    </label>
+                    <div className="slider-number-row">
+                      <input
+                        type="range"
+                        min={gainRange[0]}
+                        max={gainRange[1]}
+                        step={gainStep}
+                        value={selectedNode.settings.gainDb ?? gainRange[1]}
+                        onPointerDown={captureSliderSnapshot}
+                        onMouseDown={captureSliderSnapshot}
+                        onKeyDown={captureSliderSnapshot}
+                        onChange={(e) =>
+                          updateNodeSettings(
+                            selectedNode.id,
+                            { gainDb: Number(e.target.value) },
+                            { recordHistory: false, logChange: false },
+                          )
+                        }
+                        onPointerUp={(e) =>
+                          commitSliderSetting({
+                            gainDb: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onMouseUp={(e) =>
+                          commitSliderSetting({
+                            gainDb: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onKeyUp={(e) =>
+                          commitSliderSetting({
+                            gainDb: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onBlur={(e) =>
+                          commitSliderSetting({
+                            gainDb: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        aria-label={t('inspector.gainLabel')}
+                        data-testid="inspector-gain-slider"
+                      />
+                      <input
+                        id="inspector-gain-num"
+                        type="number"
+                        min={gainRange[0]}
+                        max={gainRange[1]}
+                        step={gainStep}
+                        value={selectedNode.settings.gainDb ?? gainRange[1]}
+                        onChange={(e) =>
+                          updateNodeSettings(selectedNode.id, { gainDb: Number(e.target.value) })
+                        }
+                        data-testid="inspector-gain-input"
+                      />
+                    </div>
+                  </div>
+                )
               )}
             </>
           )}
@@ -337,6 +476,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   max={attRange[1]}
                   step={0.5}
                   value={selectedNode.settings.attenuationDb ?? attRange[0]}
+                  onPointerDown={captureSliderSnapshot}
+                  onMouseDown={captureSliderSnapshot}
+                  onKeyDown={captureSliderSnapshot}
                   onChange={(e) =>
                     updateNodeSettings(
                       selectedNode.id,
@@ -344,8 +486,23 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       { recordHistory: false, logChange: false },
                     )
                   }
+                  onPointerUp={(e) =>
+                    commitSliderSetting({
+                      attenuationDb: Number((e.target as HTMLInputElement).value),
+                    })
+                  }
                   onMouseUp={(e) =>
-                    updateNodeSettings(selectedNode.id, {
+                    commitSliderSetting({
+                      attenuationDb: Number((e.target as HTMLInputElement).value),
+                    })
+                  }
+                  onKeyUp={(e) =>
+                    commitSliderSetting({
+                      attenuationDb: Number((e.target as HTMLInputElement).value),
+                    })
+                  }
+                  onBlur={(e) =>
+                    commitSliderSetting({
                       attenuationDb: Number((e.target as HTMLInputElement).value),
                     })
                   }
@@ -383,9 +540,29 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               type="text"
               value={selectedNode.settings.label ?? ''}
               placeholder={selectedNode.id}
+              onFocus={() => {
+                if (!labelSnapshotRef.current) {
+                  labelSnapshotRef.current = project;
+                }
+              }}
               onChange={(e) =>
-                updateNodeSettings(selectedNode.id, { label: e.target.value }, { logChange: false })
+                updateNodeSettings(
+                  selectedNode.id,
+                  { label: e.target.value },
+                  { recordHistory: false, logChange: false },
+                )
               }
+              onBlur={(e) => {
+                const pastSnapshot = labelSnapshotRef.current;
+                labelSnapshotRef.current = null;
+                if (pastSnapshot) {
+                  updateNodeSettings(
+                    selectedNode.id,
+                    { label: e.target.value },
+                    { recordHistory: true, logChange: false, pastSnapshot },
+                  );
+                }
+              }}
               data-testid="inspector-custom-label"
             />
           </div>

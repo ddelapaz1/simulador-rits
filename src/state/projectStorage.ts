@@ -4,6 +4,8 @@ import {
   PROJECT_SCHEMA_VERSION,
   SUPPORTED_PROJECT_SCHEMA_VERSIONS,
   type CatalogEquipmentModel,
+  type FaultSpec,
+  type FaultType,
   type LinkType,
   type PlacedLink,
   type PlacedNode,
@@ -14,6 +16,14 @@ import {
 export const AUTOSAVE_STORAGE_KEY = 'simulador-rits:active-project:v1';
 
 const VALID_LINK_TYPES = new Set<LinkType>(['coax_rg6', 'bridge_z', 'direct_f', 'dc_power']);
+const VALID_FAULT_TYPES = new Set<FaultType>([
+  'faulty_connector',
+  'cut_cable',
+  'failed_module',
+  'failed_psu',
+  'faulty_z_bridge',
+  'altered_config',
+]);
 
 export type ImportValidationResult =
   | { ok: true; project: ProjectDocument }
@@ -25,6 +35,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function hasOwn(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
 function getSafeStorage(explicit?: Storage): Storage | null {
@@ -99,7 +113,7 @@ export function validateImportedProjectJson(
   }
 
   const scenarioId = parsed.scenarioId;
-  if (typeof scenarioId !== 'string' || !(scenarioId in scenariosById)) {
+  if (typeof scenarioId !== 'string' || !hasOwn(scenariosById, scenarioId)) {
     errors.push(`Escenari desconegut o invàlid: "${String(scenarioId ?? '')}".`);
   }
 
@@ -146,7 +160,7 @@ export function validateImportedProjectJson(
       return;
     }
 
-    const model = catalogMap[modelId];
+    const model = hasOwn(catalogMap, modelId) ? catalogMap[modelId] : undefined;
     if (!model) {
       errors.push(
         `Referència de catàleg inexistent al node "${id}": model "${modelId}" desconegut.`,
@@ -179,6 +193,13 @@ export function validateImportedProjectJson(
           errors.push(`El node "${id}" té un guany invàlid.`);
         } else {
           cleanSettings.gainDb = settings.gainDb;
+        }
+      }
+      if (settings.targetOutputDbuv !== undefined) {
+        if (!isFiniteNumber(settings.targetOutputDbuv)) {
+          errors.push(`El node "${id}" té un nivell de sortida programat invàlid.`);
+        } else {
+          cleanSettings.targetOutputDbuv = settings.targetOutputDbuv;
         }
       }
       if (settings.attenuationDb !== undefined) {
@@ -266,7 +287,7 @@ export function validateImportedProjectJson(
     }
 
     if (catalogModelId !== undefined) {
-      if (typeof catalogModelId !== 'string' || !(catalogModelId in catalogMap)) {
+      if (typeof catalogModelId !== 'string' || !hasOwn(catalogMap, catalogModelId)) {
         errors.push(
           `Referència de catàleg inexistent a l’enllaç "${id}": model "${String(catalogModelId)}" desconegut.`,
         );
@@ -311,6 +332,71 @@ export function validateImportedProjectJson(
     });
   });
 
+  const validatedFaults: FaultSpec[] = [];
+  if (parsed.activeFaults !== undefined) {
+    if (!Array.isArray(parsed.activeFaults)) {
+      errors.push('El camp "activeFaults" ha de ser una llista d’avaries vàlida.');
+    } else {
+      parsed.activeFaults.forEach((rawFault, index) => {
+        if (!isPlainObject(rawFault)) {
+          errors.push(`L’element d’avaria #${index + 1} té una estructura invàlida.`);
+          return;
+        }
+        const {
+          id,
+          type,
+          targetNodeId,
+          targetLinkId,
+          targetPortId,
+          extraLossDb,
+          forcedGainDb,
+          forcedChannel,
+          descriptionCa,
+        } = rawFault;
+
+        if (typeof id !== 'string' || id.trim() === '') {
+          errors.push(`L’avaria #${index + 1} no té un identificador "id" vàlid.`);
+          return;
+        }
+        if (typeof type !== 'string' || !VALID_FAULT_TYPES.has(type as FaultType)) {
+          errors.push(`L’avaria "${id}" té un tipus desconegut: "${String(type ?? '')}".`);
+          return;
+        }
+        for (const [field, val] of [
+          ['targetNodeId', targetNodeId],
+          ['targetLinkId', targetLinkId],
+          ['targetPortId', targetPortId],
+          ['descriptionCa', descriptionCa],
+        ] as const) {
+          if (val !== undefined && typeof val !== 'string') {
+            errors.push(`L’avaria "${id}" té un camp "${field}" invàlid.`);
+          }
+        }
+        for (const [field, val] of [
+          ['extraLossDb', extraLossDb],
+          ['forcedGainDb', forcedGainDb],
+          ['forcedChannel', forcedChannel],
+        ] as const) {
+          if (val !== undefined && !isFiniteNumber(val)) {
+            errors.push(`L’avaria "${id}" té un valor numèric "${field}" invàlid.`);
+          }
+        }
+
+        validatedFaults.push({
+          id,
+          type: type as FaultType,
+          ...(typeof targetNodeId === 'string' ? { targetNodeId } : {}),
+          ...(typeof targetLinkId === 'string' ? { targetLinkId } : {}),
+          ...(typeof targetPortId === 'string' ? { targetPortId } : {}),
+          ...(isFiniteNumber(extraLossDb) ? { extraLossDb } : {}),
+          ...(isFiniteNumber(forcedGainDb) ? { forcedGainDb } : {}),
+          ...(isFiniteNumber(forcedChannel) ? { forcedChannel } : {}),
+          ...(typeof descriptionCa === 'string' ? { descriptionCa } : {}),
+        });
+      });
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, errors };
   }
@@ -347,7 +433,7 @@ export function validateImportedProjectJson(
     effectiveSeed: typeof parsed.effectiveSeed === 'string' ? parsed.effectiveSeed : '',
     nodes: validatedNodes,
     links: validatedLinks,
-    activeFaults: Array.isArray(parsed.activeFaults) ? parsed.activeFaults : [],
+    activeFaults: validatedFaults,
     observations: typeof parsed.observations === 'string' ? parsed.observations : '',
     ...(isPlainObject(parsed.faultReport)
       ? {

@@ -149,13 +149,26 @@ function formatLimitDisplay(rule: IctProfileRuleDef): string {
   }
 }
 
+function getEffectiveNodeChannel(
+  node: ProjectDocument['nodes'][number],
+  project: ProjectDocument,
+): number | undefined {
+  const altered = project.activeFaults?.find(
+    (f) => f.type === 'altered_config' && f.targetNodeId === node.id,
+  );
+  return altered?.forcedChannel ?? node.settings.channel;
+}
+
 function getBroadbandNodes(
   project: ProjectDocument,
   catalogMap: Record<string, CatalogEquipmentModel>,
 ) {
   return project.nodes.filter((node) => {
     const model = catalogMap[node.modelId];
-    return model?.family === 'broadband_uhf' || model?.family === 'programmable_uhf';
+    return (
+      (model?.family === 'broadband' || model?.family === 'programmable') &&
+      !model.rfSpecs.serviceBand
+    );
   });
 }
 
@@ -399,9 +412,10 @@ export function evaluateProject({
     const model = catalogMap[node.modelId];
     if (
       !model ||
-      (model.family !== 'monocanal_uhf' &&
-        model.family !== 'broadband_uhf' &&
-        model.family !== 'programmable_uhf')
+      model.rfSpecs.serviceBand === 'SAT_FI' ||
+      (model.family !== 'monocanal' &&
+        model.family !== 'broadband' &&
+        model.family !== 'programmable')
     ) {
       continue;
     }
@@ -440,15 +454,18 @@ export function evaluateProject({
       });
     }
 
+    const effectiveChannel = getEffectiveNodeChannel(node, project);
+
     if (model.rfSpecs.maxInputDbuv !== undefined) {
-      const inputPortId = model.family === 'monocanal_uhf' ? 'rf_in_a' : 'rf_in';
-      const inPoint = simulation.measurementPoints[`${node.id}:${inputPortId}`];
       const relevantSamples =
-        model.family === 'monocanal_uhf'
-          ? (inPoint?.channels ?? []).filter(
-              (c) => c.channel === node.settings.channel && c.levelDbuv !== null,
+        model.family === 'monocanal'
+          ? (simulation.measurementPoints[`${node.id}:rf_in_a`]?.channels ?? []).filter(
+              (c) => c.channel === effectiveChannel && c.levelDbuv !== null,
             )
-          : (inPoint?.channels ?? []).filter((c) => c.levelDbuv !== null);
+          : model.ports
+              .filter((p) => p.role === 'rf' && p.direction === 'in')
+              .flatMap((p) => simulation.measurementPoints[`${node.id}:${p.id}`]?.channels ?? [])
+              .filter((c) => c.levelDbuv !== null);
 
       if (inputDiag || relevantSamples.length > 0) {
         const maxIn =
@@ -471,7 +488,7 @@ export function evaluateProject({
           unit: 'dBµV',
           operator: '<=',
           evaluationPointCa: `${model.nameCa} (entrada)`,
-          channel: inputDiag?.channel ?? node.settings.channel,
+          channel: inputDiag?.channel ?? effectiveChannel,
           sourceCitation: model.provenance[0]?.documentCode ?? 'Fitxa tècnica del fabricant',
           causeCa: inputDiag?.messageCa,
           isDidacticEstimate: isDidactic || undefined,
@@ -480,14 +497,15 @@ export function evaluateProject({
     }
 
     if (model.rfSpecs.maxOutputDbuv !== undefined) {
-      const outPortId = model.family === 'monocanal_uhf' ? 'rf_out_b' : 'rf_out';
-      const outPoint = simulation.measurementPoints[`${node.id}:${outPortId}`];
       const relevantSamples =
-        model.family === 'monocanal_uhf'
-          ? (outPoint?.channels ?? []).filter(
-              (c) => c.channel === node.settings.channel && c.levelDbuv !== null,
+        model.family === 'monocanal'
+          ? (simulation.measurementPoints[`${node.id}:rf_out_b`]?.channels ?? []).filter(
+              (c) => c.channel === effectiveChannel && c.levelDbuv !== null,
             )
-          : (outPoint?.channels ?? []).filter((c) => c.levelDbuv !== null);
+          : model.ports
+              .filter((p) => p.role === 'rf' && p.direction === 'out')
+              .flatMap((p) => simulation.measurementPoints[`${node.id}:${p.id}`]?.channels ?? [])
+              .filter((c) => c.levelDbuv !== null);
 
       if (outputDiag || relevantSamples.length > 0) {
         const maxOut =
@@ -497,7 +515,7 @@ export function evaluateProject({
         let limitOut = outputDiag?.limitValue ?? model.rfSpecs.maxOutputDbuv;
         if (
           outputDiag === undefined &&
-          (model.family === 'broadband_uhf' || model.family === 'programmable_uhf') &&
+          (model.family === 'broadband' || model.family === 'programmable') &&
           relevantSamples.length >= 2
         ) {
           limitOut = limitOut - 7.5 * Math.log10(relevantSamples.length - 1);
@@ -506,7 +524,7 @@ export function evaluateProject({
         const isDidactic =
           outputDiag?.isDidacticLimit ??
           (model.unknownFields.some((u) => u.field === 'maxOutputDbuv') ||
-            ((model.family === 'broadband_uhf' || model.family === 'programmable_uhf') &&
+            ((model.family === 'broadband' || model.family === 'programmable') &&
               relevantSamples.length >= 2 &&
               model.rfSpecs.multichannelBackoffFormula !== 'datasheet_table'));
 
@@ -525,7 +543,7 @@ export function evaluateProject({
           unit: 'dBµV',
           operator: '<=',
           evaluationPointCa: `${model.nameCa} (sortida)`,
-          channel: outputDiag?.channel ?? node.settings.channel,
+          channel: outputDiag?.channel ?? effectiveChannel,
           sourceCitation: model.provenance[0]?.documentCode ?? 'Fitxa tècnica del fabricant',
           causeCa: outputDiag?.messageCa,
           isDidacticEstimate: isDidactic || undefined,
@@ -1040,8 +1058,12 @@ export function evaluateProject({
   }
 
   const hasActiveAmplifier = project.nodes.some((n) => {
-    const fam = catalogMap[n.modelId]?.family;
-    return fam === 'monocanal_uhf' || fam === 'broadband_uhf' || fam === 'programmable_uhf';
+    const m = catalogMap[n.modelId];
+    const fam = m?.family;
+    return (
+      !m?.rfSpecs.serviceBand &&
+      (fam === 'monocanal' || fam === 'broadband' || fam === 'programmable')
+    );
   });
 
   const hasIncompleteMontage =

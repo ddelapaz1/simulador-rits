@@ -13,7 +13,7 @@ import {
 } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { getActivePhase1Catalog } from '../catalog';
-import type { CatalogEquipmentModel, LinkType, PortSpec } from '../contracts';
+import type { CatalogEquipmentModel, LinkType, PlacedLink, PlacedNode, PortSpec } from '../contracts';
 import { validateLink } from '../domain';
 import { useProjectStore } from '../state/useProjectStore';
 import {
@@ -22,9 +22,11 @@ import {
   nearestSlot,
   occupiedSlots,
   rackWidthPx,
+  schematicToPhysicalPosition,
   slotOffsetPx,
   slotPitchPx,
 } from '../domain/rack/rackLayout';
+import { alignFreeNodeForZBridge } from '../domain/rack/zBridges';
 import { RitsEdge, type RitsFlowEdge } from './RitsEdge';
 import { RitsRackNode, type RitsRackFlowNode } from './RitsRackNode';
 import {
@@ -35,8 +37,8 @@ import {
 import { SymbolLegend } from './SymbolLegend';
 import { getPhysicalLayout } from './physical/physicalLayout';
 import {
-  computeRitsRoomGeometry,
   conduitLaneOffsets,
+  getFixedRitsRoomGeometry,
   isAntennaModelFamily,
 } from './physical/ritsRoom';
 import {
@@ -151,6 +153,65 @@ function inferBestLinkTypeAndModel(
   return { linkType: 'coax_rg6', catalogModelId: coax?.id, lengthMeters: 5 };
 }
 
+function evaluatePortPair(
+  srcNode: PlacedNode,
+  srcPort: PortSpec,
+  tgtNode: PlacedNode,
+  tgtPort: PortSpec,
+  nodes: PlacedNode[],
+  existingLinks: PlacedLink[],
+  catalogMap: Record<string, CatalogEquipmentModel>,
+  catalog: CatalogEquipmentModel[],
+  preferredLinkModel: CatalogEquipmentModel | null,
+): {
+  valid: boolean;
+  reason?: string;
+  reversed: boolean;
+  inferred: { linkType: LinkType; catalogModelId?: string; lengthMeters?: number };
+} {
+  const inferred = inferBestLinkTypeAndModel(srcPort, tgtPort, catalog, preferredLinkModel);
+  const validateDir = (
+    aNode: PlacedNode,
+    aPort: PortSpec,
+    bNode: PlacedNode,
+    bPort: PortSpec,
+  ) => {
+    const candidate = {
+      id: 'preview',
+      sourceNodeId: aNode.id,
+      sourcePortId: aPort.id,
+      targetNodeId: bNode.id,
+      targetPortId: bPort.id,
+      linkType: inferred.linkType,
+      ...(inferred.catalogModelId ? { catalogModelId: inferred.catalogModelId } : {}),
+      ...(inferred.lengthMeters !== undefined ? { lengthMeters: inferred.lengthMeters } : {}),
+    };
+    const res = validateLink({ candidate, nodes, existingLinks, catalogMap });
+    if (res.valid || inferred.linkType !== 'bridge_z') return res;
+    const aligned = alignFreeNodeForZBridge(nodes, existingLinks, candidate, catalogMap);
+    if (!aligned) return res;
+    return validateLink({ candidate, nodes: aligned, existingLinks, catalogMap });
+  };
+
+  const forward = validateDir(srcNode, srcPort, tgtNode, tgtPort);
+  if (forward.valid) {
+    return { valid: true, reversed: false, inferred };
+  }
+  if (forward.errorCode === 'direction_mismatch') {
+    const backward = validateDir(tgtNode, tgtPort, srcNode, srcPort);
+    if (backward.valid) {
+      return { valid: true, reversed: true, inferred };
+    }
+    return {
+      valid: false,
+      reason: backward.messageCa ?? forward.messageCa,
+      reversed: false,
+      inferred,
+    };
+  }
+  return { valid: false, reason: forward.messageCa, reversed: false, inferred };
+}
+
 export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   selectedNodeId,
   selectedEdgeId,
@@ -184,6 +245,10 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   const dragOriginRef = useRef<Record<string, { x: number; y: number }>>({});
   // Posició provisional (relativa al bastidor) d'un mòdul muntat mentre s'arrossega.
   const [mountedDrag, setMountedDrag] = useState<{ id: string; x: number } | null>(null);
+  // Posició provisional a la vista esquemàtica mentre s'arrossega un equip lliure.
+  const [schematicDrag, setSchematicDrag] = useState<{ id: string; x: number; y: number } | null>(
+    null,
+  );
   // Mides mesurades per React Flow. En un flux controlat s'han de retornar als nodes
   // (`measured`): si no, cada vegada que es regeneren els nodes (p. ex. en arrossegar)
   // queden sense mides i React Flow els oculta.
@@ -211,14 +276,15 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
 
   const poweredNodeIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const link of project.links) {
-      if (link.linkType === 'dc_power') {
-        ids.add(link.sourceNodeId);
-        ids.add(link.targetNodeId);
+    for (const psu of simulation.powerSummary) {
+      if (psu.failedByFault) continue;
+      ids.add(psu.psuNodeId);
+      for (const fedId of psu.fedNodeIds) {
+        ids.add(fedId);
       }
     }
     return ids;
-  }, [project.links]);
+  }, [simulation.powerSummary]);
 
   // Compute inline compatibility for every port when a source port is active
   const portCompatibility = useMemo(() => {
@@ -236,23 +302,18 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       for (const tgtPort of tgtModel.ports) {
         const key = `${tgtNode.id}:${tgtPort.id}`;
         if (tgtNode.id === srcNode.id && tgtPort.id === srcPort.id) continue;
-        const inferred = inferBestLinkTypeAndModel(srcPort, tgtPort, catalog, preferredLinkModel);
-        const result = validateLink({
-          candidate: {
-            id: 'preview',
-            sourceNodeId: srcNode.id,
-            sourcePortId: srcPort.id,
-            targetNodeId: tgtNode.id,
-            targetPortId: tgtPort.id,
-            linkType: inferred.linkType,
-            ...(inferred.catalogModelId ? { catalogModelId: inferred.catalogModelId } : {}),
-            ...(inferred.lengthMeters !== undefined ? { lengthMeters: inferred.lengthMeters } : {}),
-          },
-          nodes: project.nodes,
-          existingLinks: project.links,
+        const evaluated = evaluatePortPair(
+          srcNode,
+          srcPort,
+          tgtNode,
+          tgtPort,
+          project.nodes,
+          project.links,
           catalogMap,
-        });
-        map[key] = { compatible: result.valid, reason: result.messageCa };
+          catalog,
+          preferredLinkModel,
+        );
+        map[key] = { compatible: evaluated.valid, reason: evaluated.reason };
       }
     }
     return map;
@@ -296,11 +357,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   }, [viewMode, project.nodes, project.links, catalogMap]);
 
   const roomGeometry = useMemo(
-    () =>
-      viewMode === 'physical'
-        ? computeRitsRoomGeometry(project.nodes, catalogMap, measured, screwed.hiddenNodeIds)
-        : null,
-    [viewMode, project.nodes, catalogMap, measured, screwed],
+    () => (viewMode === 'physical' ? getFixedRitsRoomGeometry() : null),
+    [viewMode],
   );
 
   // Càrregues que s'acaben de roscar: es detecten els enllaços directes F de càrrega nous
@@ -392,7 +450,9 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const isMountedPhysical = viewMode === 'physical' && Boolean(rackNode && rackModel?.rackSpec);
 
       let position = schematicPositions?.get(node.id) ?? node.position;
-      if (isMountedPhysical && rackModel && node.mount) {
+      if (viewMode === 'schematic' && schematicDrag?.id === node.id) {
+        position = { x: schematicDrag.x, y: schematicDrag.y };
+      } else if (isMountedPhysical && rackModel && node.mount) {
         const offset = slotOffsetPx(rackModel, node.mount.slot);
         position =
           mountedDrag?.id === node.id ? { x: mountedDrag.x, y: offset.y } : offset;
@@ -441,6 +501,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     viewMode,
     poweredNodeIds,
     mountedDrag,
+    schematicDrag,
     screwed,
     selectScrewedLoad,
     measured,
@@ -561,6 +622,17 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
             if (viewMode === 'physical') setMountedDrag({ id: ch.id, x: ch.position.x });
             continue;
           }
+          if (viewMode === 'schematic') {
+            if (dragOriginRef.current[ch.id]) {
+              setSchematicDrag({ id: ch.id, x: ch.position.x, y: ch.position.y });
+            } else {
+              positionUpdates.push({
+                id: ch.id,
+                position: schematicToPhysicalPosition(ch.position, project.nodes, catalogMap),
+              });
+            }
+            continue;
+          }
           positionUpdates.push({ id: ch.id, position: ch.position });
         } else if (ch.type === 'select') {
           if (ch.selected) {
@@ -659,9 +731,13 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     [project.nodes, project.links, catalogMap, absolutePositionOf],
   );
 
-  const handleNodeDragStart: OnNodeDrag<CanvasFlowNode> = useCallback((_event, node) => {
-    dragOriginRef.current[node.id] = { ...node.position };
-  }, []);
+  const handleNodeDragStart: OnNodeDrag<CanvasFlowNode> = useCallback(
+    (_event, node) => {
+      const placed = project.nodes.find((n) => n.id === node.id);
+      dragOriginRef.current[node.id] = placed ? { ...placed.position } : { ...node.position };
+    },
+    [project.nodes],
+  );
 
   const handleNodeDragStop: OnNodeDrag<CanvasFlowNode> = useCallback(
     (_event, node) => {
@@ -678,8 +754,15 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         setMountedDrag(null);
         return;
       }
+      if (viewMode === 'schematic') {
+        setSchematicDrag(null);
+      }
       if (origin) {
-        commitNodeMove(node.id, origin, node.position);
+        const finalPos =
+          viewMode === 'schematic'
+            ? schematicToPhysicalPosition(node.position, project.nodes, catalogMap)
+            : node.position;
+        commitNodeMove(node.id, origin, finalPos);
       }
       // Una càrrega de 75 Ω deixada anar sobre un connector F lliure s'hi rosca.
       const model = placed ? catalogMap[placed.modelId] : undefined;
@@ -758,22 +841,54 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         }
       }
       const layout = getPhysicalLayout(model);
-      const position = model.rackSpec
+      const rawPosition = model.rackSpec
         ? { x: Math.round(p.x - 40), y: Math.round(p.y - 40) }
         : { x: Math.round(p.x - layout.width / 2), y: Math.round(p.y - layout.height / 2) };
-      const result = addEquipment(model.id, position, preferred);
+      const position =
+        viewMode === 'schematic' && !model.rackSpec && !preferred
+          ? schematicToPhysicalPosition(rawPosition, project.nodes, catalogMap)
+          : rawPosition;
+      let autoDirectFTarget: { targetNodeId: string; targetPortId: string } | undefined;
+      if (model.subtype === 'load_75ohm' && viewMode === 'physical') {
+        const freeTarget = findFreeFPortNear(p, '');
+        if (freeTarget) {
+          autoDirectFTarget = {
+            targetNodeId: freeTarget.nodeId,
+            targetPortId: freeTarget.portId,
+          };
+        }
+      }
+      const result = addEquipment(model.id, position, preferred, autoDirectFTarget);
       onAddEquipmentResult?.(result);
     },
-    [catalogMap, screenToFlowPosition, project.nodes, addEquipment, onAddEquipmentResult],
+    [
+      catalogMap,
+      screenToFlowPosition,
+      project.nodes,
+      addEquipment,
+      onAddEquipmentResult,
+      viewMode,
+      findFreeFPortNear,
+    ],
   );
 
   const openContextMenu = useCallback(
     (event: React.MouseEvent | MouseEvent, target: { linkId?: string; nodeId?: string }) => {
       event.preventDefault();
       const rect = areaRef.current?.getBoundingClientRect();
+      const rawX = event.clientX - (rect?.left ?? 0);
+      const rawY = event.clientY - (rect?.top ?? 0);
+      const x =
+        rect && rect.width > 0
+          ? Math.max(8, Math.min(Math.max(8, rect.width - 220), rawX))
+          : rawX;
+      const y =
+        rect && rect.height > 0
+          ? Math.max(8, Math.min(Math.max(8, rect.height - 140), rawY))
+          : rawY;
       setContextMenu({
-        x: event.clientX - (rect?.left ?? 0),
-        y: event.clientY - (rect?.top ?? 0),
+        x,
+        y,
         ...target,
       });
     },
@@ -814,17 +929,27 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         ? catalogMap[tgtNode.modelId]?.ports.find((p) => p.id === connection.targetHandle)
         : undefined;
 
-      if (!srcPort || !tgtPort) return;
+      if (!srcNode || !tgtNode || !srcPort || !tgtPort) return;
 
-      const inferred = inferBestLinkTypeAndModel(srcPort, tgtPort, catalog, preferredLinkModel);
+      const evaluated = evaluatePortPair(
+        srcNode,
+        srcPort,
+        tgtNode,
+        tgtPort,
+        project.nodes,
+        project.links,
+        catalogMap,
+        catalog,
+        preferredLinkModel,
+      );
       const res = addLink({
-        sourceNodeId: connection.source,
-        sourcePortId: connection.sourceHandle,
-        targetNodeId: connection.target,
-        targetPortId: connection.targetHandle,
-        linkType: inferred.linkType,
-        catalogModelId: inferred.catalogModelId,
-        lengthMeters: inferred.lengthMeters,
+        sourceNodeId: evaluated.reversed ? tgtNode.id : srcNode.id,
+        sourcePortId: evaluated.reversed ? tgtPort.id : srcPort.id,
+        targetNodeId: evaluated.reversed ? srcNode.id : tgtNode.id,
+        targetPortId: evaluated.reversed ? srcPort.id : tgtPort.id,
+        linkType: evaluated.inferred.linkType,
+        catalogModelId: evaluated.inferred.catalogModelId,
+        lengthMeters: evaluated.inferred.lengthMeters,
       });
 
       if (!res.ok) {
@@ -833,7 +958,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         onSetWiringErrorBanner(null);
       }
     },
-    [project.nodes, catalogMap, catalog, preferredLinkModel, addLink, onSetWiringErrorBanner],
+    [project.nodes, project.links, catalogMap, catalog, preferredLinkModel, addLink, onSetWiringErrorBanner],
   );
 
   const handleBeforeDelete = useCallback(
@@ -963,8 +1088,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           onMoveStart={() => setContextMenu(null)}
           deleteKeyCode={['Delete', 'Backspace']}
           fitView
-          fitViewOptions={{ padding: 0.18 }}
-          minZoom={0.35}
+          fitViewOptions={{ padding: 0.14 }}
+          minZoom={0.25}
           maxZoom={1.8}
           proOptions={{ hideAttribution: true }}
         >

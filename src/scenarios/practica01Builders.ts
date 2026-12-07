@@ -1,3 +1,4 @@
+import { RITS_FIXED_OUTPUT_Y } from '../components/physical/ritsRoom';
 import { CATALOG_BY_ID } from '../catalog';
 import { syncMountedPositions } from '../domain/rack/rackLayout';
 import {
@@ -26,10 +27,10 @@ function clampAndRoundStep(value: number, min: number, max: number, step: number
 
 const RACK_POSITION = { x: 230, y: 60 };
 const LOAD_IN_POSITION = { x: 440, y: -40 };
-/** Sortida a la xarxa de distribució (tub corrugat) a la part inferior del RITS. */
-const RITS_OUT_POSITION = { x: 380, y: 500 };
+/** Sortida a la xarxa de distribució (tub corrugat) a la paret inferior fixa del RITS. */
+const RITS_OUT_POSITION = { x: 380, y: RITS_FIXED_OUTPUT_Y };
 /** Repartidor que genera els dos cables de la xarxa de distribució. */
-const SPLITTER_POSITION = { x: 236, y: 420 };
+const SPLITTER_POSITION = { x: 392, y: 545 };
 /** Antenes a l'exterior (coberta), per sobre del RITS. */
 const ANTENNA_POSITION = { x: 40, y: -330 };
 const DC_BRIDGE_ID = 'did-pont-pwr';
@@ -308,7 +309,7 @@ export function buildPractica01ReferenceProject(
 
   const calibratedNodes = initialDraft.nodes.map((node) => {
     const model = CATALOG_BY_ID[node.modelId];
-    if (model?.family !== 'monocanal_uhf' || node.settings.channel === undefined) {
+    if (model?.family !== 'monocanal' || node.settings.channel === undefined) {
       return node;
     }
 

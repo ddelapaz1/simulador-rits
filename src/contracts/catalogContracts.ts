@@ -1,19 +1,39 @@
 export type EquipmentFamily =
-  | 'antenna_uhf'
-  | 'monocanal_uhf'
-  | 'broadband_uhf'
-  | 'programmable_uhf'
+  /** Antenes de recepció (TDT, FM, DAB i parabòliques; el subtipus concreta la banda). */
+  | 'antenna'
+  /** Mòduls de capçalera amb bus Z (monocanals TDT i amplificadors de banda FM/DAB/FI). */
+  | 'monocanal'
+  /** Amplificadors de banda ampla (inclou l'amplificador de FI satèl·lit). */
+  | 'broadband'
+  /** Centrals programables multifiltre. */
+  | 'programmable'
   | 'passive'
+  /** Fonts d'alimentació i suports/carrils de muntatge. */
   | 'accessory_power'
+  /** Elements d'interconnexió: cables coaxials, ponts Z i ponts d'alimentació. */
+  | 'interconnect'
   | 'distribution_exit';
 
 /** Banda de servei d'antenes i mòduls no TDT (FM, DAB/banda III, FI de satèl·lit). */
 export type ServiceBand = 'FM' | 'FM_DAB' | 'BIII_DAB' | 'SAT_FI';
 
 export type EquipmentSubtype =
+  /** Antenes (família `antenna`). Ha de ser coherent amb `rfSpecs.serviceBand`. */
+  | 'antenna_tdt'
+  | 'antenna_fm'
+  | 'antenna_dab'
+  | 'antenna_fm_dab'
+  | 'dish_sat'
+  /** Mòduls de bus Z de banda no TDT (FM/DAB, banda III, FI) de la família `monocanal`. */
+  | 'band_amplifier'
+  /** Amplificador de FI satèl·lit de la família `broadband`. */
+  | 'sat_if_amplifier'
   | 'attenuator_fixed'
   | 'attenuator_variable'
   | 'splitter_2way'
+  | 'splitter_3way'
+  | 'splitter_4way'
+  | 'mixer_matv_sat'
   | 'load_75ohm'
   | 'filter_lte'
   | 'power_supply'
@@ -38,7 +58,7 @@ export interface RackSpec {
   slotPitchMm: number;
 }
 
-export type ZBridgeFamily = 'T12' | 'SZB' | 'ALCAD_ZG' | 'DID_Z';
+export type ZBridgeFamily = 'T12' | 'SZB' | 'ALCAD_ZG' | 'FAGOR_NEX' | 'DID_Z';
 
 export type LinkType = 'coax_rg6' | 'bridge_z' | 'direct_f' | 'dc_power';
 
@@ -135,6 +155,11 @@ export interface CatalogRfSpecs {
   variableAttenuationRangeDb?: [number, number];
   insertionLossDb?: number;
   splitterTapLossDb?: number;
+  /**
+   * Pèrdua (dB) de l'entrada terrestre cap a cada sortida, quan no és simètrica
+   * (p. ex. repartidors de 3 sortides amb una sortida de menys pèrdua).
+   */
+  portLossDb?: Record<string, number>;
   /** Coaxial cable attenuation curve (dB per 100m at given MHz) */
   coaxAttenuationDbPer100m?: { freqMhz: number; dbPer100m: number }[];
   /** Z-bridge insertion loss per hop (dB) */
@@ -152,12 +177,28 @@ export interface CatalogPowerSpecs {
   dcPass?: boolean;
 }
 
+/** Component d'un equip que es ven com a conjunt (p. ex. parabòlica + LNB). */
+export interface CatalogKitComponent {
+  reference: string;
+  commercialName?: string;
+  nameCa: string;
+  quantity: number;
+}
+
 export interface CatalogEquipmentModel {
   id: string;
   family: EquipmentFamily;
   subtype?: EquipmentSubtype;
   manufacturer: string;
+  /**
+   * Codi de comanda del fabricant, sense text addicional (p. ex. «9050083», «509812»).
+   * Per a un conjunt, el codi del component principal (vegeu `components`).
+   */
   reference: string;
+  /** Nom comercial o model (p. ex. «AS-125», «T-100plus»). */
+  commercialName?: string;
+  /** Conjunt format per diversos productes amb referència pròpia. */
+  components?: CatalogKitComponent[];
   nameCa: string;
   nameEs: string;
   descriptionCa: string;

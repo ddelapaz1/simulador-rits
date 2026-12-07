@@ -27,7 +27,7 @@ function buildMockCatalogMap(): Record<string, CatalogEquipmentModel> {
   return {
     'televes-149221': {
       id: 'televes-149221',
-      family: 'antenna_uhf',
+      family: 'antenna',
       manufacturer: 'Televés',
       reference: '149221',
       nameCa: 'Antena UHF DAT BOSS (Televés 149221)',
@@ -85,7 +85,7 @@ function buildMockCatalogMap(): Record<string, CatalogEquipmentModel> {
     },
     'televes-509812': {
       id: 'televes-509812',
-      family: 'monocanal_uhf',
+      family: 'monocanal',
       manufacturer: 'Televés',
       reference: '509812',
       nameCa: 'Amplificador monocanal T12 (Televés 509812)',
@@ -236,7 +236,7 @@ function buildMockCatalogMap(): Record<string, CatalogEquipmentModel> {
     },
     'televes-5074': {
       id: 'televes-5074',
-      family: 'accessory_power',
+      family: 'interconnect',
       subtype: 'bridge_z',
       manufacturer: 'Televés',
       reference: '5074',
@@ -253,7 +253,7 @@ function buildMockCatalogMap(): Record<string, CatalogEquipmentModel> {
     },
     'televes-214102': {
       id: 'televes-214102',
-      family: 'accessory_power',
+      family: 'interconnect',
       subtype: 'coax_rg6',
       manufacturer: 'Televés',
       reference: '214102',

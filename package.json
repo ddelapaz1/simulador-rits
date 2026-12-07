@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "docs:fuentes": "tsx scripts/generate-fuentes-doc.ts",
+    "catalog:audit": "tsx scripts/catalog-audit.ts",
     "pdf:samples": "tsx scripts/generate-sample-pdfs.ts"
   },
   "dependencies": {

@@ -7,6 +7,22 @@ import {
 
 const CONSULTED_AT = '2026-12-04';
 
+const COAX_CURVE_T100PLUS = [
+  { freqMhz: 200, dbPer100m: 8.0 },
+  { freqMhz: 470, dbPer100m: 12.5 },
+  { freqMhz: 694, dbPer100m: 15.0 },
+  { freqMhz: 862, dbPer100m: 17.0 },
+  { freqMhz: 2150, dbPer100m: 27.5 },
+];
+
+const COAX_CURVE_CCI175 = [
+  { freqMhz: 200, dbPer100m: 8.4 },
+  { freqMhz: 470, dbPer100m: 12.8 },
+  { freqMhz: 694, dbPer100m: 15.2 },
+  { freqMhz: 862, dbPer100m: 17.0 },
+  { freqMhz: 2150, dbPer100m: 28.0 },
+];
+
 export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   {
     id: 'televes-5239',
@@ -62,10 +78,10 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     subtype: 'rack_rail',
     manufacturer: 'DIDÀCTIC',
     reference: 'DID-CARRIL',
-    nameCa: 'Carril didàctic per a mòduls Z (SZB i DID_Z)',
-    nameEs: 'Carril didáctico para módulos Z (SZB y DID_Z)',
+    nameCa: 'Carril didàctic per a mòduls Z (SZB, ZG, NEX i DID_Z)',
+    nameEs: 'Carril didáctico para módulos Z (SZB, ZG, NEX y DID_Z)',
     descriptionCa:
-      'Suport amb carril didàctic de 12 posicions de 38 mm per muntar contigus els mòduls Ikusi SZB i els monocanals didàctics.',
+      'Suport amb carril didàctic de 12 posicions de 38 mm per muntar contigus els mòduls Ikusi SZB, Alcad 905-ZG, Fagor NEXUM i els monocanals didàctics. Cada mòdul s’uneix només amb ponts Z de la seva família.',
     isDidactic: true,
     activeInPhase1: true,
     ports: [],
@@ -84,7 +100,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'did-pont-pwr',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'bridge_dc',
     manufacturer: 'DIDÀCTIC',
     reference: 'DID-PONT-PWR',
@@ -129,6 +145,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     activeInPhase1: true,
     ports: buildPowerSupplyPorts(),
     rackMount: { system: 'T12', widthSlots: 2 },
+    datasheetUrl: 'https://www.televes.com/en/549812-t12-power-supply-24-v-2-5-a-60-w.html',
     dimensionsMm: { width: 70, height: 198, depth: 92 },
     rfSpecs: {
       freqRangeMhz: [0, 0],
@@ -182,7 +199,8 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     family: 'accessory_power',
     subtype: 'power_supply',
     manufacturer: 'Alcad',
-    reference: 'AS-125 (Cód. 9050083)',
+    reference: '9050083',
+    commercialName: 'AS-125',
     nameCa: "Font d'alimentació 24 Vcc / 1,7 A Alcad AS-125",
     nameEs: 'Fuente de alimentación 24 Vcc / 1,7 A Alcad AS-125',
     descriptionCa:
@@ -236,7 +254,14 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
         consultedAt: CONSULTED_AT,
       },
     ],
-    unknownFields: [],
+    unknownFields: [
+      {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El Catálogo-Tarifa Alcad 2025–2026 (p. 182) no indica les dimensions de la font.',
+      },
+    ],
   },
   {
     id: 'did-psu-24v-300',
@@ -269,7 +294,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'televes-5074',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'bridge_z',
     manufacturer: 'Televés',
     reference: '5074',
@@ -280,6 +305,9 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     isDidactic: false,
     activeInPhase1: true,
     ports: buildZBridgePorts('T12'),
+    dimensionsMm: { width: 13, height: 53, depth: 21 },
+    datasheetUrl:
+      'https://televes.com/downloadfile/PSH01230699_1_Espanol_814126.pdf/5074_es_ES_product_sheet_PSH01230699.pdf',
     rfSpecs: {
       freqRangeMhz: [5, 2400],
       bridgeInsertionLossDb: 0.2,
@@ -296,7 +324,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     },
     provenance: [
       {
-        field: 'geometryAndFamily',
+        field: 'zBridgeFamily',
         value: '40,8 mm / Mascle-Mascle / 75 Ω / T12',
         unit: 'mm',
         documentCode: 'TEC06230262',
@@ -304,6 +332,16 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
         location: 'Fitxa tècnica Televés Ref. 5074',
         url: 'https://www.televes.com/',
         consultedAt: CONSULTED_AT,
+      },
+      {
+        field: 'dimensionsMm',
+        value: '13 x 53 x 21',
+        unit: 'mm',
+        documentCode: 'PSH01230699',
+        revision: '1',
+        location: 'Fitxa de producte Ref. 5074, dades físiques (pes net 28 g)',
+        url: 'https://televes.com/downloadfile/PSH01230699_1_Espanol_814126.pdf/5074_es_ES_product_sheet_PSH01230699.pdf',
+        consultedAt: '2026-12-07',
       },
     ],
     unknownFields: [
@@ -318,10 +356,11 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'ikusi-pzb-453',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'bridge_z',
     manufacturer: 'Ikusi',
-    reference: 'PZB-453 (Ref. 2247)',
+    reference: '2247',
+    commercialName: 'PZB-453',
     nameCa: 'Pont Z 45,3 mm SZB Ikusi PZB-453',
     nameEs: 'Puente Z 45,3 mm SZB Ikusi PZB-453',
     descriptionCa:
@@ -346,7 +385,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     datasheetUrl: 'https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf',
     provenance: [
       {
-        field: 'geometryAndFamily',
+        field: 'zBridgeFamily',
         value: '45,3 mm / família SZB',
         unit: 'mm',
         documentCode: 'Catalogue Ikusi Multimedia 2017',
@@ -358,6 +397,12 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El catàleg Ikusi 2017 (p. 33) només dona el pas del pont (45,3 mm).',
+      },
+      {
         field: 'bridgeInsertionLossDb',
         didacticFallbackValue: 0.2,
         unit: 'dB',
@@ -368,10 +413,11 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'alcad-pz-010',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'bridge_z',
     manufacturer: 'Alcad',
-    reference: 'PZ-010 (Cód. 9050102)',
+    reference: '9050102',
+    commercialName: 'PZ-010',
     nameCa: 'Pont Z Alcad PZ-010 (família ALCAD_ZG)',
     nameEs: 'Puente Z Alcad PZ-010 (familia ALCAD_ZG)',
     descriptionCa:
@@ -408,6 +454,12 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El Catálogo-Tarifa Alcad 2025–2026 (p. 183) no indica les dimensions del pont.',
+      },
+      {
         field: 'bridgeInsertionLossDb',
         didacticFallbackValue: 0.2,
         unit: 'dB',
@@ -418,7 +470,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'did-pont-z',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'bridge_z',
     manufacturer: 'DIDÀCTIC',
     reference: 'DID-PONT-Z',
@@ -448,10 +500,11 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'televes-214102',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'coax_rg6',
     manufacturer: 'Televés',
-    reference: '214102 (T-100plus)',
+    reference: '214102',
+    commercialName: 'T-100plus',
     nameCa: 'Cable coaxial RG-6 T-100plus 75 Ω (Televés 214102)',
     nameEs: 'Cable coaxial RG-6 T-100plus 75 Ω (Televés 214102)',
     descriptionCa:
@@ -460,14 +513,8 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     activeInPhase1: true,
     ports: buildCoaxCablePorts(),
     rfSpecs: {
-      freqRangeMhz: [47, 862],
-      coaxAttenuationDbPer100m: [
-        { freqMhz: 47, dbPer100m: 4 },
-        { freqMhz: 200, dbPer100m: 8 },
-        { freqMhz: 500, dbPer100m: 13 },
-        { freqMhz: 698, dbPer100m: 15 },
-        { freqMhz: 862, dbPer100m: 17 },
-      ],
+      freqRangeMhz: [47, 2150],
+      coaxAttenuationDbPer100m: COAX_CURVE_T100PLUS,
     },
     powerSpecs: {
       dcPass: true,
@@ -478,26 +525,43 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
       source: "Estimació didàctica de referència d'aula (€/m)",
       date: CONSULTED_AT,
     },
+    datasheetUrl:
+      'https://televes.com/downloadfile/PSH01231003_0_Espanol_789056.pdf/214102_es_ES_product_sheet_PSH01231003.pdf',
     provenance: [
       {
         field: 'coaxAttenuationDbPer100m',
-        value: '47 MHz: 4 | 200 MHz: 8 | 500 MHz: 13 | 698 MHz: 15 | 862 MHz: 17',
+        value: '200 MHz: 8 | 500 MHz: 13 | 698 MHz: 15 | 862 MHz: 17 | 1000 MHz: 19',
         unit: 'dB/100 m (75 Ω)',
         documentCode: 'TEC05210070',
         revision: '23',
-        location: 'Fitxa tècnica Televés Ref. 214102 (T-100plus)',
+        location: 'Fitxa tècnica Televés Ref. 214102 (T-100plus), taula d’atenuacions',
         url: 'https://www.televes.com/',
         consultedAt: CONSULTED_AT,
+        notes:
+          'Taula unificada (C17) a 200 / 470 / 694 / 862 / 2150 MHz: 470 i 694 MHz interpolats linealment entre els punts de la fitxa (500 i 698 MHz).',
+      },
+      {
+        field: 'coaxAttenuationDbPer100m.2150',
+        value: 27.5,
+        unit: 'dB/100 m a 2150 MHz',
+        documentCode: 'tdtprofesional.com · fitxa distribuïdor T-100plus',
+        revision: '—',
+        location: 'Taula d’atenuació del distribuïdor (862 MHz: 16,6 · 2150 MHz: 27,5)',
+        url: 'https://tdtprofesional.com/en/mpattachment/file/download/id/3373',
+        consultedAt: '2026-12-07',
+        notes:
+          'Font secundària: la fitxa oficial només arriba a 1000 MHz (0,19 dB/m). Valor coherent amb la ref. germana 214127 (0,27 dB/m a 2150 MHz).',
       },
     ],
     unknownFields: [],
   },
   {
     id: 'ikusi-cci-175',
-    family: 'accessory_power',
+    family: 'interconnect',
     subtype: 'coax_rg6',
     manufacturer: 'Ikusi',
-    reference: 'CCI-175 (Ref. 2522)',
+    reference: '2522',
+    commercialName: 'CCI-175',
     nameCa: 'Cable coaxial RG-6 Ikusi CCI-175',
     nameEs: 'Cable coaxial RG-6 Ikusi CCI-175',
     descriptionCa:
@@ -506,14 +570,8 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
     activeInPhase1: true,
     ports: buildCoaxCablePorts(),
     rfSpecs: {
-      freqRangeMhz: [50, 862],
-      coaxAttenuationDbPer100m: [
-        { freqMhz: 50, dbPer100m: 4.5 },
-        { freqMhz: 200, dbPer100m: 8.4 },
-        { freqMhz: 300, dbPer100m: 10.3 },
-        { freqMhz: 470, dbPer100m: 12.8 },
-        { freqMhz: 862, dbPer100m: 17.0 },
-      ],
+      freqRangeMhz: [50, 2150],
+      coaxAttenuationDbPer100m: COAX_CURVE_CCI175,
     },
     powerSpecs: {
       dcPass: true,
@@ -535,8 +593,18 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
         location: 'p. 92 (Ref. 2522)',
         url: 'https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf',
         consultedAt: CONSULTED_AT,
+        notes:
+          'Taula unificada (C17) a 200 / 470 / 694 / 862 / 2150 MHz: 694 MHz interpolat linealment entre 470 i 862 MHz.',
       },
     ],
-    unknownFields: [],
+    unknownFields: [
+      {
+        field: 'coaxAttenuationDbPer100m.2150',
+        didacticFallbackValue: 28.0,
+        unit: 'dB/100 m a 2150 MHz',
+        reasonCa:
+          'El catàleg Ikusi 2017 (p. 92) només publica l’atenuació fins a 862 MHz; el punt de 2150 MHz s’estima amb el valor típic d’un RG-6 de 17 dB/100 m a 862 MHz (≈ 28 dB/100 m).',
+      },
+    ],
   },
 ];

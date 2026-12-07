@@ -6,7 +6,8 @@ const CONSULTED_AT = '2026-12-04';
 export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
   {
     id: 'televes-149221',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_tdt',
     manufacturer: 'Televés',
     reference: '149221',
     nameCa: 'Antena UHF V Zenit 2n Dividend Digital (LTE700)',
@@ -87,9 +88,11 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'alcad-neo-042',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_tdt',
     manufacturer: 'Alcad',
-    reference: 'NEO-042 (Cód. 9000200)',
+    reference: '9000200',
+    commercialName: 'NEO-042',
     nameCa: 'Antena UHF triple array Yagi Alcad NEO-042 (LTE700)',
     nameEs: 'Antena UHF triple array Yagi Alcad NEO-042 (LTE700)',
     descriptionCa:
@@ -148,6 +151,12 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El Catálogo-Tarifa Alcad 2025–2026 no indica les dimensions de l’antena.',
+      },
+      {
         field: 'frontToBackRatioDb',
         didacticFallbackValue: 20,
         unit: 'dB',
@@ -158,9 +167,11 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'ikusi-hdt694v',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_tdt',
     manufacturer: 'Ikusi',
-    reference: 'FLASHD LTE HDT694V (Ref. 1812)',
+    reference: '1812',
+    commercialName: 'FLASHD LTE HDT694V',
     nameCa: 'Antena UHF Ikusi FLASHD LTE HDT694V',
     nameEs: 'Antena UHF Ikusi FLASHD LTE HDT694V',
     descriptionCa:
@@ -218,7 +229,7 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
         consultedAt: CONSULTED_AT,
       },
       {
-        field: 'lengthMm',
+        field: 'dimensionsMm.width',
         value: 1050,
         unit: 'mm',
         documentCode: 'Catalogue Ikusi Multimedia 2017',
@@ -230,7 +241,13 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
-        field: 'gainDbiUnitConversion',
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El catàleg Ikusi 2017 (p. 10) només dona la longitud (1050 mm); falten l’amplada i la profunditat.',
+      },
+      {
+        field: 'gainDbi',
         didacticFallbackValue: '17 dBi (literal fitxa: 17 dB)',
         unit: 'dBi',
         reasonCa:
@@ -240,9 +257,11 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'televes-149922-off',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_tdt',
     manufacturer: 'Televés',
-    reference: '149922 (Mode OFF passiu)',
+    reference: '149922',
+    commercialName: 'DAT BOSS LTE (mode OFF)',
     nameCa: 'Antena UHF DAT BOSS C21–48 LTE700 (mode passiu OFF)',
     nameEs: 'Antena UHF DAT BOSS C21–48 LTE700 (modo pasivo OFF)',
     descriptionCa:
@@ -317,7 +336,7 @@ export const ANTENNA_UHF_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
-        field: 'activeBossMode',
+        field: 'gainDbi',
         didacticFallbackValue: 'Mode passiu OFF (17 dBi fix)',
         unit: 'dBi',
         reasonCa:
@@ -368,7 +387,8 @@ const URL_LNB = 'https://www.televes.com/en/lnb-single-single-lnb-offset-univers
 export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
   {
     id: 'televes-1201',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_fm',
     manufacturer: 'Televés',
     reference: '1201',
     nameCa: 'Antena FM circular omnidireccional (Televés 1201)',
@@ -392,7 +412,8 @@ export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'televes-1050',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_dab',
     manufacturer: 'Televés',
     reference: '1050',
     nameCa: 'Antena DAB banda III de 3 elements (Televés 1050)',
@@ -417,7 +438,8 @@ export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'iskra-dab-fm-f',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'antenna_fm_dab',
     manufacturer: 'Iskra',
     reference: 'DAB+FM F',
     nameCa: 'Antena combinada FM + DAB omnidireccional (Iskra DAB+FM F)',
@@ -436,6 +458,12 @@ export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
       antProv('freqRangeMhz', 'FM + DAB+ (banda III)', 'MHz', 'Iskra DAB+FM F', URL_ISKRA),
     ],
     unknownFields: [
+      {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'La documentació d’Iskra consultada no indica les dimensions.',
+      },
       NO_TDT_NOTICE,
       {
         field: 'freqRangeMhz',
@@ -453,9 +481,15 @@ export const ANTENNA_OTHER_BANDS_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'televes-7903-7475',
-    family: 'antenna_uhf',
+    family: 'antenna',
+    subtype: 'dish_sat',
     manufacturer: 'Televés',
-    reference: '7903 + 7475',
+    reference: '7903',
+    commercialName: 'QSD85 + LNB 7475',
+    components: [
+      { reference: '7903', commercialName: 'QSD85', nameCa: 'Parabòlica offset d’alumini 85 × 95 cm', quantity: 1 },
+      { reference: '7475', commercialName: 'LNB universal', nameCa: 'LNB universal d’una sortida (OL 9,75 / 10,6 GHz)', quantity: 1 },
+    ],
     nameCa: 'Parabòlica offset QSD85 (Televés 7903) amb LNB universal (Televés 7475)',
     nameEs: 'Parabólica offset QSD85 (Televés 7903) con LNB universal (Televés 7475)',
     descriptionCa:

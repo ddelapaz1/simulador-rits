@@ -175,8 +175,12 @@ function getPortAnchor(
       return { x: box.cx + halfW, y: box.cy + halfH * 0.35 };
     case 'rf_out_2':
       return { x: box.cx + halfW, y: box.cy - halfH * 0.35 };
-    case 'rf_in':
-      return { x: box.cx - halfW, y: box.cy };
+    case 'rf_in': {
+      const hasSecondIn = box.model?.ports.some((p) => p.id === 'rf_in_2');
+      return { x: box.cx - halfW, y: hasSecondIn ? box.cy + halfH * 0.32 : box.cy };
+    }
+    case 'rf_in_2':
+      return { x: box.cx - halfW, y: box.cy - halfH * 0.32 };
     case 'rf_term': {
       if (otherBox && otherBox.cx < box.cx - 8) {
         return { x: box.cx - halfW, y: box.cy };
@@ -197,7 +201,23 @@ function getPortAnchor(
           : { x: box.cx, y: box.cy - halfH };
       }
       if (portSpec?.direction === 'out' || portSpec?.direction === 'loop_out') {
+        const outPorts = (box.model?.ports ?? []).filter(
+          (p) => p.role === 'rf' && (p.direction === 'out' || p.direction === 'loop_out'),
+        );
+        if (outPorts.length > 1) {
+          const idx = outPorts.findIndex((p) => p.id === portId);
+          const frac = idx >= 0 ? 0.55 - (idx / (outPorts.length - 1)) * 1.1 : 0;
+          return { x: box.cx + halfW, y: box.cy + halfH * frac };
+        }
         return { x: box.cx + halfW, y: box.cy };
+      }
+      const inPorts = (box.model?.ports ?? []).filter(
+        (p) => p.role === 'rf' && (p.direction === 'in' || p.direction === 'mix_in'),
+      );
+      if (inPorts.length > 1) {
+        const idx = inPorts.findIndex((p) => p.id === portId);
+        const frac = idx >= 0 ? 0.65 - (idx / (inPorts.length - 1)) * 1.3 : 0;
+        return { x: box.cx - halfW, y: box.cy + halfH * frac };
       }
       return { x: box.cx - halfW, y: box.cy };
     }
@@ -272,10 +292,26 @@ function drawLabelPill(
   });
 }
 
+const PDF_SERVICE_BAND_LABEL: Record<string, string> = {
+  FM: 'FM',
+  FM_DAB: 'FM/DAB',
+  BIII_DAB: 'DAB',
+  SAT_FI: 'FI SAT',
+};
+
 function buildNodeSubtitle(node: PlacedNode, model?: CatalogEquipmentModel): string {
   const parts: string[] = [];
+  if (model?.rfSpecs.serviceBand) {
+    parts.push(PDF_SERVICE_BAND_LABEL[model.rfSpecs.serviceBand] ?? model.rfSpecs.serviceBand);
+    if (model.family === 'antenna' && model.rfSpecs.gainDbi !== undefined) {
+      parts.push(`${model.rfSpecs.gainDbi} dBi`);
+    }
+  }
   if (node.settings.channel !== undefined) {
     parts.push(`C${node.settings.channel}`);
+  }
+  if (node.settings.targetOutputDbuv !== undefined) {
+    parts.push(`CAG ${node.settings.targetOutputDbuv.toFixed(1)} dBµV`);
   }
   if (node.settings.gainDb !== undefined) {
     parts.push(`G ${node.settings.gainDb.toFixed(1)} dB`);
@@ -373,7 +409,7 @@ export function renderNormalizedSchematic(
   const centers = new Map(project.nodes.map((n) => [n.id, centerOf(n)] as const));
   // Les antenes es dibuixen a l'exterior, molt per sobre del RITS a la vista física; a
   // l'esquema s'acosten als equips perquè la distància vertical no comprimeixi el dibuix.
-  const isAntenna = (n: (typeof project.nodes)[number]) => catalogMap[n.modelId]?.family === 'antenna_uhf';
+  const isAntenna = (n: (typeof project.nodes)[number]) => catalogMap[n.modelId]?.family === 'antenna';
   const indoorYs = project.nodes.filter((n) => !isAntenna(n)).map((n) => centers.get(n.id)!.y);
   if (indoorYs.length > 0) {
     const indoorTop = Math.min(...indoorYs);
@@ -443,10 +479,10 @@ export function renderNormalizedSchematic(
       presentKindsOrder.push(symbolKind);
     }
     const base = rawPositions[idx];
-    // Handle exact duplicate coordinates gracefully
-    const dupCount = project.nodes
+    // Handle exact duplicate or projected overlapping coordinates gracefully
+    const dupCount = rawPositions
       .slice(0, idx)
-      .filter((prev) => prev.position.x === node.position.x && prev.position.y === node.position.y)
+      .filter((prev) => Math.hypot(prev.x - base.x, prev.y - base.y) < 4)
       .length;
     const cx = base.x + dupCount * 18;
     const cy = base.y - dupCount * 14;
@@ -475,10 +511,12 @@ export function renderNormalizedSchematic(
         .filter((b): b is RenderedNodeBox => Boolean(b));
       const minTargetBottom = Math.min(...sameSourceTargets.map((b) => b.cy - b.h / 2));
       const psuTop = s.cy + s.h / 2;
-      const busY =
+      const busY = Math.max(
+        boxBottomY + 8,
         minTargetBottom > psuTop + 14
           ? psuTop + (minTargetBottom - psuTop) * 0.45
-          : Math.min(s.cy, minTargetBottom) - 12;
+          : Math.min(s.cy, minTargetBottom) - 12,
+      );
       dcBusLevelBySource.set(dc.sourceNodeId, busY);
     }
   }
@@ -487,7 +525,7 @@ export function renderNormalizedSchematic(
   const mountedBoxes = Array.from(nodeMap.values()).filter((b) => Boolean(b.node.mount));
   const rackChainBusY =
     mountedBoxes.length > 0
-      ? Math.min(...mountedBoxes.map((b) => b.cy - b.h / 2)) - 34
+      ? Math.max(boxBottomY + 8, Math.min(...mountedBoxes.map((b) => b.cy - b.h / 2)) - 34)
       : null;
 
   // Enllaços paral·lels entre el mateix parell d'equips (p. ex. els dos cables de

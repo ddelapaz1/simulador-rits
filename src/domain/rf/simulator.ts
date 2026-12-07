@@ -24,6 +24,7 @@ import { computeCoaxLossDb } from './coax';
 import { getInternalRfPortEdges, validateLink } from './linkValidator';
 import { aggregatePowerDbuv } from './rounding';
 import { getMountProblem } from '../rack/rackLayout';
+import { isSplitterSubtype } from '../../catalog/classify';
 import type { ServiceBand } from '../../contracts';
 
 export interface SimulateHeadendParams {
@@ -229,7 +230,7 @@ function getPortKind(
   port: PortSpec,
   model: CatalogEquipmentModel,
 ): MeasurementPointResult['kind'] {
-  if (model.family === 'antenna_uhf' && port.direction === 'out') {
+  if (model.family === 'antenna' && port.direction === 'out') {
     return 'antenna_out';
   }
   if (
@@ -309,7 +310,7 @@ export function simulateHeadend({
   // Només compten les antenes de TDT (UHF): FM, DAB i parabòliques no reben els múltiplexos.
   const antennaNodes = project.nodes.filter(
     (n) =>
-      catalogMap[n.modelId]?.family === 'antenna_uhf' && !catalogMap[n.modelId]?.rfSpecs.serviceBand,
+      catalogMap[n.modelId]?.family === 'antenna' && !catalogMap[n.modelId]?.rfSpecs.serviceBand,
   );
   if (antennaNodes.length === 0) {
     wiringErrors.push({
@@ -333,34 +334,55 @@ export function simulateHeadend({
     });
   }
 
-  // Banda de l'antena incompatible amb la del mòdul al qual es connecta directament
-  for (const link of project.links) {
-    const src = project.nodes.find((n) => n.id === link.sourceNodeId);
-    const dst = project.nodes.find((n) => n.id === link.targetNodeId);
+  // Banda de l'antena incompatible amb la del mòdul o port al qual es connecta directament
+  for (const link of validLinks) {
+    const src = nodeMap.get(link.sourceNodeId);
+    const dst = nodeMap.get(link.targetNodeId);
     const srcModel = src ? catalogMap[src.modelId] : undefined;
     const dstModel = dst ? catalogMap[dst.modelId] : undefined;
     if (!srcModel || !dstModel) continue;
-    const [antModel, modModel, modNode] =
-      srcModel.family === 'antenna_uhf'
-        ? [srcModel, dstModel, dst]
-        : dstModel.family === 'antenna_uhf'
-          ? [dstModel, srcModel, src]
-          : [undefined, undefined, undefined];
-    if (!antModel || modModel?.family !== 'monocanal_uhf' || !modNode) continue;
-    if (!serviceBandsOverlap(antModel.rfSpecs.serviceBand, modModel.rfSpecs.serviceBand)) {
-      wiringErrors.push({
-        id: `wire-band-${link.id}`,
-        severity: 'warning',
-        code: 'band_mismatch',
-        linkId: link.id,
-        nodeId: modNode.id,
-        messageCa: `L'antena ${antModel.reference} (${serviceBandLabel(antModel.rfSpecs.serviceBand)}) està connectada a ${modModel.nameCa} (${serviceBandLabel(modModel.rfSpecs.serviceBand)}): les bandes no coincideixen i el mòdul no rebrà senyal útil.`,
-      });
+    const [antModel, modModel, modNode, modPortId] =
+      srcModel.family === 'antenna'
+        ? [srcModel, dstModel, dst, link.targetPortId]
+        : dstModel.family === 'antenna'
+          ? [dstModel, srcModel, src, link.sourcePortId]
+          : [undefined, undefined, undefined, undefined];
+    if (!antModel || !modModel || !modNode || !modPortId) continue;
+    if (modModel.family === 'monocanal') {
+      if (!serviceBandsOverlap(antModel.rfSpecs.serviceBand, modModel.rfSpecs.serviceBand)) {
+        wiringErrors.push({
+          id: `wire-band-${link.id}`,
+          severity: 'warning',
+          code: 'band_mismatch',
+          linkId: link.id,
+          nodeId: modNode.id,
+          messageCa: `L'antena ${antModel.reference} (${serviceBandLabel(antModel.rfSpecs.serviceBand)}) està connectada a ${modModel.nameCa} (${serviceBandLabel(modModel.rfSpecs.serviceBand)}): les bandes no coincideixen i el mòdul no rebrà senyal útil.`,
+        });
+      }
+      continue;
+    }
+    if (
+      modModel.family === 'broadband' ||
+      modModel.family === 'programmable' ||
+      modModel.subtype === 'mixer_matv_sat'
+    ) {
+      const expected = expectedPortServiceBandLabel(modModel, modPortId);
+      if (expected && !isAntennaCompatibleWithPort(antModel.rfSpecs.serviceBand, modModel, modPortId)) {
+        wiringErrors.push({
+          id: `wire-band-${link.id}`,
+          severity: 'warning',
+          code: 'band_mismatch',
+          linkId: link.id,
+          nodeId: modNode.id,
+          portId: modPortId,
+          messageCa: `L'antena ${antModel.reference} (${serviceBandLabel(antModel.rfSpecs.serviceBand)}) està connectada al port "${modPortId}" de ${modModel.nameCa} (${expected}): les bandes no coincideixen i l'entrada no deixarà passar aquest senyal.`,
+        });
+      }
     }
   }
 
   const connectedPortKeys = new Set<string>();
-  for (const link of project.links) {
+  for (const link of validLinks) {
     connectedPortKeys.add(pKey(link.sourceNodeId, link.sourcePortId));
     connectedPortKeys.add(pKey(link.targetNodeId, link.targetPortId));
   }
@@ -501,8 +523,9 @@ export function simulateHeadend({
       model.powerSpecs?.requiresExternalPsu === true ||
       ((model.powerSpecs?.currentConsumptionMa ?? 0) > 0 &&
         model.family !== 'accessory_power' &&
+        model.family !== 'interconnect' &&
         model.family !== 'passive' &&
-        model.family !== 'antenna_uhf' &&
+        model.family !== 'antenna' &&
         model.family !== 'distribution_exit');
     if (needsExternalPsu && !poweredNodeIds.has(node.id)) {
       unpoweredNodeIds.add(node.id);
@@ -523,7 +546,7 @@ export function simulateHeadend({
     const model = catalogMap[node.modelId];
     if (!model) continue;
 
-    if (model.family === 'monocanal_uhf') {
+    if (model.family === 'monocanal') {
       const ch = getEffectiveChannel(node, faults);
       const [minCh, maxCh] = model.rfSpecs.channelsSupported ?? [21, 48];
       if (!model.rfSpecs.serviceBand && (ch === undefined || ch < minCh || ch > maxCh)) {
@@ -551,20 +574,39 @@ export function simulateHeadend({
           });
         }
       }
-    } else if (model.family === 'broadband_uhf' || model.family === 'programmable_uhf') {
-      const { gainDb } = getEffectiveGain(node, model, faults);
-      if (model.rfSpecs.gainRegulationRangeDb) {
-        const [minG, maxG] = model.rfSpecs.gainRegulationRangeDb;
-        if (gainDb < minG || gainDb > maxG) {
+    } else if (model.family === 'broadband' || model.family === 'programmable') {
+      if (
+        model.family === 'programmable' &&
+        node.settings.targetOutputDbuv !== undefined &&
+        model.rfSpecs.targetOutputRangeDbuv
+      ) {
+        const [minOut, maxOut] = model.rfSpecs.targetOutputRangeDbuv;
+        if (node.settings.targetOutputDbuv < minOut || node.settings.targetOutputDbuv > maxOut) {
           equipmentDiagnostics.push({
             nodeId: node.id,
             modelId: model.id,
             code: 'invalid_setting',
             severity: 'warning',
-            measuredValue: gainDb,
-            limitValue: gainDb < minG ? minG : maxG,
-            messageCa: `Guany ${gainDb} dB fora del marge de regulació (${minG}–${maxG} dB) a ${model.nameCa}.`,
+            measuredValue: node.settings.targetOutputDbuv,
+            limitValue: node.settings.targetOutputDbuv < minOut ? minOut : maxOut,
+            messageCa: `Nivell programat ${node.settings.targetOutputDbuv} dBµV fora del marge (${minOut}–${maxOut} dBµV) a ${model.nameCa}.`,
           });
+        }
+      } else {
+        const { gainDb } = getEffectiveGain(node, model, faults);
+        if (model.rfSpecs.gainRegulationRangeDb) {
+          const [minG, maxG] = model.rfSpecs.gainRegulationRangeDb;
+          if (gainDb < minG || gainDb > maxG) {
+            equipmentDiagnostics.push({
+              nodeId: node.id,
+              modelId: model.id,
+              code: 'invalid_setting',
+              severity: 'warning',
+              measuredValue: gainDb,
+              limitValue: gainDb < minG ? minG : maxG,
+              messageCa: `Guany ${gainDb} dB fora del marge de regulació (${minG}–${maxG} dB) a ${model.nameCa}.`,
+            });
+          }
         }
       }
     } else if (model.family === 'passive' && model.subtype === 'attenuator_variable') {
@@ -626,9 +668,12 @@ export function simulateHeadend({
   }
 
   const outgoingLinksByPort = new Map<string, PlacedLink[]>();
+  const connectedRfPortKeys = new Set<string>();
   for (const link of rfLinks) {
     const from = pKey(link.sourceNodeId, link.sourcePortId);
     const to = pKey(link.targetNodeId, link.targetPortId);
+    connectedRfPortKeys.add(from);
+    connectedRfPortKeys.add(to);
     addDagEdge(from, to);
     const list = outgoingLinksByPort.get(from);
     if (list) list.push(link);
@@ -775,6 +820,7 @@ export function simulateHeadend({
   const secondCableSamples = new Map<string, ChannelSample[]>();
   let headendOutputPointId: string | null = null;
   let headendOutputSamples: ChannelSample[] = [];
+  let headendOutputConnected = false;
   const headendOutputLinksReachable = new Set<string>();
 
   // Track which mux channels attempted amplification inside monocanals so absent reasons are clear
@@ -793,7 +839,7 @@ export function simulateHeadend({
     if (!port) continue;
 
     // A) Antenna output generation
-    if (model.family === 'antenna_uhf' && port.direction === 'out') {
+    if (model.family === 'antenna' && port.direction === 'out') {
       const antSamples: ChannelSample[] = [];
       const failedModule = faults.find(
         (f) => f.type === 'failed_module' && f.targetNodeId === node.id,
@@ -903,7 +949,7 @@ export function simulateHeadend({
     }
 
     // B) Monocanal UHF
-    if (model.family === 'monocanal_uhf') {
+    if (model.family === 'monocanal') {
       const rawBuffer = portBuffer.get(key) ?? [];
       const incomingMerged = mergeSamplesAtCombiner(
         rawBuffer,
@@ -1062,7 +1108,7 @@ export function simulateHeadend({
     }
 
     // C) Broadband or programmable amplifier
-    if (model.family === 'broadband_uhf' || model.family === 'programmable_uhf') {
+    if (model.family === 'broadband' || model.family === 'programmable') {
       const rawBuffer = portBuffer.get(key) ?? [];
       const incomingMerged = mergeSamplesAtCombiner(
         rawBuffer,
@@ -1079,10 +1125,55 @@ export function simulateHeadend({
         const failedFault = faults.find(
           (f) => f.type === 'failed_module' && f.targetNodeId === node.id,
         );
+        const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+
+        // Amplificador extern de FI satèl·lit (p. ex. Televés 5363): només deixa passar
+        // passivament la banda terrestre MATV per `rf_in_terr` (−1,5 dB); l'etapa activa de FI
+        // opera a 950–2150 MHz i no amplifica senyals UHF TDT.
+        if (model.rfSpecs.serviceBand === 'SAT_FI') {
+          if (port.id === 'rf_in_terr') {
+            const passiveLoss = model.rfSpecs.insertionLossDb ?? 1.5;
+            const passedSamples: ChannelSample[] = incomingMerged.map((s) => {
+              if (failedFault) {
+                return {
+                  ...cloneSample(s),
+                  levelDbuv: null,
+                  reliable: false,
+                  absentReason: failedFault.descriptionCa ?? `Equip ${model.reference} avariat`,
+                  overloadFlags: uniqueFlags([...s.overloadFlags, 'fault_affected']),
+                };
+              }
+              if (s.levelDbuv === null) return cloneSample(s);
+              return appendTrace(
+                s,
+                {
+                  stageNodeId: node.id,
+                  stageLabel: `Pas MATV passiu (${model.reference})`,
+                  deltaDb: -passiveLoss,
+                },
+                s.levelDbuv - passiveLoss,
+              );
+            });
+            for (const outPort of outPorts) {
+              pushToPort(pKey(node.id, outPort.id), passedSamples);
+            }
+          }
+          continue;
+        }
+
+        // Entrades dedicades de banda no UHF (FM, VHF/DAB, SAT FI) no injecten senyals TDT UHF.
+        if (port.id === 'rf_in_fm' || port.id === 'rf_in_vhf' || port.id === 'rf_in_sat') {
+          continue;
+        }
+
         const isUnpowered = unpoweredNodeIds.has(node.id);
         const isPsuOverloaded = psuOverloadedNodeIds.has(node.id);
         const isPsuFailed = nodeFailedByPsuFault.has(node.id);
         const { gainDb, isAltered } = getEffectiveGain(node, model, faults);
+        const targetOutputDbuv =
+          model.family === 'programmable' && !isAltered
+            ? node.settings.targetOutputDbuv
+            : undefined;
 
         const [fMin, fMax] = model.rfSpecs.freqRangeMhz;
         const activeInRange = incomingMerged.filter(
@@ -1160,6 +1251,16 @@ export function simulateHeadend({
           }
 
           let effectiveChannelGain = gainDb;
+          let stageLabel =
+            model.family === 'programmable'
+              ? `Central programable (${model.reference})`
+              : `Amplificació banda ampla (${model.reference})`;
+          if (targetOutputDbuv !== undefined) {
+            const maxGain = model.rfSpecs.nominalGainDb ?? 60;
+            const minGain = Math.min(0, model.rfSpecs.gainRegulationRangeDb?.[0] ?? 0);
+            effectiveChannelGain = Math.min(maxGain, Math.max(minGain, targetOutputDbuv - inLevel));
+            stageLabel = `Central programable CAG (${model.reference})`;
+          }
           if (
             s.nature === 'LTE-SYNTHETIC' &&
             model.rfSpecs.lteRejectionMhz !== undefined &&
@@ -1173,7 +1274,7 @@ export function simulateHeadend({
             outSample,
             {
               stageNodeId: node.id,
-              stageLabel: `Amplificació banda ampla (${model.reference})`,
+              stageLabel,
               deltaDb: effectiveChannelGain,
               note: isAltered ? 'Avaria: configuració alterada' : undefined,
             },
@@ -1199,7 +1300,6 @@ export function simulateHeadend({
           outSamples.push(outSample);
         }
 
-        const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
         for (const outPort of outPorts) {
           pushToPort(pKey(node.id, outPort.id), outSamples);
         }
@@ -1209,7 +1309,7 @@ export function simulateHeadend({
       continue;
     }
 
-    // D) Passive components (attenuators, 2-way splitters, LTE filters)
+    // D) Passive components (attenuators, 2/3/4-way splitters, MATV+SAT mixers, LTE filters)
     if (model.family === 'passive' && model.subtype !== 'load_75ohm') {
       const rawBuffer = portBuffer.get(key) ?? [];
       const incomingMerged = mergeSamplesAtCombiner(
@@ -1224,6 +1324,10 @@ export function simulateHeadend({
       }
 
       if (port.direction === 'in') {
+        if (model.subtype === 'mixer_matv_sat' && port.id !== 'rf_in_terr') {
+          // Les entrades SAT 1 / SAT 2 del mesclador rebutgen la banda terrestre (>28–30 dB).
+          continue;
+        }
         const failedFault = faults.find(
           (f) => f.type === 'failed_module' && f.targetNodeId === node.id,
         );
@@ -1262,9 +1366,22 @@ export function simulateHeadend({
                 model.rfSpecs.variableAttenuationRangeDb?.[0] ??
                 0;
               stageLabel = `Atenuador regulable (${model.reference})`;
-            } else if (model.subtype === 'splitter_2way') {
-              lossDb = model.rfSpecs.splitterTapLossDb ?? model.rfSpecs.insertionLossDb ?? 4.0;
-              stageLabel = `Repartidor 2D (${model.reference})`;
+            } else if (isSplitterSubtype(model.subtype)) {
+              const outputs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out').length;
+              lossDb =
+                model.rfSpecs.portLossDb?.[outPort.id] ??
+                model.rfSpecs.splitterTapLossDb ??
+                model.rfSpecs.insertionLossDb ??
+                4.0;
+              stageLabel = `Repartidor ${outputs}D (${model.reference})`;
+            } else if (model.subtype === 'mixer_matv_sat') {
+              const satInputs = model.ports.filter((p) => p.id.startsWith('rf_in_sat')).length;
+              lossDb =
+                model.rfSpecs.portLossDb?.[outPort.id] ??
+                model.rfSpecs.splitterTapLossDb ??
+                model.rfSpecs.insertionLossDb ??
+                5.5;
+              stageLabel = `Mesclador MATV+${satInputs > 1 ? `${satInputs}×` : ''}SAT (${model.reference})`;
             } else if (model.subtype === 'filter_lte') {
               const cutoff = model.rfSpecs.lteRejectionMhz ?? 694;
               if (s.frequencyMhz > cutoff) {
@@ -1349,10 +1466,17 @@ export function simulateHeadend({
 
       const sortedHeadend = sortSamples(completeSamples);
       recordMeasurementPoint(node, port, model, sortedHeadend);
-      // El cable 1 (rf_in) és la referència de sortida de capçalera; el cable 2 es mesura a part.
-      if (port.id === 'rf_in' || !headendOutputPointId) {
+      // El cable 1 (rf_in) és la referència de sortida de capçalera; si només arriba el cable 2,
+      // s'evita marcar un fals camí interromput sense deixar de requerir el segon cable.
+      const isPortConnected = connectedRfPortKeys.has(key);
+      if (
+        (port.id === 'rf_in' && isPortConnected) ||
+        (!headendOutputConnected && isPortConnected) ||
+        !headendOutputPointId
+      ) {
         headendOutputPointId = key;
         headendOutputSamples = sortedHeadend;
+        if (isPortConnected) headendOutputConnected = true;
       }
       if (port.id === 'rf_in_2') secondCableSamples.set(node.id, sortedHeadend);
     }
@@ -1497,4 +1621,55 @@ export function serviceBandsOverlap(a: ServiceBand | undefined, b: ServiceBand |
   const pa = BAND_PARTS[a ?? 'UHF'];
   const pb = BAND_PARTS[b ?? 'UHF'];
   return pa.some((x) => pb.includes(x));
+}
+
+function isAntennaCompatibleWithPort(
+  antBand: ServiceBand | undefined,
+  targetModel: CatalogEquipmentModel,
+  targetPortId: string,
+): boolean {
+  if (targetPortId === 'rf_in_sat' || targetPortId === 'rf_in_sat1' || targetPortId === 'rf_in_sat2') {
+    return antBand === 'SAT_FI';
+  }
+  if (targetPortId === 'rf_in_fm') {
+    return antBand === 'FM' || antBand === 'FM_DAB';
+  }
+  if (targetPortId === 'rf_in_vhf') {
+    return (
+      antBand === 'BIII_DAB' ||
+      antBand === 'FM_DAB' ||
+      (antBand === 'FM' && targetModel.id === 'alcad-ca-360')
+    );
+  }
+  if (targetPortId === 'rf_in_terr') {
+    return antBand !== 'SAT_FI';
+  }
+  if (targetPortId.startsWith('rf_in_uhf') || targetPortId === 'rf_in') {
+    if (antBand === undefined) return true;
+    if (targetModel.id === 'televes-532101' || targetModel.id === 'alcad-cad-804') {
+      return antBand === 'BIII_DAB' || antBand === 'FM_DAB';
+    }
+    return false;
+  }
+  return true;
+}
+
+function expectedPortServiceBandLabel(
+  targetModel: CatalogEquipmentModel,
+  targetPortId: string,
+): string | null {
+  if (targetPortId === 'rf_in_sat' || targetPortId === 'rf_in_sat1' || targetPortId === 'rf_in_sat2') {
+    return SERVICE_BAND_LABELS.SAT_FI;
+  }
+  if (targetPortId === 'rf_in_fm') return SERVICE_BAND_LABELS.FM;
+  if (targetPortId === 'rf_in_vhf') {
+    return targetModel.id === 'alcad-ca-360' ? 'FM / DAB banda III' : SERVICE_BAND_LABELS.BIII_DAB;
+  }
+  if (targetPortId === 'rf_in_terr') return 'Terrestre MATV (UHF / VHF / FM)';
+  if (targetPortId.startsWith('rf_in_uhf') || targetPortId === 'rf_in') {
+    return targetModel.id === 'televes-532101' || targetModel.id === 'alcad-cad-804'
+      ? 'VHF / UHF TDT'
+      : SERVICE_BAND_LABELS.UHF;
+  }
+  return null;
 }

@@ -6,10 +6,13 @@ import { NormalizedSymbolSvg } from './NormalizedSymbolSvg';
 const PHASE1_SYMBOL_KINDS: NormalizedSymbolKind[] = [
   'antenna_uhf',
   'monocanal_uhf',
+  'broadband_uhf',
+  'programmable_uhf',
   'attenuator_fixed',
   'attenuator_variable',
   'filter_lte',
   'splitter_2way',
+  'mixer_matv_sat',
   'load_75ohm',
   'power_supply',
   'distribution_exit',

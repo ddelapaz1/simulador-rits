@@ -716,6 +716,239 @@ const Splitter2Way: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ mo
   </g>
 );
 
+const MixerMatvSat: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  layout,
+  ids,
+}) => (
+  <g>
+    <rect x={4} y={12} width={layout.width - 8} height={layout.height - 24} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.9} />
+    <rect x={8} y={34} width={layout.width - 16} height={24} rx={2} fill="#f39200" opacity={0.92} />
+    <Screw cx={12} cy={46} r={2.1} />
+    <Screw cx={layout.width - 12} cy={46} r={2.1} />
+    {Object.values(layout.ports).map((p) => (
+      <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
+    ))}
+    <text x={28} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
+      SAT 1
+    </text>
+    <text x={68} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
+      MATV
+    </text>
+    <text x={108} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
+      SAT 2
+    </text>
+    {/* Esquema intern MATV -> OUT1 + OUT2 */}
+    <path d="M 68 30 L 68 37 L 44 64 M 68 37 L 92 64" fill="none" stroke="#1f2937" strokeWidth={0.9} opacity={0.45} />
+    <text x={68} y={45} textAnchor="middle" fontSize={7.2} fontWeight={800} fill="#111827">
+      {model.manufacturer} {shortRef(model.reference)}
+    </text>
+    <text x={68} y={54} textAnchor="middle" fontSize={5} fontWeight={700} fill="#1f2937">
+      ICT-2 · MATV −5,5 dB
+    </text>
+    <text x={44} y={71} textAnchor="middle" fontSize={5.2} fontWeight={800} fill="#0e7490">
+      OUT 1
+    </text>
+    <text x={92} y={71} textAnchor="middle" fontSize={5.2} fontWeight={800} fill="#7c3aed">
+      OUT 2
+    </text>
+  </g>
+);
+
+const Televes5363Box: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, layout, ids }) => (
+  <g>
+    <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={5} fill="#232326" stroke="#09090b" strokeWidth={1} />
+    <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
+    <rect x={10} y={18} width={layout.width - 20} height={18} fill="#f39200" />
+    <Screw cx={17} cy={110} r={2.2} />
+    <Screw cx={layout.width - 17} cy={110} r={2.2} />
+    {Object.values(layout.ports).map((p) => (
+      <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={7.2} ids={ids} />
+    ))}
+    <text x={52} y={30} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
+      MATV IN
+    </text>
+    <text x={144} y={30} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
+      FI SAT IN
+    </text>
+    <text x={98} y={30} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#111827">
+      T
+    </text>
+    <text x={54} y={53} textAnchor="middle" fontSize={8.8} fontWeight={800} fill="#111827">
+      Televes 5363
+    </text>
+    <text x={54} y={64} textAnchor="middle" fontSize={5.5} fontWeight={700} fill="#374151">
+      MiniKom F · FI 950–2150
+    </text>
+    <text x={54} y={74} textAnchor="middle" fontSize={5.2} fill="#4b5563">
+      MATV −1,5 dB · 230 V~
+    </text>
+    <GainPot cx={142} cy={62} fraction={gainFraction(model, settings)} ids={ids} light />
+    <text x={142} y={78} textAnchor="middle" fontSize={5.2} fontWeight={700} fill="#111827">
+      FI {settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 48} dB
+    </text>
+    <circle cx={24} cy={90} r={2.6} fill="#22c55e" stroke="#111827" strokeWidth={0.5} />
+    <text x={32} y={92} fontSize={4.8} fontWeight={700} fill="#1f2937">
+      ON
+    </text>
+    <text x={98} y={108} textAnchor="middle" fontSize={6} fontWeight={800} fill="#111827">
+      OUT (MATV + FI)
+    </text>
+  </g>
+);
+
+function brandAccent(manufacturer: string): string {
+  switch (manufacturer) {
+    case 'Televés':
+      return '#f39200';
+    case 'Alcad':
+      return '#c8102e';
+    case 'Satélite Rover':
+      return '#0284c7';
+    case 'Fagor':
+      return '#dc2626';
+    case 'Ikusi':
+      return '#00529b';
+    default:
+      return '#14b8a6';
+  }
+}
+
+function shortInputLabel(portId: string): string {
+  if (portId === 'rf_in_fm') return 'FM';
+  if (portId === 'rf_in_vhf') return 'VHF';
+  if (portId === 'rf_in_sat') return 'SAT';
+  if (portId === 'rf_in_uhf') return 'UHF';
+  if (portId.startsWith('rf_in_uhf')) return `U${portId.slice('rf_in_uhf'.length)}`;
+  return 'IN';
+}
+
+const BroadbandAmpBox: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, layout, ids }) => {
+  const accent = brandAccent(model.manufacturer);
+  const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
+  const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+  const gain = settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 36;
+  return (
+    <g>
+      <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={5} fill="#26272b" stroke="#0b0b0c" strokeWidth={1} />
+      <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
+      <rect x={10} y={18} width={layout.width - 20} height={18} fill={accent} />
+      {Object.values(layout.ports).map((p) => (
+        <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
+      ))}
+      {inPorts.map((p) => {
+        const pt = layout.ports[p.id];
+        if (!pt) return null;
+        return (
+          <text key={p.id} x={pt.x} y={30} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#ffffff">
+            {shortInputLabel(p.id)}
+          </text>
+        );
+      })}
+      <text x={58} y={54} textAnchor="middle" fontSize={8} fontWeight={800} fill="#111827">
+        {model.manufacturer}
+      </text>
+      <text x={58} y={65} textAnchor="middle" fontSize={6} fontWeight={700} fill="#374151">
+        {shortRef(model.reference)} · LTE700
+      </text>
+      <text x={58} y={76} textAnchor="middle" fontSize={5.4} fill="#4b5563">
+        470–694 MHz · ≤{model.rfSpecs.maxOutputDbuv ?? 116} dBµV
+      </text>
+      <GainPot cx={136} cy={62} fraction={gainFraction(model, settings)} ids={ids} light />
+      <text x={136} y={78} textAnchor="middle" fontSize={5.4} fontWeight={800} fill="#111827">
+        {gain.toFixed(1)} dB
+      </text>
+      <circle cx={24} cy={96} r={2.6} fill="#22c55e" stroke="#111827" strokeWidth={0.5} />
+      <text x={32} y={98} fontSize={4.8} fontWeight={700} fill="#1f2937">
+        ON 230V~
+      </text>
+      {outPorts.map((p, idx) => {
+        const pt = layout.ports[p.id];
+        if (!pt) return null;
+        return (
+          <text key={p.id} x={pt.x} y={layout.height - 22} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#111827">
+            {outPorts.length > 1 ? `OUT ${idx + 1}` : 'OUT'}
+          </text>
+        );
+      })}
+    </g>
+  );
+};
+
+const ProgrammableHeadendBox: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, layout, ids }) => {
+  const accent = brandAccent(model.manufacturer);
+  const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
+  const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+  const readout =
+    settings?.targetOutputDbuv !== undefined
+      ? `CAG ${settings.targetOutputDbuv.toFixed(1)} dBµV`
+      : `G ${(settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 55).toFixed(1)} dB`;
+  return (
+    <g>
+      <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={6} fill="#18181b" stroke="#09090b" strokeWidth={1.1} />
+      <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill="#27272a" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={10} y={18} width={layout.width - 20} height={19} fill={accent} />
+      {Object.values(layout.ports).map((p) => (
+        <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
+      ))}
+      {inPorts.map((p) => {
+        const pt = layout.ports[p.id];
+        if (!pt) return null;
+        return (
+          <text key={p.id} x={pt.x} y={31} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#ffffff">
+            {shortInputLabel(p.id)}
+          </text>
+        );
+      })}
+      <text x={22} y={54} fontSize={9} fontWeight={800} fill="#f8fafc">
+        {model.manufacturer}
+      </text>
+      <text x={22} y={66} fontSize={6.2} fontWeight={700} fill="#cbd5e1">
+        {shortRef(model.reference)} · {model.rfSpecs.filterCount ?? 10} filtres
+      </text>
+      <text x={22} y={77} fontSize={5.4} fill="#94a3b8">
+        470–694 MHz · 5G LTE
+      </text>
+      {/* pantalla LCD de programació */}
+      <rect x={122} y={46} width={90} height={36} rx={3} fill="#0b172a" stroke="#38bdf8" strokeWidth={0.8} />
+      <text x={167} y={58} textAnchor="middle" fontSize={5.2} fontWeight={700} fill="#7dd3fc">
+        PROGRAMABLE
+      </text>
+      <text x={167} y={73} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="#38bdf8" fontFamily="monospace">
+        {readout}
+      </text>
+      <circle cx={26} cy={104} r={2.8} fill="#22c55e" stroke="#09090b" strokeWidth={0.5} />
+      <text x={34} y={106} fontSize={5} fontWeight={700} fill="#e2e8f0">
+        CAG · AUTO 230V~
+      </text>
+      {outPorts.map((p, idx) => {
+        const pt = layout.ports[p.id];
+        if (!pt) return null;
+        return (
+          <text key={p.id} x={pt.x} y={layout.height - 23} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#e2e8f0">
+            {outPorts.length > 1 ? `OUT ${idx + 1}` : 'OUT'}
+          </text>
+        );
+      })}
+    </g>
+  );
+};
+
 const AttenuatorVariable: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; ids: Ids }> = ({
   model,
   settings,
@@ -882,6 +1115,18 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       break;
     case 'splitter_2way':
       content = <Splitter2Way model={model} ids={ids} />;
+      break;
+    case 'mixer_matv_sat':
+      content = <MixerMatvSat model={model} layout={layout} ids={ids} />;
+      break;
+    case 'televes_5363':
+      content = <Televes5363Box model={model} settings={settings} layout={layout} ids={ids} />;
+      break;
+    case 'broadband_amp':
+      content = <BroadbandAmpBox model={model} settings={settings} layout={layout} ids={ids} />;
+      break;
+    case 'programmable_headend':
+      content = <ProgrammableHeadendBox model={model} settings={settings} layout={layout} ids={ids} />;
       break;
     case 'attenuator_variable':
       content = <AttenuatorVariable model={model} settings={settings} ids={ids} />;

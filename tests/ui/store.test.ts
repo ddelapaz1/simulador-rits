@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { CATALOG_MAP } from '../../src/catalog';
 import { PROJECT_SCHEMA_VERSION } from '../../src/contracts';
 import { PRACTICA_01, SCENARIOS_BY_ID, buildPractica01ReferenceProject } from '../../src/scenarios';
@@ -108,6 +108,67 @@ describe('projectStorage & validateImportedProjectJson', () => {
     expect(missingLinkCatalog.ok).toBe(false);
     if (!missingLinkCatalog.ok) {
       expect(missingLinkCatalog.errors.some((e) => e.includes('cable-inexistent'))).toBe(true);
+    }
+
+    // Rejects Object.prototype keys like "toString" / "constructor" / "valueOf"
+    const protoScenario = validateImportedProjectJson(
+      JSON.stringify({
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        scenarioId: 'toString',
+        nodes: [],
+        links: [],
+      }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(protoScenario.ok).toBe(false);
+    if (!protoScenario.ok) {
+      expect(protoScenario.errors.some((e) => e.includes('Escenari desconegut'))).toBe(true);
+    }
+
+    const protoModels = validateImportedProjectJson(
+      JSON.stringify({
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        scenarioId: 'practica-01',
+        nodes: [
+          { id: 'n1', modelId: 'constructor', position: { x: 0, y: 0 }, settings: {} },
+        ],
+        links: [
+          {
+            id: 'l1',
+            sourceNodeId: 'n1',
+            sourcePortId: 'rf_out',
+            targetNodeId: 'n1',
+            targetPortId: 'rf_in',
+            linkType: 'coax_rg6',
+            catalogModelId: 'valueOf',
+          },
+        ],
+      }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(protoModels.ok).toBe(false);
+    if (!protoModels.ok) {
+      expect(protoModels.errors.some((e) => e.includes('constructor'))).toBe(true);
+      expect(protoModels.errors.some((e) => e.includes('valueOf'))).toBe(true);
+    }
+
+    // Rejects invalid activeFaults entries
+    const badFaults = validateImportedProjectJson(
+      JSON.stringify({
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        scenarioId: 'practica-01',
+        nodes: [],
+        links: [],
+        activeFaults: [{ id: 'f1', type: 'altered_config', extraLossDb: 'not-a-number' }],
+      }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(badFaults.ok).toBe(false);
+    if (!badFaults.ok) {
+      expect(badFaults.errors.some((e) => e.includes('extraLossDb'))).toBe(true);
     }
   });
 });
@@ -268,5 +329,69 @@ describe('useProjectStore reducer: undo/redo, recovery, actionLog, and seed/fing
       'link_removed',
       'equipment_removed',
     ]);
+  });
+
+  it('avoids storage writes during SET_NODES_POSITIONS_LIVE and supports slider undo via pastSnapshot', () => {
+    let state = createInitialStoreState(deps);
+    state = reducer(state, {
+      type: 'ADD_EQUIPMENT',
+      modelId: 'televes-149221',
+      position: { x: 40, y: -330 },
+    });
+    state = reducer(state, {
+      type: 'ADD_EQUIPMENT',
+      modelId: 'televes-5239',
+      position: { x: 230, y: 60 },
+    });
+    state = reducer(state, {
+      type: 'ADD_EQUIPMENT',
+      modelId: 'televes-509812',
+      mount: { rackNodeId: 'rack-1', slot: 0 },
+    });
+
+    const setItemSpy = vi.spyOn(storage, 'setItem');
+    const simBefore = state.simulation;
+    state = reducer(state, {
+      type: 'SET_NODES_POSITIONS_LIVE',
+      updates: [{ id: 'ant-1', position: { x: 100, y: -300 } }],
+    });
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(state.simulation).toBe(simBefore);
+    expect(state.project.nodes.find((n) => n.id === 'ant-1')?.position).toEqual({ x: 100, y: -300 });
+
+    state = reducer(state, {
+      type: 'COMMIT_NODE_MOVE',
+      nodeId: 'ant-1',
+      fromPosition: { x: 40, y: -330 },
+      toPosition: { x: 100, y: -300 },
+    });
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+
+    // Undo restores original antenna position
+    state = reducer(state, { type: 'UNDO' });
+    expect(state.project.nodes.find((n) => n.id === 'ant-1')?.position).toEqual({ x: 40, y: -330 });
+
+    // Slider drag simulation: capture pastSnapshot before live updates, commit once on release
+    const sliderSnapshot = state.project;
+    const initialGain = sliderSnapshot.nodes.find((n) => n.id === 'mono-1')?.settings.gainDb;
+    state = reducer(state, {
+      type: 'UPDATE_NODE_SETTINGS',
+      nodeId: 'mono-1',
+      patch: { gainDb: 38 },
+      recordHistory: false,
+      logChange: false,
+    });
+    state = reducer(state, {
+      type: 'UPDATE_NODE_SETTINGS',
+      nodeId: 'mono-1',
+      patch: { gainDb: 35 },
+      recordHistory: true,
+      logChange: true,
+      pastSnapshot: sliderSnapshot,
+    });
+    expect(state.project.nodes.find((n) => n.id === 'mono-1')?.settings.gainDb).toBe(35);
+
+    state = reducer(state, { type: 'UNDO' });
+    expect(state.project.nodes.find((n) => n.id === 'mono-1')?.settings.gainDb).toBe(initialGain);
   });
 });

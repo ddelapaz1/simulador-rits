@@ -202,6 +202,31 @@ export function syncMountedPositions(nodes: PlacedNode[], catalogMap: CatalogMap
 /** Separació horitzontal entre equips muntats a la vista esquemàtica i al PDF (px). */
 export const SCHEMATIC_SLOT_SPREAD_PX = 180;
 
+function computeSchematicShifts(
+  nodes: PlacedNode[],
+  catalogMap: CatalogMap,
+): { fromX: number; dx: number }[] {
+  const racks = nodes.filter((n) => isRackModel(catalogMap[n.modelId]));
+  const shifts: { fromX: number; dx: number }[] = [];
+
+  for (const rack of racks) {
+    const rackModel = catalogMap[rack.modelId] as CatalogEquipmentModel;
+    const mounted = nodes.filter((n) => n.mount?.rackNodeId === rack.id);
+    if (mounted.length === 0) continue;
+    const lastSlotEnd = Math.max(
+      ...mounted.map((n) => (n.mount?.slot ?? 0) + mountWidth(catalogMap[n.modelId])),
+    );
+    const physicalExtent = slotOffsetPx(rackModel, lastSlotEnd).x;
+    const schematicExtent = lastSlotEnd * SCHEMATIC_SLOT_SPREAD_PX;
+    shifts.push({
+      fromX: rack.position.x + physicalExtent * 0.5,
+      dx: schematicExtent - physicalExtent,
+    });
+  }
+
+  return shifts;
+}
+
 /**
  * Posicions per a representacions esquemàtiques (llenç «Esquema» i PDF): els equips
  * muntats s'espaien perquè els símbols i les etiquetes no se superposin, i la resta
@@ -213,23 +238,18 @@ export function computeSchematicPositions(
 ): Map<string, { x: number; y: number }> {
   const result = new Map<string, { x: number; y: number }>();
   const racks = nodes.filter((n) => isRackModel(catalogMap[n.modelId]));
-  const shifts: { fromX: number; dx: number }[] = [];
 
   for (const rack of racks) {
-    const rackModel = catalogMap[rack.modelId] as CatalogEquipmentModel;
     const mounted = nodes.filter((n) => n.mount?.rackNodeId === rack.id);
     if (mounted.length === 0) continue;
     const order = [...mounted].sort((a, b) => (a.mount?.slot ?? 0) - (b.mount?.slot ?? 0));
-    const lastSlotEnd = Math.max(...order.map((n) => (n.mount?.slot ?? 0) + mountWidth(catalogMap[n.modelId])));
     order.forEach((n) => {
       const slot = n.mount?.slot ?? 0;
       result.set(n.id, { x: rack.position.x + slot * SCHEMATIC_SLOT_SPREAD_PX, y: rack.position.y });
     });
-    const physicalExtent = slotOffsetPx(rackModel, lastSlotEnd).x;
-    const schematicExtent = lastSlotEnd * SCHEMATIC_SLOT_SPREAD_PX;
-    shifts.push({ fromX: rack.position.x + physicalExtent * 0.5, dx: schematicExtent - physicalExtent });
   }
 
+  const shifts = computeSchematicShifts(nodes, catalogMap);
   for (const node of nodes) {
     if (result.has(node.id)) continue;
     let dx = 0;
@@ -239,6 +259,31 @@ export function computeSchematicPositions(
     result.set(node.id, { x: node.position.x + dx, y: node.position.y });
   }
   return result;
+}
+
+/**
+ * Converteix una posició de la vista esquemàtica (desplaçada a la dreta dels bastidors)
+ * de nou a coordenades físiques reals per desar-la al projecte sense salts.
+ */
+export function schematicToPhysicalPosition(
+  schematicPos: { x: number; y: number },
+  nodes: PlacedNode[],
+  catalogMap: CatalogMap,
+): { x: number; y: number } {
+  const shifts = computeSchematicShifts(nodes, catalogMap).sort((a, b) => b.fromX - a.fromX);
+  let x = schematicPos.x;
+  for (const shift of shifts) {
+    if (shift.dx > 0) {
+      if (x >= shift.fromX + shift.dx) {
+        x -= shift.dx;
+      } else if (x >= shift.fromX) {
+        x = shift.fromX - 1;
+      }
+    } else if (shift.dx < 0 && x >= shift.fromX + shift.dx) {
+      x -= shift.dx;
+    }
+  }
+  return { x: Math.round(x), y: Math.round(schematicPos.y) };
 }
 
 /**

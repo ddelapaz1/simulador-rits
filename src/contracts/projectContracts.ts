@@ -6,6 +6,8 @@ export interface NodeSettings {
   channel?: number;
   /** Configured gain in dB (or attenuation reduction) */
   gainDb?: number;
+  /** Nivell de sortida programat per CAG en dBµV (centrals programables) */
+  targetOutputDbuv?: number;
   /** Configured attenuation in dB for variable attenuators */
   attenuationDb?: number;
   /** Optional custom label */

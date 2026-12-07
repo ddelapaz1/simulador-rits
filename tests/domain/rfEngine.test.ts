@@ -82,7 +82,7 @@ function makeCatalog(): Record<string, CatalogEquipmentModel> {
 
   const antUhf: CatalogEquipmentModel = {
     id: 'ant-uhf',
-    family: 'antenna_uhf',
+    family: 'antenna',
     manufacturer: 'Test',
     reference: 'ANT-17',
     nameCa: 'Antena UHF 17 dBi',
@@ -156,7 +156,7 @@ function makeCatalog(): Record<string, CatalogEquipmentModel> {
 
   const monoT12: CatalogEquipmentModel = {
     id: 'mono-t12',
-    family: 'monocanal_uhf',
+    family: 'monocanal',
     manufacturer: 'Test',
     reference: 'MONO-T12',
     nameCa: 'Amplificador monocanal T12',
@@ -258,7 +258,7 @@ function makeCatalog(): Record<string, CatalogEquipmentModel> {
 
   const broadbandUhf: CatalogEquipmentModel = {
     id: 'bb-uhf',
-    family: 'broadband_uhf',
+    family: 'broadband',
     manufacturer: 'Test',
     reference: 'BB-40',
     nameCa: 'Amplificador banda ampla UHF',
@@ -481,7 +481,7 @@ function makeBaseScenario(muxChannels: number[], baseLevels: number[]): Practice
         lossAt694MhzDb: 31,
       },
     ],
-    allowedFamilies: ['antenna_uhf', 'monocanal_uhf', 'broadband_uhf', 'passive', 'accessory_power', 'distribution_exit'],
+    allowedFamilies: ['antenna', 'monocanal', 'broadband', 'passive', 'accessory_power', 'interconnect', 'distribution_exit'],
     curriculumCriteriaIds: ['2.4'],
     objectivesCa: [],
   };

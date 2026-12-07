@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
+import { CATALOG_BY_ID } from '../catalog';
 import type { CatalogEquipmentModel } from '../contracts';
 import { useProjectStore } from '../state/useProjectStore';
 import { CatalogPanel } from './CatalogPanel';
@@ -44,6 +45,19 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
     }
   }, [state.project.nodes, state.project.links, selectedNodeId, selectedEdgeId]);
 
+  const selectedCatalogModel = useMemo(() => {
+    if (!selectedNodeId) return null;
+    const node = state.project.nodes.find((n) => n.id === selectedNodeId);
+    return node ? (CATALOG_BY_ID[node.modelId] ?? null) : null;
+  }, [selectedNodeId, state.project.nodes]);
+
+  const usedModelIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const n of state.project.nodes) ids.add(n.modelId);
+    for (const l of state.project.links) if (l.catalogModelId) ids.add(l.catalogModelId);
+    return [...ids];
+  }, [state.project.nodes, state.project.links]);
+
   const handleSelectLinkComponent = (model: CatalogEquipmentModel) => {
     setPreferredLinkModel(model);
     setWiringExpanded(true);
@@ -63,6 +77,8 @@ export const Workspace2D: React.FC<Workspace2DProps> = ({ mode, onRequestWireMod
         }}
         onSelectLinkComponent={handleSelectLinkComponent}
         onOpenDatasheet={(model) => setDatasheetModel(model)}
+        selectedModel={selectedCatalogModel}
+        usedModelIds={usedModelIds}
       />
 
       <div className="workspace-center">

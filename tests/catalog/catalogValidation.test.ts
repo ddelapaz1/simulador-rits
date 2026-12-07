@@ -84,10 +84,13 @@ describe('Catàleg Fase 1 — Integritat estructural i documental', () => {
 
   it('garanteix >= 2 equips actius per família i subtipus actius en Fase 1', () => {
     const activeFamiliesWithSelection: EquipmentFamily[] = [
-      'antenna_uhf',
-      'monocanal_uhf',
+      'antenna',
+      'broadband',
+      'programmable',
+      'monocanal',
       'passive',
       'accessory_power',
+      'interconnect',
     ];
     for (const family of activeFamiliesWithSelection) {
       const items = getCatalogItemsByFamily(family, true);
@@ -95,6 +98,20 @@ describe('Catàleg Fase 1 — Integritat estructural i documental', () => {
         items.length,
         `La família ${family} ha de tenir >= 2 elements actius en Fase 1`,
       ).toBeGreaterThanOrEqual(2);
+    }
+
+    // Comprova models comercials específics d'ampliació ICT2 i programables multimanufacturer
+    expect(CATALOG_BY_ID['televes-5363']).toBeDefined();
+    expect(CATALOG_BY_ID['televes-740710']?.subtype).toBe('mixer_matv_sat');
+    const uhfBroadband = getCatalogItemsByFamily('broadband', true).filter(
+      (m) => !m.rfSpecs.serviceBand,
+    );
+    expect(uhfBroadband.length).toBeGreaterThanOrEqual(3);
+    const programmableBrands = new Set(
+      getCatalogItemsByFamily('programmable', true).map((m) => m.manufacturer),
+    );
+    for (const brand of ['Televés', 'Alcad', 'Satélite Rover', 'Fagor', 'Ikusi']) {
+      expect(programmableBrands.has(brand), `Falta central programable de ${brand}`).toBe(true);
     }
 
     const activeSubtypesWithSelection: EquipmentSubtype[] = [

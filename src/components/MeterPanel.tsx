@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChannelSample } from '../contracts';
 import { useProjectStore } from '../state/useProjectStore';
 import { SpectrumSvg } from './SpectrumSvg';
 
@@ -50,6 +51,40 @@ export const MeterPanel: React.FC = () => {
   const pointA = simulation.measurementPoints[pointAId] ?? pointsList[0] ?? null;
   const pointB = compareMode && pointBId ? (simulation.measurementPoints[pointBId] ?? null) : null;
 
+  const combinedRows = useMemo(() => {
+    const channelsA = pointA?.channels ?? [];
+    const channelsB = pointB?.channels ?? [];
+    const mapA = new Map(channelsA.map((c) => [c.muxId, c]));
+    const mapB = new Map(channelsB.map((c) => [c.muxId, c]));
+    const byMux = new Map<
+      string,
+      { muxId: string; channel: number; frequencyMhz: number; a?: ChannelSample; b?: ChannelSample }
+    >();
+    for (const c of channelsA) {
+      byMux.set(c.muxId, {
+        muxId: c.muxId,
+        channel: c.channel,
+        frequencyMhz: c.frequencyMhz,
+        a: c,
+        b: mapB.get(c.muxId),
+      });
+    }
+    for (const c of channelsB) {
+      if (!byMux.has(c.muxId)) {
+        byMux.set(c.muxId, {
+          muxId: c.muxId,
+          channel: c.channel,
+          frequencyMhz: c.frequencyMhz,
+          a: mapA.get(c.muxId),
+          b: c,
+        });
+      }
+    }
+    return Array.from(byMux.values()).sort(
+      (x, y) => x.channel - y.channel || x.muxId.localeCompare(y.muxId),
+    );
+  }, [pointA, pointB]);
+
   const toggleTrace = (muxId: string) => {
     setExpandedTraces((prev) => ({ ...prev, [muxId]: !prev[muxId] }));
   };
@@ -78,8 +113,6 @@ export const MeterPanel: React.FC = () => {
       </section>
     );
   }
-
-  const pointBByMux = new Map(pointB?.channels.map((c) => [c.muxId, c]) ?? []);
 
   return (
     <section className="step-page" aria-labelledby="meter-title" data-testid="step-4-page">
@@ -205,25 +238,27 @@ export const MeterPanel: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {pointA.channels.map((ch) => {
-                const chB = pointBByMux.get(ch.muxId);
+              {combinedRows.map((row) => {
+                const ch = row.a;
+                const chB = row.b;
                 const delta =
-                  ch.levelDbuv !== null && chB && chB.levelDbuv !== null
+                  ch && ch.levelDbuv !== null && chB && chB.levelDbuv !== null
                     ? chB.levelDbuv - ch.levelDbuv
                     : null;
-                const isExpanded = Boolean(expandedTraces[ch.muxId]);
+                const isExpanded = Boolean(expandedTraces[row.muxId]);
+                const traceSteps = ch?.trace ?? [];
 
                 return (
-                  <React.Fragment key={ch.muxId}>
-                    <tr data-testid={`meter-row-${ch.muxId}`}>
+                  <React.Fragment key={row.muxId}>
+                    <tr data-testid={`meter-row-${row.muxId}`}>
                       <td>
-                        <strong>{ch.muxId}</strong>
+                        <strong>{row.muxId}</strong>
                       </td>
                       <td className="num-cell">
-                        C{ch.channel} · {ch.frequencyMhz} MHz
+                        C{row.channel} · {row.frequencyMhz} MHz
                       </td>
                       <td className="num-cell">
-                        {ch.levelDbuv !== null ? (
+                        {ch && ch.levelDbuv !== null ? (
                           <strong>{ch.levelDbuv.toFixed(1)} dBµV</strong>
                         ) : (
                           <span className="caption-muted">{t('meter.absentChannel')}</span>
@@ -250,30 +285,38 @@ export const MeterPanel: React.FC = () => {
                         </>
                       )}
                       <td>
-                        <span className={`badge ${ch.reliable ? 'badge-ok' : 'badge-error'}`}>
-                          {ch.reliable ? t('meter.reliable') : t('meter.unreliable')}
-                        </span>
+                        {ch ? (
+                          <span className={`badge ${ch.reliable ? 'badge-ok' : 'badge-error'}`}>
+                            {ch.reliable ? t('meter.reliable') : t('meter.unreliable')}
+                          </span>
+                        ) : (
+                          <span className="caption-muted">—</span>
+                        )}
                       </td>
                       <td>
-                        <div className="flags-cell">
-                          {ch.overloadFlags.map((flag) => (
-                            <span key={flag} className="badge badge-warn">
-                              {t(`meter.overloadLabels.${flag}`)}
-                            </span>
-                          ))}
-                          {ch.absentReason && (
-                            <span className="caption-muted">{ch.absentReason}</span>
-                          )}
-                          {ch.overloadFlags.length === 0 && !ch.absentReason && '—'}
-                        </div>
+                        {ch ? (
+                          <div className="flags-cell">
+                            {ch.overloadFlags.map((flag) => (
+                              <span key={flag} className="badge badge-warn">
+                                {t(`meter.overloadLabels.${flag}`)}
+                              </span>
+                            ))}
+                            {ch.absentReason && (
+                              <span className="caption-muted">{ch.absentReason}</span>
+                            )}
+                            {ch.overloadFlags.length === 0 && !ch.absentReason && '—'}
+                          </div>
+                        ) : (
+                          <span className="caption-muted">—</span>
+                        )}
                       </td>
                       <td>
                         <button
                           type="button"
                           className="btn btn-secondary btn-xs"
-                          onClick={() => toggleTrace(ch.muxId)}
+                          onClick={() => toggleTrace(row.muxId)}
                           aria-expanded={isExpanded}
-                          data-testid={`btn-trace-${ch.muxId}`}
+                          data-testid={`btn-trace-${row.muxId}`}
                         >
                           {isExpanded ? t('meter.hideTrace') : t('meter.viewTrace')}
                         </button>
@@ -281,9 +324,9 @@ export const MeterPanel: React.FC = () => {
                     </tr>
 
                     {isExpanded && (
-                      <tr className="trace-row" data-testid={`trace-panel-${ch.muxId}`}>
+                      <tr className="trace-row" data-testid={`trace-panel-${row.muxId}`}>
                         <td colSpan={pointB ? 8 : 6}>
-                          {ch.trace.length === 0 ? (
+                          {traceSteps.length === 0 ? (
                             <p className="caption-muted">Cap etapa recorreguda per a aquest múltiplex.</p>
                           ) : (
                             <table className="data-table compact-table trace-subtable">
@@ -296,7 +339,7 @@ export const MeterPanel: React.FC = () => {
                                 </tr>
                               </thead>
                               <tbody>
-                                {ch.trace.map((step, idx) => (
+                                {traceSteps.map((step, idx) => (
                                   <tr key={`${step.stageLabel}-${idx}`}>
                                     <td>
                                       {step.stageLabel}{' '}

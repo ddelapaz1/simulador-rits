@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOG_BY_ID } from '../../src/catalog';
 import type { PracticeScenario, ProjectDocument } from '../../src/contracts';
 import {
   canonicalJsonStringify,
+  computeEvaluatedProjectFingerprint,
   computeProjectFingerprint,
   deriveEffectiveSeed,
+  evaluateProject,
+  loadIctProfileForDate,
   resolveScenarioMuxes,
+  simulateHeadend,
+  verifyEvaluatedProjectFingerprint,
   verifyProjectFingerprint,
 } from '../../src/domain';
+import { PRACTICA_01_SCENARIO } from '../../src/scenarios/practica01';
+import { buildPractica01ReferenceProject } from '../../src/scenarios/practica01Builders';
 
 function sampleProject(): ProjectDocument {
   return {
@@ -119,7 +127,7 @@ describe('Canonical JSON, SHA-256 Fingerprint & Student Seed', () => {
         { muxId: 'c22', label: 'MUX1', channel: 22, nature: 'COFDM-TV', baseLevelDbuv: 58.0, targetHeadendOutputDbuv: 95, toleranceDb: 2, mandatory: true },
         { muxId: 'c28', label: 'MUX2', channel: 28, nature: 'COFDM-TV', baseLevelDbuv: 68.0, targetHeadendOutputDbuv: 95, toleranceDb: 2, mandatory: true },
       ],
-      allowedFamilies: ['monocanal_uhf'],
+      allowedFamilies: ['monocanal'],
       curriculumCriteriaIds: ['2.4'],
       objectivesCa: [],
     };
@@ -139,5 +147,63 @@ describe('Canonical JSON, SHA-256 Fingerprint & Student Seed', () => {
     const resolvedA2 = resolveScenarioMuxes(scenario, seedA2);
     expect(resolvedA1).toEqual(resolvedA2);
     expect(Math.abs((resolvedA1[0].baseLevelDbuv ?? 0) - 58.0)).toBeLessThanOrEqual(1.5);
+  });
+
+  it('verifyEvaluatedProjectFingerprint validates evaluated projects and computeProjectFingerprint avoids double nesting', () => {
+    const project = buildPractica01ReferenceProject('Anna Soler', '2n STI A');
+    const simulation = simulateHeadend({
+      project,
+      scenario: PRACTICA_01_SCENARIO,
+      catalogMap: CATALOG_BY_ID,
+    });
+    const verification = evaluateProject({
+      project,
+      scenario: PRACTICA_01_SCENARIO,
+      simulation,
+      catalogMap: CATALOG_BY_ID,
+      profile: loadIctProfileForDate(PRACTICA_01_SCENARIO.statementDate),
+    });
+
+    const evaluatedFp = computeEvaluatedProjectFingerprint({
+      project,
+      scenario: PRACTICA_01_SCENARIO,
+      simulation,
+      verification,
+    });
+    const signedProject: ProjectDocument = { ...project, fingerprintSha256: evaluatedFp };
+
+    expect(
+      verifyEvaluatedProjectFingerprint({
+        project: signedProject,
+        scenario: PRACTICA_01_SCENARIO,
+        simulation,
+        verification,
+      }),
+    ).toBe(true);
+
+    const tamperedProject: ProjectDocument = {
+      ...signedProject,
+      observations: 'Observació alterada',
+    };
+    expect(
+      verifyEvaluatedProjectFingerprint({
+        project: tamperedProject,
+        scenario: PRACTICA_01_SCENARIO,
+        simulation,
+        verification,
+      }),
+    ).toBe(false);
+
+    const { fingerprintSha256: _ignored, ...restProject } = project;
+    const hBundleExtra = computeProjectFingerprint(
+      { project, scenarioVersion: '1.0.0' },
+      { note: 'ctx' },
+    );
+    const hDirect = computeProjectFingerprint({
+      project: restProject as ProjectDocument,
+      scenarioVersion: '1.0.0',
+      extra: { note: 'ctx' },
+    });
+    expect(hBundleExtra).toBe(hDirect);
   });
 });

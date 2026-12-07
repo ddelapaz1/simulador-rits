@@ -2152,3 +2152,179 @@ textarea {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
 }
+
+/* ── Catàleg: filtres, dades clau, compatibilitat, preferits i comparativa ── */
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.catalog-filters select {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: 11.5px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.catalog-compat-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+}
+
+.catalog-key-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.catalog-key-spec {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--accent-surface);
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.catalog-card-compatible {
+  border-color: var(--status-ok);
+  box-shadow: inset 3px 0 0 var(--status-ok);
+}
+
+.catalog-card-incompatible {
+  opacity: 0.62;
+}
+
+.catalog-fav-btn {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.catalog-fav-btn-on {
+  color: #b45309;
+}
+
+.catalog-fav-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  border-radius: var(--radius-sm);
+}
+
+.catalog-compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.catalog-compare-toggle.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.catalog-group-title-pinned {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-primary);
+}
+
+.catalog-group-pinned {
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.catalog-compare-tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--accent-surface);
+  font-size: 11.5px;
+  color: var(--accent-primary);
+}
+
+.catalog-compare-tray-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Fitxa tècnica: procedència clicable */
+.spec-source-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-cyan);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.spec-source-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  border-radius: 2px;
+}
+
+.spec-source-icon {
+  font-size: 10px;
+  margin-left: 3px;
+}
+
+.spec-source-row td {
+  background: var(--bg-subtle);
+}
+
+.spec-source-detail {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spec-didactic-badge {
+  margin-left: 4px;
+}
+
+/* Comparativa */
+.modal-card-wide {
+  max-width: 1080px;
+}
+
+.compare-table th,
+.compare-table td {
+  vertical-align: top;
+}
+
+.compare-row-diff td,
+.compare-row-diff th {
+  background: var(--status-warn-bg);
+}
+
+.compare-model-name {
+  font-weight: 700;
+  font-size: 12px;
+}

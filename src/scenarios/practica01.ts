@@ -71,10 +71,11 @@ export const PRACTICA_01_SCENARIO: PracticeScenario = {
     },
   ],
   allowedFamilies: [
-    'antenna_uhf',
-    'monocanal_uhf',
+    'antenna',
+    'monocanal',
     'passive',
     'accessory_power',
+    'interconnect',
     'distribution_exit',
   ],
   curriculumCriteriaIds: [

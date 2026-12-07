@@ -1,6 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatReference, isPriceStale } from '../catalog';
 import type { CatalogEquipmentModel } from '../contracts';
+import { buildSpecRows, isDidacticSpecField, provenanceForField } from './catalogSpecs';
 import { EquipmentIllustration } from './EquipmentIllustration';
 
 export interface DatasheetModalProps {
@@ -10,6 +12,11 @@ export interface DatasheetModalProps {
 
 export const DatasheetModal: React.FC<DatasheetModalProps> = ({ model, onClose }) => {
   const { t } = useTranslation();
+  const [openField, setOpenField] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpenField(null);
+  }, [model]);
 
   useEffect(() => {
     if (!model) return;
@@ -22,70 +29,8 @@ export const DatasheetModal: React.FC<DatasheetModalProps> = ({ model, onClose }
 
   if (!model) return null;
 
-  const rf = model.rfSpecs;
-  const pwr = model.powerSpecs;
-
-  const specsRows: { label: string; value: string }[] = [
-    { label: 'Referència', value: `${model.manufacturer} · ${model.reference}` },
-    {
-      label: 'Banda de freqüència',
-      value: `${rf.freqRangeMhz[0]}–${rf.freqRangeMhz[1]} MHz`,
-    },
-  ];
-  if (rf.gainDbi !== undefined) specsRows.push({ label: 'Guany antena', value: `${rf.gainDbi} dBi` });
-  if (rf.frontToBackRatioDb !== undefined)
-    specsRows.push({ label: 'Relació davant/darrere', value: `${rf.frontToBackRatioDb} dB` });
-  if (rf.channelsSupported)
-    specsRows.push({
-      label: 'Canals suportats',
-      value: `C${rf.channelsSupported[0]}–C${rf.channelsSupported[1]}`,
-    });
-  if (rf.nominalGainDb !== undefined)
-    specsRows.push({ label: 'Guany nominal', value: `${rf.nominalGainDb} dB` });
-  if (rf.gainRegulationRangeDb)
-    specsRows.push({
-      label: 'Regulació de guany',
-      value: `${rf.gainRegulationRangeDb[0]}–${rf.gainRegulationRangeDb[1]} dB (pas ${rf.gainStepDb ?? 0.5} dB)`,
-    });
-  if (rf.inputLoopLossDb !== undefined)
-    specsRows.push({ label: 'Pèrdua pas entrada Z', value: `${rf.inputLoopLossDb} dB` });
-  if (rf.outputThroughLossDb !== undefined)
-    specsRows.push({ label: 'Pèrdua pas sortida Z', value: `${rf.outputThroughLossDb} dB` });
-  if (rf.maxInputDbuv !== undefined)
-    specsRows.push({ label: 'Nivell màx. entrada', value: `${rf.maxInputDbuv} dBµV` });
-  if (rf.maxOutputDbuv !== undefined)
-    specsRows.push({
-      label: 'Nivell màx. sortida',
-      value: `${rf.maxOutputDbuv} dBµV (${rf.maxOutputMethod ?? '—'})`,
-    });
-  if (rf.noiseFigureDb !== undefined)
-    specsRows.push({ label: 'Figura de soroll', value: `${rf.noiseFigureDb} dB` });
-  if (rf.adjacentRejectionDb !== undefined)
-    specsRows.push({ label: 'Rebuig canal adjacent', value: `${rf.adjacentRejectionDb} dB` });
-  if (rf.fixedAttenuationDb !== undefined)
-    specsRows.push({ label: 'Atenuació fixa', value: `${rf.fixedAttenuationDb} dB` });
-  if (rf.variableAttenuationRangeDb)
-    specsRows.push({
-      label: 'Atenuació regulable',
-      value: `${rf.variableAttenuationRangeDb[0]}–${rf.variableAttenuationRangeDb[1]} dB`,
-    });
-  if (rf.insertionLossDb !== undefined)
-    specsRows.push({ label: "Pèrdua d'inserció", value: `${rf.insertionLossDb} dB` });
-  if (rf.splitterTapLossDb !== undefined)
-    specsRows.push({ label: 'Pèrdua de repartiment', value: `${rf.splitterTapLossDb} dB` });
-  if (rf.bridgeInsertionLossDb !== undefined)
-    specsRows.push({ label: 'Pèrdua per pont Z', value: `${rf.bridgeInsertionLossDb} dB` });
-  if (pwr?.supplyVoltageVdc !== undefined)
-    specsRows.push({ label: 'Tensió alimentació', value: `+${pwr.supplyVoltageVdc} Vcc` });
-  if (pwr?.currentConsumptionMa !== undefined)
-    specsRows.push({ label: 'Consum', value: `${pwr.currentConsumptionMa} mA` });
-  if (pwr?.maxOutputCurrentMa !== undefined)
-    specsRows.push({ label: 'Corrent màx. sortida', value: `${pwr.maxOutputCurrentMa} mA` });
-  if (model.price)
-    specsRows.push({
-      label: 'Preu orientatiu [D]',
-      value: `${model.price.amountEur.toFixed(2)} € (${model.price.source})`,
-    });
+  const specsRows = buildSpecRows(model);
+  const priceStale = model.price ? isPriceStale(model.price.date) : false;
 
   return (
     <div
@@ -108,7 +53,7 @@ export const DatasheetModal: React.FC<DatasheetModalProps> = ({ model, onClose }
               {model.nameCa}
             </h2>
             <div className="modal-subtitle">
-              {model.manufacturer} · {model.reference}{' '}
+              {model.manufacturer} · {formatReference(model)}{' '}
               <span className={`badge ${model.isDidactic ? 'badge-didactic' : 'badge-commercial'}`}>
                 {model.isDidactic ? t('catalog.badgeDidactic') : t('catalog.badgeCommercial')}
               </span>
@@ -135,16 +80,86 @@ export const DatasheetModal: React.FC<DatasheetModalProps> = ({ model, onClose }
 
             <div>
               <h3>{t('datasheet.specsTitle')}</h3>
-              <table className="data-table compact-table">
+              <p className="caption-muted">{t('datasheet.provenanceHint')}</p>
+              <table className="data-table compact-table datasheet-specs-table">
                 <tbody>
-                  {specsRows.map((row) => (
-                    <tr key={row.label}>
-                      <th>{row.label}</th>
-                      <td>{row.value}</td>
-                    </tr>
-                  ))}
+                  {specsRows.map((row) => {
+                    const sources = provenanceForField(model, row.field);
+                    const didactic = isDidacticSpecField(model, row.field);
+                    const isOpen = openField === row.field;
+                    return (
+                      <Fragment key={row.field}>
+                        <tr>
+                          <th>{row.label}</th>
+                          <td>
+                            {sources.length > 0 ? (
+                              <button
+                                type="button"
+                                className="spec-source-btn"
+                                aria-expanded={isOpen}
+                                aria-controls={`spec-source-${row.field}`}
+                                onClick={() => setOpenField(isOpen ? null : row.field)}
+                                data-testid={`spec-source-${row.field}`}
+                                title={t('datasheet.showSource')}
+                              >
+                                {row.value} <span className="spec-source-icon" aria-hidden="true">ⓘ</span>
+                              </button>
+                            ) : (
+                              row.value
+                            )}
+                            {didactic && (
+                              <span className="badge badge-didactic spec-didactic-badge" title={t('datasheet.didacticValue')}>
+                                [D]
+                              </span>
+                            )}
+                            {row.field === 'price' && priceStale && (
+                              <span className="badge badge-warn spec-didactic-badge" data-testid="price-stale-badge">
+                                {t('datasheet.priceStale')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        {isOpen && (
+                          <tr className="spec-source-row" id={`spec-source-${row.field}`}>
+                            <td colSpan={2}>
+                              {sources.map((src, idx) => (
+                                <div key={`${src.field}-${idx}`} className="spec-source-detail" data-testid="spec-source-detail">
+                                  <div>
+                                    <strong>{src.documentCode}</strong> · {t('datasheet.revision')} {src.revision}
+                                  </div>
+                                  <div>
+                                    {t('datasheet.location')}: {src.location}
+                                  </div>
+                                  <div>
+                                    {t('datasheet.literalValue')}: {src.value} {src.unit}
+                                    {src.notes ? ` — ${src.notes}` : ''}
+                                  </div>
+                                  <div className="caption-muted">
+                                    {t('datasheet.consultedAt')} {src.consultedAt}
+                                    {src.url && (
+                                      <>
+                                        {' · '}
+                                        <a href={src.url} target="_blank" rel="noopener noreferrer">
+                                          {t('datasheet.openDocument')} ↗
+                                        </a>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
+              {model.price && (
+                <p className="caption-muted" data-testid="price-source">
+                  {t('datasheet.priceSource')}: {model.price.source}
+                </p>
+              )}
             </div>
           </div>
 

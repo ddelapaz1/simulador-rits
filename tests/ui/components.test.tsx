@@ -233,4 +233,33 @@ describe('Simulador RITS UI integration', () => {
     fireEvent.click(screen.getByTestId('btn-undo'));
     expect(screen.getByTestId('pick-node-mono-1')).toBeInTheDocument();
   });
+
+  it('reverts slider gain changes on Undo and shows union of channels in MeterPanel Compare A/B', () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('btn-load-reference'));
+
+    // Slider drag + release + Undo
+    fireEvent.click(screen.getByTestId('pick-node-mono-1'));
+    const slider = screen.getByTestId('inspector-gain-slider') as HTMLInputElement;
+    const initialGain = slider.value;
+    fireEvent.mouseDown(slider);
+    fireEvent.change(slider, { target: { value: '36' } });
+    fireEvent.mouseUp(slider);
+    expect((screen.getByTestId('inspector-gain-input') as HTMLInputElement).value).toBe('36');
+
+    fireEvent.click(screen.getByTestId('btn-undo'));
+    expect((screen.getByTestId('inspector-gain-input') as HTMLInputElement).value).toBe(initialGain);
+
+    // MeterPanel Compare A/B: Point A has 1 channel (mono-1:rf_out_b) and Point B has 4 channels (ant-1:rf_out)
+    fireEvent.click(screen.getByTestId('step-tab-4'));
+    fireEvent.change(screen.getByTestId('meter-point-a'), { target: { value: 'mono-1:rf_out_b' } });
+    fireEvent.click(screen.getByTestId('toggle-compare-ab'));
+    fireEvent.change(screen.getByTestId('meter-point-b'), { target: { value: 'ant-1:rf_out' } });
+
+    const table = screen.getByTestId('meter-mux-table');
+    expect(within(table).getByTestId('meter-row-RGE1')).toBeInTheDocument();
+    expect(within(table).getByTestId('meter-row-MPE2')).toBeInTheDocument();
+    expect(within(table).getByTestId('meter-row-MAUT')).toBeInTheDocument();
+    expect(within(table).getByTestId('meter-row-MPE5')).toBeInTheDocument();
+  });
 });

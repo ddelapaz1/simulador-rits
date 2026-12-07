@@ -1,6 +1,7 @@
 import type { CatalogEquipmentModel } from '../contracts';
 import {
   buildLoad75OhmPorts,
+  buildMixerMatv2SatPorts,
   buildSplitter2WayPorts,
   buildTwoPortAttenuatorPorts,
 } from './portTemplates';
@@ -29,6 +30,9 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
     powerSpecs: {
       dcPass: true,
     },
+    dimensionsMm: { width: 63, height: 33, depth: 22 },
+    datasheetUrl:
+      'https://televes.com/downloadfile/PSH01230621_0_Espanol_1271482.pdf/4005_es_ES_product_sheet_PSH01230621.pdf',
     price: {
       amountEur: 13.0,
       isDidactic: false,
@@ -77,6 +81,16 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
         url: 'https://www.televes.com/',
         consultedAt: CONSULTED_AT,
       },
+      {
+        field: 'dimensionsMm',
+        value: '63 x 33 x 22',
+        unit: 'mm',
+        documentCode: 'PSH01230621',
+        revision: '0',
+        location: 'Fitxa de producte Ref. 4005, dades físiques (pes net 89 g)',
+        url: 'https://televes.com/downloadfile/PSH01230621_0_Espanol_1271482.pdf/4005_es_ES_product_sheet_PSH01230621.pdf',
+        consultedAt: '2026-12-07',
+      },
     ],
     unknownFields: [],
   },
@@ -85,7 +99,8 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
     family: 'passive',
     subtype: 'attenuator_variable',
     manufacturer: 'Alcad',
-    reference: 'AV-315 (Cód. 9090033)',
+    reference: '9090033',
+    commercialName: 'AV-315',
     nameCa: 'Atenuador variable 0–18 dB Alcad AV-315',
     nameEs: 'Atenuador variable 0–18 dB Alcad AV-315',
     descriptionCa:
@@ -150,6 +165,12 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
       },
     ],
     unknownFields: [
+      {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El Catálogo-Tarifa Alcad 2025–2026 (p. 190) no indica les dimensions.',
+      },
       {
         field: 'insertionLossDb',
         didacticFallbackValue: 0,
@@ -247,9 +268,11 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
       height: 29,
       depth: 12,
     },
+    datasheetUrl:
+      'https://www.televes.com/downloadfile/PSH01230625_0_Espanol_1687509.pdf/4061_es_ES_product_sheet_PSH01230625.pdf',
     provenance: [
       {
-        field: 'impedanceAndDcBlock',
+        field: 'ports',
         value: '75 Ω / F mascle / bloqueig CC',
         unit: 'Ω',
         documentCode: 'TEC05250030',
@@ -284,7 +307,8 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
     family: 'passive',
     subtype: 'load_75ohm',
     manufacturer: 'Alcad',
-    reference: 'RC-110 (Cód. 9080019)',
+    reference: '9080019',
+    commercialName: 'RC-110',
     nameCa: 'Càrrega aïllada 75 Ω connector F mascle Alcad RC-110',
     nameEs: 'Carga aislada 75 Ω conector F macho Alcad RC-110',
     descriptionCa:
@@ -307,7 +331,7 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
     datasheetUrl: 'https://www.alcadelectronics.com/uploads/archivos/CATALOGO_TARIFA_ALCAD_ES.pdf',
     provenance: [
       {
-        field: 'impedanceAndConnector',
+        field: 'ports',
         value: '75 Ω aïllada / F mascle',
         unit: 'Ω',
         documentCode: 'CATALOGO_TARIFA_ALCAD_ES',
@@ -328,6 +352,12 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
       },
     ],
     unknownFields: [
+      {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El Catálogo-Tarifa Alcad 2025–2026 (p. 190) no indica les dimensions.',
+      },
       {
         field: 'freqRangeMhz',
         didacticFallbackValue: '5–2400',
@@ -354,6 +384,8 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
       freqRangeMhz: [5, 2400],
       insertionLossDb: 4.3,
     },
+    datasheetUrl:
+      'https://televes.com/downloadfile/PSH01232171_0_Espanol_1671555.pdf/543503_es_ES_product_sheet_PSH01232171_543503.pdf',
     powerSpecs: {
       dcPass: true,
     },
@@ -386,14 +418,22 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
         notes: 'Aïllament > 15 dB; pas DC sortida->entrada.',
       },
     ],
-    unknownFields: [],
+    unknownFields: [
+      {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'La fitxa TEC09210119 consultada no transcriu les dimensions; pendent de la fitxa de producte PSH01232171.',
+      },
+    ],
   },
   {
     id: 'ikusi-v-2t',
     family: 'passive',
     subtype: 'splitter_2way',
     manufacturer: 'Ikusi',
-    reference: 'V-2T (Ref. 1408)',
+    reference: '1408',
+    commercialName: 'V-2T',
     nameCa: 'Repartidor 2 direccions Ikusi V-2T',
     nameEs: 'Repartidor 2 salidas Ikusi V-2T',
     descriptionCa:
@@ -429,6 +469,12 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
     ],
     unknownFields: [
       {
+        field: 'dimensionsMm',
+        didacticFallbackValue: '—',
+        unit: 'mm',
+        reasonCa: 'El catàleg Ikusi 2017 (p. 93) no indica les dimensions.',
+      },
+      {
         field: 'freqRangeMhz',
         didacticFallbackValue: '47–862',
         unit: 'MHz',
@@ -436,6 +482,98 @@ export const PASSIVE_AND_EXIT_ITEMS: CatalogEquipmentModel[] = [
           'Banda exacta del repartidor V-2T no transcrita en el resum de p. 93; s’assumeix banda de TV terrestre 47–862 MHz.',
       },
     ],
+  },
+  {
+    id: 'televes-740710',
+    family: 'passive',
+    subtype: 'mixer_matv_sat',
+    manufacturer: 'Televés',
+    reference: '740710',
+    commercialName: 'ESW201LTE',
+    nameCa: 'Mesclador passiu MATV + 2×SAT ICT2 (Televés 740710)',
+    nameEs: 'Mezclador pasivo MATV + 2×SAT ICT2 (Televés 740710)',
+    descriptionCa:
+      'Mesclador passiu de 3 entrades (1 MATV terrestre + 2 FI SAT) i 2 sortides duplicades per a ICT2 (MATV+SAT1 i MATV+SAT2), pèrdua de pas terrestre 5,5 dB, pèrdua SAT 1 dB i pas CC cap als LNB.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildMixerMatv2SatPorts(),
+    rfSpecs: {
+      freqRangeMhz: [47, 2400],
+      splitterTapLossDb: 5.5,
+      insertionLossDb: 5.5,
+      adjacentRejectionDb: 30,
+      returnLossZDb: 10,
+    },
+    powerSpecs: {
+      dcPass: true,
+      remotePreampMaxMa: 500,
+    },
+    price: {
+      amountEur: 18.0,
+      isDidactic: true,
+      source: "Estimació didàctica de referència d'aula",
+      date: '2026-12-06',
+    },
+    dimensionsMm: {
+      width: 98,
+      height: 76,
+      depth: 27,
+    },
+    datasheetUrl:
+      'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+    provenance: [
+      {
+        field: 'freqRangeMhz',
+        value: '47–790 (MATV) / 950–2400 (SAT)',
+        unit: 'MHz',
+        documentCode: 'ESW201LTE · 740710',
+        revision: 'ICT-2',
+        location: 'Fitxa tècnica oficial Televés Ref. 740710',
+        url: 'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+        consultedAt: '2026-12-06',
+      },
+      {
+        field: 'splitterTapLossDb',
+        value: '5.5 (MATV → OUT 1/2) / ~1.0 (SAT → OUT)',
+        unit: 'dB',
+        documentCode: 'ESW201LTE · 740710',
+        revision: 'ICT-2',
+        location: 'Especificacions d’atenuació de pas',
+        url: 'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+        consultedAt: '2026-12-06',
+      },
+      {
+        field: 'adjacentRejectionDb',
+        value: '>30 (MATV→SAT) / >28 (creuada)',
+        unit: 'dB',
+        documentCode: 'ESW201LTE · 740710',
+        revision: 'ICT-2',
+        location: 'Aïllament entre bandes',
+        url: 'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+        consultedAt: '2026-12-06',
+      },
+      {
+        field: 'returnLossZDb',
+        value: '>10',
+        unit: 'dB',
+        documentCode: 'ESW201LTE · 740710',
+        revision: 'ICT-2',
+        location: 'Pèrdues de retorn',
+        url: 'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+        consultedAt: '2026-12-06',
+      },
+      {
+        field: 'dimensionsMm',
+        value: '98 x 76 x 27',
+        unit: 'mm',
+        documentCode: 'ESW201LTE · 740710',
+        revision: 'ICT-2',
+        location: 'Especificacions físiques · pas CC 500 mA',
+        url: 'https://www.televes.com/global/740710-1-terrestrial-2-satellite-signal-combiner-3-inputs-matv-sat-sat.html',
+        consultedAt: '2026-12-06',
+      },
+    ],
+    unknownFields: [],
   },
   {
     id: 'rits-dist-out',

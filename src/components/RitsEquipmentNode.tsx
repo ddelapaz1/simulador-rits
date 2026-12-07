@@ -35,7 +35,7 @@ interface PortPlacement {
   shortTag: string;
 }
 
-function getShortPortTag(port: PortSpec): string {
+function getShortPortTag(port: PortSpec, hasSecondIn = false): string {
   switch (port.id) {
     case 'rf_in_a':
       return 'IN A';
@@ -46,7 +46,28 @@ function getShortPortTag(port: PortSpec): string {
     case 'rf_out_b':
       return 'OUT B';
     case 'rf_in':
-      return 'IN';
+      return hasSecondIn ? 'IN 1' : 'IN';
+    case 'rf_in_2':
+      return 'IN 2';
+    case 'rf_in_terr':
+      return 'MATV';
+    case 'rf_in_sat':
+      return 'SAT';
+    case 'rf_in_sat1':
+      return 'SAT 1';
+    case 'rf_in_sat2':
+      return 'SAT 2';
+    case 'rf_in_fm':
+      return 'FM';
+    case 'rf_in_vhf':
+      return 'VHF';
+    case 'rf_in_uhf':
+      return 'UHF';
+    case 'rf_in_uhf1':
+    case 'rf_in_uhf2':
+    case 'rf_in_uhf3':
+    case 'rf_in_uhf4':
+      return `UHF ${port.id.slice('rf_in_uhf'.length)}`;
     case 'rf_out':
       return 'OUT';
     case 'rf_out_1':
@@ -66,8 +87,9 @@ function getShortPortTag(port: PortSpec): string {
 
 function computePortPlacements(model: CatalogEquipmentModel): Record<string, PortPlacement> {
   const placements: Record<string, PortPlacement> = {};
+  const hasSecondIn = model.ports.some((p) => p.id === 'rf_in_2');
 
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     for (const port of model.ports) {
       if (port.id === 'rf_in_a') {
         placements[port.id] = { position: Position.Left, offsetPct: 30, shortTag: 'IN A' };
@@ -89,7 +111,7 @@ function computePortPlacements(model: CatalogEquipmentModel): Record<string, Por
       placements[port.id] = {
         position: Position.Top,
         offsetPct: model.ports.length === 1 ? 50 : 25 + idx * 50,
-        shortTag: getShortPortTag(port),
+        shortTag: getShortPortTag(port, hasSecondIn),
       };
     });
     return placements;
@@ -121,7 +143,7 @@ function computePortPlacements(model: CatalogEquipmentModel): Record<string, Por
     placements[p.id] = {
       position: Position.Left,
       offsetPct: Math.round(step * (idx + 1)),
-      shortTag: getShortPortTag(p),
+      shortTag: getShortPortTag(p, hasSecondIn),
     };
   });
 
@@ -130,7 +152,7 @@ function computePortPlacements(model: CatalogEquipmentModel): Record<string, Por
     placements[p.id] = {
       position: Position.Right,
       offsetPct: Math.round(step * (idx + 1)),
-      shortTag: getShortPortTag(p),
+      shortTag: getShortPortTag(p, hasSecondIn),
     };
   });
 
@@ -139,7 +161,7 @@ function computePortPlacements(model: CatalogEquipmentModel): Record<string, Por
     placements[p.id] = {
       position: p.direction === 'out' ? Position.Top : Position.Bottom,
       offsetPct: Math.round(step * (idx + 1)),
-      shortTag: getShortPortTag(p),
+      shortTag: getShortPortTag(p, hasSecondIn),
     };
   });
 
@@ -161,14 +183,29 @@ const SERVICE_BAND_BADGE: Record<string, string> = {
 };
 
 function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel): string | null {
+  if (model.family === 'broadband' && model.rfSpecs.serviceBand === 'SAT_FI') {
+    const gain = placedNode.settings.gainDb ?? model.rfSpecs.nominalGainDb;
+    return gain !== undefined ? `FI SAT · ${gain.toFixed(0)} dB` : 'FI SAT';
+  }
+  if (model.family === 'broadband') {
+    const gain = placedNode.settings.gainDb ?? model.rfSpecs.nominalGainDb;
+    return gain !== undefined ? `UHF · ${gain.toFixed(1)} dB` : null;
+  }
+  if (model.family === 'programmable') {
+    if (placedNode.settings.targetOutputDbuv !== undefined) {
+      return `CAG · ${placedNode.settings.targetOutputDbuv.toFixed(1)} dBµV`;
+    }
+    const gain = placedNode.settings.gainDb ?? model.rfSpecs.nominalGainDb;
+    return gain !== undefined ? `${gain.toFixed(1)} dB` : null;
+  }
   if (model.rfSpecs.serviceBand) {
     const band = SERVICE_BAND_BADGE[model.rfSpecs.serviceBand] ?? null;
-    if (model.family === 'antenna_uhf' && model.rfSpecs.gainDbi !== undefined) {
+    if (model.family === 'antenna' && model.rfSpecs.gainDbi !== undefined) {
       return `${band} · ${String(model.rfSpecs.gainDbi).replace('.', ',')} dBi`;
     }
     return band;
   }
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     const ch = placedNode.settings.channel !== undefined ? `C${placedNode.settings.channel}` : 'C--';
     const gain =
       placedNode.settings.gainDb !== undefined ? `${placedNode.settings.gainDb.toFixed(1)} dB` : '';
@@ -181,7 +218,7 @@ function getPortBadgeText(placedNode: PlacedNode, model: CatalogEquipmentModel):
   if (model.subtype === 'attenuator_fixed' && model.rfSpecs.fixedAttenuationDb !== undefined) {
     return `-${model.rfSpecs.fixedAttenuationDb} dB`;
   }
-  if (model.family === 'antenna_uhf' && model.rfSpecs.gainDbi !== undefined) {
+  if (model.family === 'antenna' && model.rfSpecs.gainDbi !== undefined) {
     return `${model.rfSpecs.gainDbi} dBi`;
   }
   if (model.subtype === 'power_supply' && model.powerSpecs?.maxOutputCurrentMa !== undefined) {
@@ -241,7 +278,7 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
   const fullBadge = getPortBadgeText(placedNode, model);
   // Els mòduls muntats són estrets i contigus: només el canal (la resta, al tooltip).
   const badgeText =
-    placedNode.mount && model.family === 'monocanal_uhf' && !model.rfSpecs.serviceBand
+    placedNode.mount && model.family === 'monocanal' && !model.rfSpecs.serviceBand
       ? placedNode.settings.channel !== undefined
         ? `C${placedNode.settings.channel}`
         : 'C--'
@@ -310,7 +347,9 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
         const portKey = `${placedNode.id}:${port.id}`;
         const compat = portCompatibility[portKey];
         const position = SIDE_TO_POSITION[anchor.side];
-        const shortTag = tagPlacements[port.id]?.shortTag ?? getShortPortTag(port);
+        const shortTag =
+          tagPlacements[port.id]?.shortTag ??
+          getShortPortTag(port, model.ports.some((p) => p.id === 'rf_in_2'));
         return (
           <Handle
             key={port.id}

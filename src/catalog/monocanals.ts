@@ -6,7 +6,7 @@ const CONSULTED_AT = '2026-12-04';
 export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
   {
     id: 'televes-509812',
-    family: 'monocanal_uhf',
+    family: 'monocanal',
     manufacturer: 'Televés',
     reference: '509812',
     nameCa: 'Amplificador monocanal selectiu T12 UHF (Televés 509812)',
@@ -131,21 +131,21 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
         didacticFallbackValue: 1.2,
         unit: 'dB',
         reasonCa:
-          'La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas de desmescla en el bus d’entrada Z; s’aplica valor didàctic explícit.',
+          'La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas de desmescla en el bus d’entrada Z; s’aplica valor didàctic explícit. Revisat el 2026-12-07: la taula d’especificacions continua sense aquesta dada.',
       },
       {
         field: 'outputThroughLossDb',
         didacticFallbackValue: 0.6,
         unit: 'dB',
         reasonCa:
-          'La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas en el bus d’autòmescla de sortida Z; s’aplica valor didàctic explícit.',
+          'La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas en el bus d’autòmescla de sortida Z; s’aplica valor didàctic explícit. Revisat el 2026-12-07: la taula d’especificacions continua sense aquesta dada.',
       },
       {
         field: 'maxInputDbuv',
         didacticFallbackValue: 85.0,
         unit: 'dBµV',
         reasonCa:
-          'La fitxa declara únicament el nivell màxim de sortida (118 dBµV EN 50083) i no especifica el límit màxim d’entrada per canal.',
+          'La fitxa declara únicament el nivell màxim de sortida (118 dBµV EN 50083) i no especifica el límit màxim d’entrada per canal. Revisat el 2026-12-07: només afegeix «Corriente max entrada 100 mA» (telealimentació), no el nivell.',
       },
       {
         field: 'gainStepDb',
@@ -158,9 +158,10 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'ikusi-szb-148',
-    family: 'monocanal_uhf',
+    family: 'monocanal',
     manufacturer: 'Ikusi',
-    reference: 'SZB-148 (Ref. 2246)',
+    reference: '2246',
+    commercialName: 'SZB-148',
     nameCa: 'Amplificador monocanal alta selectivitat Ikusi SZB-148',
     nameEs: 'Amplificador monocanal alta selectividad Ikusi SZB-148',
     descriptionCa:
@@ -268,7 +269,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
         consultedAt: CONSULTED_AT,
       },
       {
-        field: 'requires75OhmTerminationWhenUnused',
+        field: 'ports',
         value: 'Obligatori 75 Ω als ports lliures',
         unit: 'Ω',
         documentCode: 'Catalogue Ikusi Multimedia 2017',
@@ -307,7 +308,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'did-mono-uhf48',
-    family: 'monocanal_uhf',
+    family: 'monocanal',
     manufacturer: 'DIDÀCTIC',
     reference: 'DID-MONO-UHF48',
     nameCa: 'Amplificador monocanal didàctic UHF C21–48 (DID-MONO-UHF48)',
@@ -350,7 +351,7 @@ export const MONOCANAL_UHF_ITEMS: CatalogEquipmentModel[] = [
   },
   {
     id: 'did-mono-sel52',
-    family: 'monocanal_uhf',
+    family: 'monocanal',
     manufacturer: 'DIDÀCTIC',
     reference: 'DID-MONO-SEL52',
     nameCa: 'Amplificador monocanal didàctic alta selectivitat (112 dBµV)',
@@ -424,7 +425,8 @@ function bandModule(opts: {
   });
   return {
     id: opts.id,
-    family: 'monocanal_uhf',
+    family: 'monocanal',
+    subtype: 'band_amplifier',
     manufacturer: 'Televés',
     reference: opts.reference,
     nameCa: opts.nameCa,

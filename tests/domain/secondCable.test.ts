@@ -64,4 +64,77 @@ describe('Sortida a la xarxa de distribució amb dos cables (MATV+SAT1 i MATV+SA
     });
     expect(rule?.status).toBe('no_compleix');
   });
+
+  it('connectar únicament rf_in_2 emet missing_second_cable però no un fals disconnected_path', () => {
+    const project = buildPractica01ReferenceProject('Alumne Només Cable 2', '2n STI A');
+    const onlyCable2: ProjectDocument = {
+      ...project,
+      links: project.links.filter((l) => !(l.targetNodeId === 'rits-out' && l.targetPortId === 'rf_in')),
+    };
+    const sim = simulateHeadend({ project: onlyCable2, scenario: PRACTICA_01_SCENARIO, catalogMap: CATALOG_BY_ID });
+    expect(sim.wiringErrors.some((w) => w.code === 'missing_second_cable')).toBe(true);
+    expect(sim.wiringErrors.some((w) => w.code === 'disconnected_path')).toBe(false);
+    expect(sim.headendOutputPointId).toBe('rits-out:rf_in_2');
+  });
+
+  it('avalua maxInput/maxOutput sobre forcedChannel amb avaria altered_config i un enllaç invàlid no oculta unterminated_75ohm', () => {
+    const base = buildPractica01ReferenceProject('Alumne Avaria', '2n STI A');
+    // mono-1 té canal 22, però forcedChannel el força a C28 (mateix canal que mono-2 -> sobrecàrrega o avaluació en C28)
+    const withAltered: ProjectDocument = {
+      ...base,
+      activeFaults: [
+        {
+          id: 'fault-ch',
+          type: 'altered_config',
+          targetNodeId: 'mono-1',
+          forcedChannel: 28,
+          forcedGainDb: 50,
+        },
+      ],
+    };
+    const simAltered = simulateHeadend({
+      project: withAltered,
+      scenario: PRACTICA_01_SCENARIO,
+      catalogMap: CATALOG_BY_ID,
+    });
+    const evalAltered = evaluateProject({
+      project: withAltered,
+      scenario: PRACTICA_01_SCENARIO,
+      catalogMap: CATALOG_BY_ID,
+      simulation: simAltered,
+      profile: loadIctProfileForDate(PRACTICA_01_SCENARIO.statementDate),
+    });
+    const outRule = evalAltered.rules.find((r) => r.id === 'equip_max_output_mono-1');
+    expect(outRule?.channel).toBe(28);
+    expect(outRule?.measuredValue).not.toBeNull();
+
+    // Treiem load-in i hi posem un enllaç invàlid RF->CC: no ha d'amagar l'avís unterminated_75ohm
+    const withoutLoadIn: ProjectDocument = {
+      ...base,
+      nodes: base.nodes.filter((n) => n.id !== 'load-in'),
+      links: base.links.map((l) =>
+        l.targetNodeId === 'load-in'
+          ? {
+              id: l.id,
+              sourceNodeId: 'mono-4',
+              sourcePortId: 'rf_in_b',
+              targetNodeId: 'psu-1',
+              targetPortId: 'dc_out',
+              linkType: 'coax_rg6',
+            }
+          : l,
+      ),
+    };
+    const simBadLink = simulateHeadend({
+      project: withoutLoadIn,
+      scenario: PRACTICA_01_SCENARIO,
+      catalogMap: CATALOG_BY_ID,
+    });
+    expect(simBadLink.wiringErrors.some((w) => w.code === 'rf_dc_cross')).toBe(true);
+    expect(
+      simBadLink.wiringErrors.some(
+        (w) => w.code === 'unterminated_75ohm' && w.nodeId === 'mono-4' && w.portId === 'rf_in_b',
+      ),
+    ).toBe(true);
+  });
 });

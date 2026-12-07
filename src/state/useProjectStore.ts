@@ -1,6 +1,7 @@
-import { flipZBridgeChain } from '../domain/rack/zBridges';
+import { RITS_FIXED_OUTPUT_Y } from '../components/physical/ritsRoom';
+import { alignFreeNodeForZBridge, flipZBridgeChain } from '../domain/rack/zBridges';
 import React, { createContext, useCallback, useContext, useMemo, useReducer } from 'react';
-import { CATALOG_MAP } from '../catalog';
+import { CATALOG_MAP, isSplitterSubtype } from '../catalog';
 import type {
   ActionLogEntry,
   ActionLogType,
@@ -103,7 +104,7 @@ function roundToStep(value: number, step: number): number {
 }
 
 function defaultSettingsForModel(model: CatalogEquipmentModel): NodeSettings {
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     const minCh = model.rfSpecs.channelsSupported?.[0] ?? 21;
     const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [20, 48];
     const nominal = model.rfSpecs.nominalGainDb ?? maxGain;
@@ -112,6 +113,20 @@ function defaultSettingsForModel(model: CatalogEquipmentModel): NodeSettings {
       channel: minCh,
       gainDb: clamp(nominal, minGain, maxGain),
     };
+  }
+  if (model.family === 'broadband') {
+    const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [0, 50];
+    const nominal = model.rfSpecs.nominalGainDb ?? maxGain;
+    return { gainDb: clamp(nominal, minGain, maxGain) };
+  }
+  if (model.family === 'programmable') {
+    if (model.rfSpecs.targetOutputRangeDbuv) {
+      const [minOut, maxOut] = model.rfSpecs.targetOutputRangeDbuv;
+      return { targetOutputDbuv: clamp(100, minOut, maxOut) };
+    }
+    const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [20, 60];
+    const nominal = model.rfSpecs.nominalGainDb ?? maxGain;
+    return { gainDb: clamp(nominal, minGain, maxGain) };
   }
   if (model.subtype === 'attenuator_variable') {
     const [minAtt] = model.rfSpecs.variableAttenuationRangeDb ?? [0, 20];
@@ -130,15 +145,25 @@ function sanitizeNodeSettings(
   const next: NodeSettings = { ...current, ...patch };
   if (!model) return next;
 
-  if (model.family === 'monocanal_uhf') {
-    if (next.channel !== undefined) {
+  if (
+    model.family === 'monocanal' ||
+    model.family === 'broadband' ||
+    model.family === 'programmable'
+  ) {
+    if (model.family === 'monocanal' && next.channel !== undefined) {
       const [minCh, maxCh] = model.rfSpecs.channelsSupported ?? [21, 48];
       next.channel = Math.round(clamp(next.channel, minCh, maxCh));
     }
     if (next.gainDb !== undefined) {
-      const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [0, 60];
+      const [minGain, maxGain] = model.rfSpecs.gainRegulationRangeDb ?? [0, 80];
       const step = model.rfSpecs.gainStepDb ?? 0.5;
       next.gainDb = Number(roundToStep(clamp(next.gainDb, minGain, maxGain), step).toFixed(2));
+    }
+    if (next.targetOutputDbuv !== undefined && model.rfSpecs.targetOutputRangeDbuv) {
+      const [minOut, maxOut] = model.rfSpecs.targetOutputRangeDbuv;
+      next.targetOutputDbuv = Number(
+        roundToStep(clamp(next.targetOutputDbuv, minOut, maxOut), 0.5).toFixed(1),
+      );
     }
   }
 
@@ -154,21 +179,36 @@ function sanitizeNodeSettings(
   return next;
 }
 
+function areNodeSettingsEqual(a: NodeSettings, b: NodeSettings): boolean {
+  return (
+    a.channel === b.channel &&
+    a.gainDb === b.gainDb &&
+    a.targetOutputDbuv === b.targetOutputDbuv &&
+    a.attenuationDb === b.attenuationDb &&
+    a.label === b.label &&
+    Boolean(a.zInSwapped) === Boolean(b.zInSwapped) &&
+    Boolean(a.zOutSwapped) === Boolean(b.zOutSwapped)
+  );
+}
+
 function nextNodeId(model: CatalogEquipmentModel, nodes: PlacedNode[]): string {
   const prefixMap: Record<string, string> = {
-    antenna_uhf: 'ant',
-    monocanal_uhf: 'mono',
-    broadband_uhf: 'ba',
-    programmable_uhf: 'prog',
+    antenna: 'ant',
+    monocanal: 'mono',
+    broadband: 'ba',
+    programmable: 'prog',
     passive:
       model.subtype === 'load_75ohm'
         ? 'load'
-        : model.subtype === 'splitter_2way'
+        : isSplitterSubtype(model.subtype)
           ? 'rep'
-          : model.subtype === 'filter_lte'
-            ? 'flt'
-            : 'atn',
+          : model.subtype === 'mixer_matv_sat'
+            ? 'mix'
+            : model.subtype === 'filter_lte'
+              ? 'flt'
+              : 'atn',
     accessory_power: model.subtype === 'rack_rail' ? 'rack' : 'psu',
+    interconnect: 'cbl',
     distribution_exit: 'rits',
   };
   const prefix = prefixMap[model.family] ?? 'eq';
@@ -192,32 +232,44 @@ function nextLinkId(links: PlacedLink[]): string {
 function defaultPositionForNewNode(
   model: CatalogEquipmentModel,
   nodes: PlacedNode[],
+  catalogMap: Record<string, CatalogEquipmentModel>,
 ): { x: number; y: number } {
   const count = nodes.length;
-  // Posicions pensades per a la vista física (mòduls T.12 de ~52 × 300 px).
-  if (model.family === 'antenna_uhf') {
+  // Posicions pensades per a la vista física dins del recinte RITS de mida fixa.
+  if (model.family === 'antenna') {
     // Fila d'antenes a l'exterior, per sobre del recinte RITS (les més altes fan ~170 px)
     const antennaCount = nodes.filter((n) => n.id.startsWith('ant')).length;
     return { x: 40 + antennaCount * 190, y: -330 };
   }
-  if (model.family === 'monocanal_uhf') {
+  if (model.family === 'monocanal') {
     const monoCount = nodes.filter((n) => n.id.startsWith('mono')).length;
     return { x: 250 + monoCount * 110, y: 60 };
   }
   if (model.rackSpec) {
     const rackCount = nodes.filter((n) => n.id.startsWith('rack')).length;
-    return { x: 230, y: 60 + rackCount * 380 };
+    return { x: 230, y: 60 + rackCount * 360 };
+  }
+  if (model.family === 'broadband' && model.rfSpecs.serviceBand === 'SAT_FI') {
+    const fiCount = nodes.filter((n) => catalogMap[n.modelId]?.rfSpecs.serviceBand === 'SAT_FI').length;
+    return { x: 1150, y: 60 + fiCount * 170 };
+  }
+  if (model.family === 'broadband' || model.family === 'programmable') {
+    const ampCount = nodes.filter((n) => {
+      const m = catalogMap[n.modelId];
+      return (m?.family === 'broadband' || m?.family === 'programmable') && !m.rfSpecs.serviceBand;
+    }).length;
+    return { x: 260 + ampCount * 240, y: 80 };
   }
   if (model.family === 'accessory_power') {
     return { x: 250, y: 430 };
   }
-  if (model.subtype === 'splitter_2way') {
-    // Repartidor just per sobre de la sortida: d'aquí surten els dos cables de distribució
-    return { x: 262, y: 440 };
+  if (isSplitterSubtype(model.subtype) || model.subtype === 'mixer_matv_sat') {
+    // Mesclador/repartidor just per sobre de la sortida RITS
+    return { x: 485, y: 545 };
   }
   if (model.family === 'distribution_exit') {
-    // Sota el bastidor: el tub corrugat travessa la paret inferior del RITS
-    return { x: 250, y: 570 };
+    // El tub corrugat travessa la paret inferior fixa del RITS
+    return { x: 520, y: RITS_FIXED_OUTPUT_Y };
   }
   return { x: 400 + (count % 5) * 100, y: 430 + Math.floor(count / 5) * 90 };
 }
@@ -313,6 +365,7 @@ export type ProjectStoreAction =
       modelId: string;
       position?: { x: number; y: number };
       mount?: { rackNodeId: string; slot: number };
+      autoDirectFTarget?: { targetNodeId: string; targetPortId: string };
     }
   | { type: 'MOVE_TO_SLOT'; nodeId: string; slot: number }
   | { type: 'FLIP_Z_BRIDGE'; linkId: string }
@@ -320,7 +373,7 @@ export type ProjectStoreAction =
   | { type: 'COMMIT_NODE_MOVE'; nodeId: string; fromPosition: { x: number; y: number }; toPosition: { x: number; y: number } }
   | { type: 'NUDGE_NODE'; nodeId: string; dx: number; dy: number }
   | { type: 'REMOVE_EQUIPMENT'; nodeId: string }
-  | { type: 'COMMIT_VALID_LINK'; link: PlacedLink; summaryCa: string }
+  | { type: 'COMMIT_VALID_LINK'; link: PlacedLink; summaryCa: string; nodes?: PlacedNode[] }
   | { type: 'REMOVE_LINK'; linkId: string }
   | { type: 'UPDATE_LINK_LENGTH'; linkId: string; lengthMeters: number }
   | {
@@ -329,6 +382,7 @@ export type ProjectStoreAction =
       patch: Partial<NodeSettings>;
       recordHistory?: boolean;
       logChange?: boolean;
+      pastSnapshot?: ProjectDocument;
     }
   | {
       type: 'RECORD_MEASUREMENT';
@@ -409,7 +463,8 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         if (!model) return state;
 
         const id = nextNodeId(model, state.project.nodes);
-        const position = action.position ?? defaultPositionForNewNode(model, state.project.nodes);
+        const position =
+          action.position ?? defaultPositionForNewNode(model, state.project.nodes, deps.catalogMap);
         const settings = defaultSettingsForModel(model);
         const newNode: PlacedNode = {
           id,
@@ -418,15 +473,61 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
           settings,
           ...(action.mount ? { mount: action.mount } : {}),
         };
+        const candidateNodes = [...state.project.nodes, newNode];
+        let nextLinks = state.project.links;
+        let autoLinkedMsg = '';
+
+        if (action.autoDirectFTarget && model.subtype === 'load_75ohm') {
+          const loadPort = model.ports[0];
+          if (loadPort) {
+            const linkId = nextLinkId(state.project.links);
+            const attempt = (src: [string, string], dst: [string, string]): PlacedLink => ({
+              id: linkId,
+              sourceNodeId: src[0],
+              sourcePortId: src[1],
+              targetNodeId: dst[0],
+              targetPortId: dst[1],
+              linkType: 'direct_f',
+            });
+            const tgt: [string, string] = [
+              action.autoDirectFTarget.targetNodeId,
+              action.autoDirectFTarget.targetPortId,
+            ];
+            const ld: [string, string] = [id, loadPort.id];
+            const forward = attempt(tgt, ld);
+            const backward = attempt(ld, tgt);
+            const chosen = validateLink({
+              candidate: forward,
+              nodes: candidateNodes,
+              existingLinks: state.project.links,
+              catalogMap: deps.catalogMap,
+            }).valid
+              ? forward
+              : validateLink({
+                    candidate: backward,
+                    nodes: candidateNodes,
+                    existingLinks: state.project.links,
+                    catalogMap: deps.catalogMap,
+                  }).valid
+                ? backward
+                : null;
+            if (chosen) {
+              nextLinks = [...state.project.links, chosen];
+              autoLinkedMsg = ` i roscada a ${tgt[0]}:${tgt[1]}`;
+            }
+          }
+        }
+
         const nextProject: ProjectDocument = {
           ...state.project,
-          nodes: [...state.project.nodes, newNode],
+          nodes: candidateNodes,
+          links: nextLinks,
           actionLog: appendLog(
             state.project.actionLog,
             'equipment_added',
             action.mount
               ? `Muntat ${model.nameCa} (${model.reference}) com a "${id}" al bastidor "${action.mount.rackNodeId}", posició ${action.mount.slot + 1}.`
-              : `Afegit ${model.nameCa} (${model.reference}) com a "${id}".`,
+              : `Afegit ${model.nameCa} (${model.reference}) com a "${id}"${autoLinkedMsg}.`,
             { nodeId: id, modelId: model.id },
           ),
         };
@@ -482,15 +583,21 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
 
       case 'SET_NODES_POSITIONS_LIVE': {
         const posMap = new Map(action.updates.map((u) => [u.id, u.position]));
-        const nextNodes = state.project.nodes.map((node) => {
-          const updatedPos = posMap.get(node.id);
-          return updatedPos ? { ...node, position: updatedPos } : node;
-        });
-        const nextProject: ProjectDocument = {
-          ...state.project,
-          nodes: nextNodes,
+        const nextNodes = syncMountedPositions(
+          state.project.nodes.map((node) => {
+            const updatedPos = posMap.get(node.id);
+            return updatedPos ? { ...node, position: updatedPos } : node;
+          }),
+          deps.catalogMap,
+        );
+        return {
+          ...state,
+          project: {
+            ...state.project,
+            nodes: nextNodes,
+          },
+          importError: null,
         };
-        return commitWithoutHistory(nextProject);
       }
 
       case 'COMMIT_NODE_MOVE': {
@@ -547,6 +654,23 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         for (const n of state.project.nodes) {
           if (n.mount?.rackNodeId === action.nodeId) removedIds.add(n.id);
         }
+        // També retirem les càrregues de 75 Ω roscades exclusivament a equips eliminats.
+        for (const n of state.project.nodes) {
+          if (removedIds.has(n.id)) continue;
+          if (deps.catalogMap[n.modelId]?.subtype !== 'load_75ohm') continue;
+          const nodeLinks = state.project.links.filter(
+            (l) => l.sourceNodeId === n.id || l.targetNodeId === n.id,
+          );
+          if (
+            nodeLinks.length > 0 &&
+            nodeLinks.every((l) => {
+              const otherId = l.sourceNodeId === n.id ? l.targetNodeId : l.sourceNodeId;
+              return l.linkType === 'direct_f' && removedIds.has(otherId);
+            })
+          ) {
+            removedIds.add(n.id);
+          }
+        }
         const remainingLinks = state.project.links.filter(
           (l) => !removedIds.has(l.sourceNodeId) && !removedIds.has(l.targetNodeId),
         );
@@ -571,6 +695,7 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
       case 'COMMIT_VALID_LINK': {
         const nextProject: ProjectDocument = {
           ...state.project,
+          ...(action.nodes ? { nodes: action.nodes } : {}),
           links: [...state.project.links, action.link],
           actionLog: appendLog(state.project.actionLog, 'link_created', action.summaryCa, {
             linkId: action.link.id,
@@ -598,7 +723,7 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
 
       case 'UPDATE_LINK_LENGTH': {
         const target = state.project.links.find((l) => l.id === action.linkId);
-        if (!target) return state;
+        if (!target || !Number.isFinite(action.lengthMeters)) return state;
         const cleanLen = Math.max(0.5, Number(action.lengthMeters.toFixed(1)));
         const nextProject: ProjectDocument = {
           ...state.project,
@@ -620,6 +745,15 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         if (!target) return state;
         const model = deps.catalogMap[target.modelId];
         const nextSettings = sanitizeNodeSettings(model, target.settings, action.patch);
+        const snapshot = action.pastSnapshot ?? state.project;
+        const snapshotNode = snapshot.nodes.find((n) => n.id === action.nodeId);
+        if (
+          action.recordHistory !== false &&
+          snapshotNode &&
+          areNodeSettingsEqual(snapshotNode.settings, nextSettings)
+        ) {
+          return state;
+        }
         const nextProject: ProjectDocument = {
           ...state.project,
           nodes: state.project.nodes.map((n) =>
@@ -634,6 +768,9 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
                   `Ajustat ${model?.nameCa ?? target.modelId} ("${target.id}"): ${[
                     nextSettings.channel !== undefined ? `C${nextSettings.channel}` : null,
                     nextSettings.gainDb !== undefined ? `G=${nextSettings.gainDb} dB` : null,
+                    nextSettings.targetOutputDbuv !== undefined
+                      ? `Sout=${nextSettings.targetOutputDbuv} dBµV`
+                      : null,
                     nextSettings.attenuationDb !== undefined
                       ? `A=${nextSettings.attenuationDb} dB`
                       : null,
@@ -645,7 +782,7 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
         };
         return action.recordHistory === false
           ? commitWithoutHistory(nextProject)
-          : commitWithHistory(nextProject);
+          : commitWithHistory(nextProject, snapshot);
       }
 
       case 'RECORD_MEASUREMENT': {
@@ -766,6 +903,7 @@ export interface ProjectStoreContextValue {
     modelId: string,
     position?: { x: number; y: number },
     preferredMount?: { rackNodeId: string; slot: number },
+    autoDirectFTarget?: { targetNodeId: string; targetPortId: string },
   ) => { ok: boolean; errorMessage?: string };
   moveToSlot: (nodeId: string, slot: number) => void;
   flipZBridge: (linkId: string) => void;
@@ -791,7 +929,7 @@ export interface ProjectStoreContextValue {
   updateNodeSettings: (
     nodeId: string,
     patch: Partial<NodeSettings>,
-    options?: { recordHistory?: boolean; logChange?: boolean },
+    options?: { recordHistory?: boolean; logChange?: boolean; pastSnapshot?: ProjectDocument },
   ) => void;
   recordMeasurement: (
     pointId: string,
@@ -831,6 +969,7 @@ export const ProjectStoreProvider: React.FC<{
       modelId: string,
       position?: { x: number; y: number },
       preferredMount?: { rackNodeId: string; slot: number },
+      autoDirectFTarget?: { targetNodeId: string; targetPortId: string },
     ) => {
       const model = deps.catalogMap[modelId];
       if (!model) return { ok: false, errorMessage: 'Model de catàleg inexistent.' };
@@ -853,7 +992,7 @@ export const ProjectStoreProvider: React.FC<{
         dispatch({ type: 'ADD_EQUIPMENT', modelId, position, mount });
         return { ok: true };
       }
-      dispatch({ type: 'ADD_EQUIPMENT', modelId, position });
+      dispatch({ type: 'ADD_EQUIPMENT', modelId, position, autoDirectFTarget });
       return { ok: true };
     },
     [deps.catalogMap, state.project.nodes],
@@ -939,12 +1078,34 @@ export const ProjectStoreProvider: React.FC<{
           : {}),
       };
 
-      const validation = validateLink({
+      let validation = validateLink({
         candidate: newLink,
         nodes: state.project.nodes,
         existingLinks: state.project.links,
         catalogMap: deps.catalogMap,
       });
+      let alignedNodes: PlacedNode[] | undefined;
+
+      if (!validation.valid && newLink.linkType === 'bridge_z') {
+        const candidateNodes = alignFreeNodeForZBridge(
+          state.project.nodes,
+          state.project.links,
+          newLink,
+          deps.catalogMap,
+        );
+        if (candidateNodes) {
+          const retry = validateLink({
+            candidate: newLink,
+            nodes: candidateNodes,
+            existingLinks: state.project.links,
+            catalogMap: deps.catalogMap,
+          });
+          if (retry.valid) {
+            validation = retry;
+            alignedNodes = candidateNodes;
+          }
+        }
+      }
 
       if (!validation.valid) {
         return {
@@ -963,7 +1124,12 @@ export const ProjectStoreProvider: React.FC<{
       };
 
       const summaryCa = `Connectat ${linkNames[input.linkType]}: ${sourceNode.id}:${sourcePort.labelCa} → ${targetNode.id}:${targetPort.labelCa}.`;
-      dispatch({ type: 'COMMIT_VALID_LINK', link: newLink, summaryCa });
+      dispatch({
+        type: 'COMMIT_VALID_LINK',
+        link: newLink,
+        summaryCa,
+        ...(alignedNodes ? { nodes: alignedNodes } : {}),
+      });
       return { ok: true, linkId: id };
     },
     [deps.catalogMap, state.project.links, state.project.nodes],
@@ -981,7 +1147,7 @@ export const ProjectStoreProvider: React.FC<{
     (
       nodeId: string,
       patch: Partial<NodeSettings>,
-      options?: { recordHistory?: boolean; logChange?: boolean },
+      options?: { recordHistory?: boolean; logChange?: boolean; pastSnapshot?: ProjectDocument },
     ) => {
       dispatch({
         type: 'UPDATE_NODE_SETTINGS',
@@ -989,6 +1155,7 @@ export const ProjectStoreProvider: React.FC<{
         patch,
         recordHistory: options?.recordHistory,
         logChange: options?.logChange,
+        pastSnapshot: options?.pastSnapshot,
       });
     },
     [],

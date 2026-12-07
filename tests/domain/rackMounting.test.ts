@@ -4,11 +4,13 @@ import type { PlacedLink, PlacedNode, ProjectDocument } from '../../src/contract
 import { simulateHeadend, validateLink } from '../../src/domain';
 import {
   areMountedAdjacent,
+  computeSchematicPositions,
   findFirstFreeMount,
+  schematicToPhysicalPosition,
   syncMountedPositions,
   zBusRow,
 } from '../../src/domain/rack/rackLayout';
-import { flipZBridgeChain } from '../../src/domain/rack/zBridges';
+import { alignFreeNodeForZBridge, flipZBridgeChain } from '../../src/domain/rack/zBridges';
 import { PRACTICA_01_SCENARIO } from '../../src/scenarios/practica01';
 import { buildPractica01ReferenceProject } from '../../src/scenarios/practica01Builders';
 
@@ -273,5 +275,71 @@ describe('Antenes de FM, DAB, FM + DAB i parabòlica', () => {
     expect(wrong.wiringErrors.some((w) => w.code === 'band_mismatch' && w.linkId === 'x')).toBe(true);
     const ok = simulate(withNodesAndLinks(base, [coax('y', 'ant-dab', 'fm-1')]));
     expect(ok.wiringErrors.some((w) => w.code === 'band_mismatch')).toBe(false);
+  });
+
+  it('permet terminar tots 4 ports F (inclòs rf_in_a) d’un mòdul sense antena amb càrregues de 75 Ω', () => {
+    const nodes: PlacedNode[] = [
+      rack,
+      { id: 'fi-1', modelId: 'televes-508012', position: { x: 0, y: 0 }, settings: { gainDb: 42 }, mount: { rackNodeId: 'rack-1', slot: 0 } },
+      { id: 'psu-1', modelId: 'televes-549812', position: { x: 0, y: 0 }, settings: {}, mount: { rackNodeId: 'rack-1', slot: 1 } },
+      { id: 'l1', modelId: 'televes-4061', position: { x: 0, y: 0 }, settings: {} },
+      { id: 'l2', modelId: 'televes-4061', position: { x: 0, y: 0 }, settings: {} },
+      { id: 'l3', modelId: 'televes-4061', position: { x: 0, y: 0 }, settings: {} },
+      { id: 'l4', modelId: 'televes-4061', position: { x: 0, y: 0 }, settings: {} },
+    ];
+    const links: PlacedLink[] = [
+      { id: 'c1', sourceNodeId: 'fi-1', sourcePortId: 'rf_in_a', targetNodeId: 'l1', targetPortId: 'rf_term', linkType: 'direct_f' },
+      { id: 'c2', sourceNodeId: 'fi-1', sourcePortId: 'rf_in_b', targetNodeId: 'l2', targetPortId: 'rf_term', linkType: 'direct_f' },
+      { id: 'c3', sourceNodeId: 'fi-1', sourcePortId: 'rf_out_a', targetNodeId: 'l3', targetPortId: 'rf_term', linkType: 'direct_f' },
+      { id: 'c4', sourceNodeId: 'fi-1', sourcePortId: 'rf_out_b', targetNodeId: 'l4', targetPortId: 'rf_term', linkType: 'direct_f' },
+      { id: 'p1', sourceNodeId: 'psu-1', sourcePortId: 'dc_out', targetNodeId: 'fi-1', targetPortId: 'dc_in', linkType: 'dc_power', catalogModelId: 'did-pont-pwr' },
+    ];
+    for (const link of links) {
+      expect(validateLink({ candidate: link, nodes, existingLinks: [], catalogMap }).valid).toBe(true);
+    }
+    const sim = simulate(withNodesAndLinks(nodes, links));
+    expect(sim.wiringErrors.some((w) => w.code === 'unterminated_75ohm')).toBe(false);
+  });
+
+  it('permet ampliar una cadena de ponts Z girada cap a un tercer mòdul lliure amb alignFreeNodeForZBridge', () => {
+    const m1 = { ...mono('m1', 0, 22), settings: { channel: 22, gainDb: 40, zInSwapped: true } };
+    const m2 = { ...mono('m2', 1, 28), settings: { channel: 28, gainDb: 40, zInSwapped: true } };
+    const m3 = mono('m3', 2, 35);
+    const nodes = syncMountedPositions([rack, m1, m2, m3], catalogMap);
+    const existingLinks: PlacedLink[] = [
+      { id: 'z1', sourceNodeId: 'm1', sourcePortId: 'rf_in_b', targetNodeId: 'm2', targetPortId: 'rf_in_a', linkType: 'bridge_z', catalogModelId: 'televes-5074' },
+    ];
+    const candidate: PlacedLink = {
+      id: 'z2',
+      sourceNodeId: 'm2',
+      sourcePortId: 'rf_in_b',
+      targetNodeId: 'm3',
+      targetPortId: 'rf_in_a',
+      linkType: 'bridge_z',
+      catalogModelId: 'televes-5074',
+    };
+    const aligned = alignFreeNodeForZBridge(nodes, existingLinks, candidate, catalogMap);
+    expect(aligned).not.toBeNull();
+    expect(aligned!.find((n) => n.id === 'm3')?.settings.zInSwapped).toBe(true);
+    expect(validateLink({ candidate, nodes: aligned!, existingLinks, catalogMap }).valid).toBe(true);
+  });
+
+  it('schematicToPhysicalPosition inverteix computeSchematicPositions a esquerra i dreta del bastidor', () => {
+    const nodes = syncMountedPositions(
+      [
+        { id: 'ant-1', modelId: 'televes-149221', position: { x: 40, y: -330 }, settings: {} },
+        { ...rack, position: { x: 230, y: 60 } },
+        mono('m1', 0, 22),
+        mono('m2', 1, 28),
+        { id: 'rits-out', modelId: 'rits-dist-out', position: { x: 520, y: 570 }, settings: {} },
+      ],
+      catalogMap,
+    );
+    const schematicMap = computeSchematicPositions(nodes, catalogMap);
+    const antSch = schematicMap.get('ant-1')!;
+    const ritsSch = schematicMap.get('rits-out')!;
+    expect(ritsSch.x).toBeGreaterThan(520);
+    expect(schematicToPhysicalPosition(antSch, nodes, catalogMap)).toEqual({ x: 40, y: -330 });
+    expect(schematicToPhysicalPosition(ritsSch, nodes, catalogMap)).toEqual({ x: 520, y: 570 });
   });
 });

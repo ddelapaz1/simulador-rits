@@ -36,7 +36,7 @@ function makeIctCatalog(): Record<string, CatalogEquipmentModel> {
 
   const ant: CatalogEquipmentModel = {
     id: 'ant-17',
-    family: 'antenna_uhf',
+    family: 'antenna',
     manufacturer: 'Test',
     reference: 'ANT-17',
     nameCa: 'Antena UHF',
@@ -64,7 +64,7 @@ function makeIctCatalog(): Record<string, CatalogEquipmentModel> {
 
   const bbNoDoc: CatalogEquipmentModel = {
     id: 'bb-nodoc',
-    family: 'broadband_uhf',
+    family: 'broadband',
     manufacturer: 'Test',
     reference: 'BB-NODOC',
     nameCa: 'Banda ampla sense garantia >=30 preses',
@@ -203,7 +203,7 @@ function runScenarioEval(opts: {
       mandatory: true,
     })),
     outletLossProfiles: opts.outletLosses,
-    allowedFamilies: ['antenna_uhf', 'broadband_uhf', 'distribution_exit'],
+    allowedFamilies: ['antenna', 'broadband', 'distribution_exit'],
     curriculumCriteriaIds: ['2.2'],
     objectivesCa: [],
   };
@@ -380,7 +380,7 @@ describe('ICT Regulatory Profile Loader and Evaluator', () => {
         { muxId: 'low', label: 'C21', channel: 21, nature: 'COFDM-TV', baseLevelDbuv: 55.0, targetHeadendOutputDbuv: 85.1, toleranceDb: 2, mandatory: true },
         { muxId: 'high', label: 'C48', channel: 48, nature: 'COFDM-TV', baseLevelDbuv: 60.9, targetHeadendOutputDbuv: 91.0, toleranceDb: 2, mandatory: true },
       ],
-      allowedFamilies: ['antenna_uhf', 'broadband_uhf', 'distribution_exit'],
+      allowedFamilies: ['antenna', 'broadband', 'distribution_exit'],
       curriculumCriteriaIds: ['2.2'],
       objectivesCa: [],
     };
