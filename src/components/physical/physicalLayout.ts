@@ -1,3 +1,4 @@
+import { isSplitterSubtype } from '../../catalog/classify';
 import type { CatalogEquipmentModel, NodeSettings, PortSpec } from '../../contracts';
 
 /**
@@ -21,7 +22,7 @@ export type FaceplateKind =
   | 'antenna_fm_dab'
   | 'antenna_dish'
   | 'load_75'
-  | 'splitter_2way'
+  | 'splitter'
   | 'mixer_matv_sat'
   | 'televes_5363'
   | 'broadband_amp'
@@ -33,10 +34,39 @@ export type FaceplateKind =
 
 export type AnchorSide = 'left' | 'right' | 'top' | 'bottom';
 
+/**
+ * Com està muntat el connector F respecte de la vista frontal:
+ * - `front`: el connector mira cap a l'observador (mòduls T12/SZB): es veu de cara.
+ * - `edge`: el connector surt pel cantell de l'equip, paral·lel al frontal (repartidors,
+ *   mescladors, amplificadors de banda ampla…): es veu de perfil i el connector F del cable
+ *   hi entra lateralment, en el mateix eix. Les coordenades `x`/`y` són la punta del connector.
+ */
+export type ConnectorMount = 'front' | 'edge';
+
 export interface PortAnchor {
   x: number;
   y: number;
   side: AnchorSide;
+  mount?: ConnectorMount;
+}
+
+/** Gir que porta l'eix local (−y, cap enfora) a la direcció del cantell on surt el connector. */
+export const SIDE_ANGLE: Record<AnchorSide, number> = { top: 0, right: 90, bottom: 180, left: 270 };
+
+/** Longitud d'un connector F femella vist de perfil (femella hexagonal + rosca), en px. */
+export const EDGE_CONNECTOR_LENGTH = 14;
+/** Distància de la punta del connector al cantell del cos de l'equip. */
+const TIP_INSET = 2;
+/** Posició del cantell del cos quan hi ha connectors laterals. */
+export const EDGE_BODY_INSET = TIP_INSET + EDGE_CONNECTOR_LENGTH;
+
+function edge(x: number, y: number, side: AnchorSide): PortAnchor {
+  return { x, y, side, mount: 'edge' };
+}
+
+/** Reparteix `n` posicions dins [from, to] amb marges iguals. */
+function spread(n: number, from: number, to: number): number[] {
+  return Array.from({ length: n }, (_, i) => Math.round(from + ((to - from) * (i + 1)) / (n + 1)));
 }
 
 export interface PhysicalLayout {
@@ -70,11 +100,8 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
     }
   }
   if (model.subtype === 'load_75ohm') return 'load_75';
-  if (model.subtype === 'splitter_2way') return 'splitter_2way';
-  if (model.subtype === 'mixer_matv_sat') {
-    // El frontal dibuixat correspon al mesclador de 2 entrades SAT; la resta usa el genèric.
-    return model.ports.some((p) => p.id === 'rf_in_sat2') ? 'mixer_matv_sat' : 'generic';
-  }
+  if (isSplitterSubtype(model.subtype)) return 'splitter';
+  if (model.subtype === 'mixer_matv_sat') return 'mixer_matv_sat';
   if (model.family === 'broadband') {
     return model.rfSpecs.serviceBand === 'SAT_FI' ? 'televes_5363' : 'broadband_amp';
   }
@@ -114,10 +141,10 @@ function genericPorts(
   const right = model.ports.filter((p) => p.role === 'rf' && !isLeft(p));
   const dc = model.ports.filter((p) => p.role === 'dc_power');
   left.forEach((p, i) => {
-    result[p.id] = { x: 6, y: (height * (i + 1)) / (left.length + 1), side: 'left' };
+    result[p.id] = edge(TIP_INSET, (height * (i + 1)) / (left.length + 1), 'left');
   });
   right.forEach((p, i) => {
-    result[p.id] = { x: width - 6, y: (height * (i + 1)) / (right.length + 1), side: 'right' };
+    result[p.id] = edge(width - TIP_INSET, (height * (i + 1)) / (right.length + 1), 'right');
   });
   dc.forEach((p, i) => {
     result[p.id] = {
@@ -173,39 +200,50 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         height: 46,
         ports: { rf_term: { x: 11, y: 8, side: 'top' } },
       };
-    case 'splitter_2way':
-      return {
-        kind,
-        width: 78,
-        height: 70,
-        ports: {
-          rf_in: { x: 39, y: 9, side: 'top' },
-          rf_out_1: { x: 20, y: 61, side: 'bottom' },
-          rf_out_2: { x: 58, y: 61, side: 'bottom' },
-        },
-      };
-    case 'mixer_matv_sat':
-      return {
-        kind,
-        width: 136,
-        height: 92,
-        ports: {
-          rf_in_sat1: { x: 28, y: 11, side: 'top' },
-          rf_in_terr: { x: 68, y: 11, side: 'top' },
-          rf_in_sat2: { x: 108, y: 11, side: 'top' },
-          rf_out_1: { x: 44, y: 81, side: 'bottom' },
-          rf_out_2: { x: 92, y: 81, side: 'bottom' },
-        },
-      };
+    case 'splitter': {
+      const outs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+      const width = Math.max(84, outs.length * 30 + 24);
+      const height = 80;
+      const ports: Record<string, PortAnchor> = {};
+      const inPort = model.ports.find((p) => p.role === 'rf' && p.direction === 'in');
+      if (inPort) ports[inPort.id] = edge(width / 2, TIP_INSET, 'top');
+      spread(outs.length, 0, width).forEach((x, i) => {
+        ports[outs[i].id] = edge(x, height - TIP_INSET, 'bottom');
+      });
+      return { kind, width, height, ports };
+    }
+    case 'mixer_matv_sat': {
+      // Com el Televés 740710 (ESW201LTE): entrades SAT/A · TER · SAT/B al cantell superior
+      // i sortides SAT/A+TER i SAT/B+TER al cantell inferior.
+      const twoSat = model.ports.some((p) => p.id === 'rf_in_sat2');
+      const width = twoSat ? 156 : 116;
+      const height = 116;
+      const top = TIP_INSET;
+      const bottom = height - TIP_INSET;
+      const ports: Record<string, PortAnchor> = twoSat
+        ? {
+            rf_in_sat1: edge(38, top, 'top'),
+            rf_in_terr: edge(78, top, 'top'),
+            rf_in_sat2: edge(118, top, 'top'),
+            rf_out_1: edge(38, bottom, 'bottom'),
+            rf_out_2: edge(118, bottom, 'bottom'),
+          }
+        : {
+            rf_in_sat1: edge(36, top, 'top'),
+            rf_in_terr: edge(80, top, 'top'),
+            rf_out_1: edge(58, bottom, 'bottom'),
+          };
+      return { kind, width, height, ports };
+    }
     case 'televes_5363':
       return {
         kind,
         width: 196,
         height: 132,
         ports: {
-          rf_in_terr: { x: 52, y: 12, side: 'top' },
-          rf_in_sat: { x: 144, y: 12, side: 'top' },
-          rf_out: { x: 98, y: 120, side: 'bottom' },
+          rf_in_terr: edge(52, TIP_INSET, 'top'),
+          rf_in_sat: edge(144, TIP_INSET, 'top'),
+          rf_out: edge(98, 132 - TIP_INSET, 'bottom'),
         },
       };
     case 'broadband_amp': {
@@ -215,10 +253,10 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
       const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
       const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
       inPorts.forEach((p, i) => {
-        ports[p.id] = { x: Math.round((width * (i + 1)) / (inPorts.length + 1)), y: 12, side: 'top' };
+        ports[p.id] = edge(Math.round((width * (i + 1)) / (inPorts.length + 1)), TIP_INSET, 'top');
       });
       outPorts.forEach((p, i) => {
-        ports[p.id] = { x: Math.round((width * (i + 1)) / (outPorts.length + 1)), y: height - 12, side: 'bottom' };
+        ports[p.id] = edge(Math.round((width * (i + 1)) / (outPorts.length + 1)), height - TIP_INSET, 'bottom');
       });
       return { kind, width, height, ports };
     }
@@ -229,10 +267,10 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
       const inPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'in');
       const outPorts = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
       inPorts.forEach((p, i) => {
-        ports[p.id] = { x: Math.round((width * (i + 1)) / (inPorts.length + 1)), y: 12, side: 'top' };
+        ports[p.id] = edge(Math.round((width * (i + 1)) / (inPorts.length + 1)), TIP_INSET, 'top');
       });
       outPorts.forEach((p, i) => {
-        ports[p.id] = { x: Math.round((width * (i + 1)) / (outPorts.length + 1)), y: height - 12, side: 'bottom' };
+        ports[p.id] = edge(Math.round((width * (i + 1)) / (outPorts.length + 1)), height - TIP_INSET, 'bottom');
       });
       return { kind, width, height, ports };
     }
@@ -242,8 +280,8 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         width: 86,
         height: 52,
         ports: {
-          rf_in: { x: 8, y: 26, side: 'left' },
-          rf_out: { x: 78, y: 26, side: 'right' },
+          rf_in: edge(TIP_INSET, 26, 'left'),
+          rf_out: edge(86 - TIP_INSET, 26, 'right'),
         },
       };
     case 'attenuator_fixed':
@@ -252,8 +290,8 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         width: 86,
         height: 28,
         ports: {
-          rf_in: { x: 8, y: 14, side: 'left' },
-          rf_out: { x: 78, y: 14, side: 'right' },
+          rf_in: edge(TIP_INSET, 14, 'left'),
+          rf_out: edge(86 - TIP_INSET, 14, 'right'),
         },
       };
     case 'rits_output':

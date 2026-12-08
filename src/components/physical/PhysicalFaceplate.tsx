@@ -1,6 +1,13 @@
 import React, { useId } from 'react';
 import type { CatalogEquipmentModel, NodeSettings } from '../../contracts';
-import { getPhysicalLayout, type PhysicalLayout } from './physicalLayout';
+import {
+  EDGE_BODY_INSET,
+  EDGE_CONNECTOR_LENGTH,
+  getPhysicalLayout,
+  SIDE_ANGLE,
+  type PhysicalLayout,
+  type PortAnchor,
+} from './physicalLayout';
 
 /**
  * Vista frontal 2D dels equips (dibuix vectorial propi, orientatiu).
@@ -24,6 +31,7 @@ interface Ids {
   body: string;
   plate: string;
   zamak: string;
+  cyl: string;
 }
 
 const Defs: React.FC<{ ids: Ids; bodyTop: string; bodyBottom: string }> = ({
@@ -52,6 +60,12 @@ const Defs: React.FC<{ ids: Ids; bodyTop: string; bodyBottom: string }> = ({
       <stop offset="0%" stopColor="#f4f5f6" />
       <stop offset="50%" stopColor="#d4d7db" />
       <stop offset="100%" stopColor="#eceef0" />
+    </linearGradient>
+    <linearGradient id={ids.cyl} x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stopColor="#6b7280" />
+      <stop offset="30%" stopColor="#f3f4f6" />
+      <stop offset="55%" stopColor="#c4c9cf" />
+      <stop offset="100%" stopColor="#59606a" />
     </linearGradient>
     <linearGradient id={ids.zamak} x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stopColor="#e5e7ea" />
@@ -82,6 +96,62 @@ const FConnector: React.FC<{ cx: number; cy: number; r: number; ids: Ids }> = ({
     </g>
   );
 };
+
+/**
+ * Connector F femella vist de perfil (equip mirat de front): la base hexagonal surt del
+ * cantell de l'equip i la rosca de 3/8" apunta cap enfora, paral·lela al frontal.
+ * Marc local: punta a (0, 0) i base a (0, L); el connector del cable hi entra pel mateix eix.
+ */
+const FConnectorSide: React.FC<{ anchor: PortAnchor; ids: Ids }> = ({ anchor, ids }) => {
+  const L = EDGE_CONNECTOR_LENGTH;
+  const nutH = 4.6;
+  const threadEnd = L - nutH;
+  const threads: number[] = [];
+  for (let y = 1.4; y < threadEnd - 0.4; y += 1.45) threads.push(y);
+  return (
+    <g transform={`translate(${anchor.x} ${anchor.y}) rotate(${SIDE_ANGLE[anchor.side]})`}>
+      {/* femella hexagonal de la base (dues cares visibles) */}
+      <rect x={-6.8} y={threadEnd} width={13.6} height={nutH + 1.2} rx={0.6} fill={`url(#${ids.cyl})`} stroke="#3f454d" strokeWidth={0.55} />
+      <line x1={-2.3} y1={threadEnd} x2={-2.3} y2={L + 1.2} stroke="#6b7280" strokeWidth={0.45} />
+      <line x1={2.3} y1={threadEnd} x2={2.3} y2={L + 1.2} stroke="#6b7280" strokeWidth={0.45} />
+      {/* cos roscat */}
+      <rect x={-4.6} y={0} width={9.2} height={threadEnd} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.5} />
+      {threads.map((y) => (
+        <line key={y} x1={-4.6} y1={y + 0.55} x2={4.6} y2={y} stroke="#5b636c" strokeWidth={0.45} />
+      ))}
+      {/* boca: dielèctric blanc */}
+      <rect x={-2.4} y={-0.5} width={4.8} height={0.9} rx={0.3} fill="#f8fafc" stroke="#9ca3af" strokeWidth={0.3} />
+    </g>
+  );
+};
+
+/** Dibuixa de perfil tots els connectors F muntats al cantell de l'equip. */
+const EdgeConnectors: React.FC<{ layout: PhysicalLayout; ids: Ids }> = ({ layout, ids }) => (
+  <g>
+    {Object.entries(layout.ports)
+      .filter(([, p]) => p.mount === 'edge')
+      .map(([id, p]) => (
+        <FConnectorSide key={id} anchor={p} ids={ids} />
+      ))}
+  </g>
+);
+
+/** Serigrafia de port (caixa amb fletxa): entrada oberta per dalt, sortida oberta per baix. */
+const PortGlyph: React.FC<{ x: number; y: number; output?: boolean }> = ({ x, y, output = false }) => (
+  <g transform={`translate(${x - 3.5} ${y - 4.5})`} fill="none" stroke="#111827" strokeWidth={0.9}>
+    {output ? (
+      <>
+        <path d="M 0 9 V 0 H 7 V 9" />
+        <path d="M 3.5 2 V 9.5 M 1.8 7.6 L 3.5 9.5 L 5.2 7.6" />
+      </>
+    ) : (
+      <>
+        <path d="M 0 0 V 8 H 7 V 0" />
+        <path d="M 3.5 0 V 6.4 M 1.8 4.6 L 3.5 6.4 L 5.2 4.6" />
+      </>
+    )}
+  </g>
+);
 
 /** Icona de sortida (caixa amb fletxa) com la serigrafia dels mòduls. */
 const ExitIcon: React.FC<{ x: number; y: number; color?: string }> = ({ x, y, color = '#f3f4f6' }) => (
@@ -690,70 +760,128 @@ const Load75: React.FC<{ ids: Ids }> = ({ ids }) => (
   </g>
 );
 
-const Splitter2Way: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
-  <g>
-    <rect x={2} y={10} width={74} height={50} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
-    <Screw cx={9} cy={35} r={2.2} />
-    <Screw cx={69} cy={35} r={2.2} />
-    <FConnector cx={39} cy={9} r={7.2} ids={ids} />
-    <FConnector cx={20} cy={61} r={7.2} ids={ids} />
-    <FConnector cx={58} cy={61} r={7.2} ids={ids} />
-    <text x={39} y={25} textAnchor="middle" fontSize={4.6} fontWeight={700} fill="#1f2937">
-      IN
-    </text>
-    <text x={39} y={36} textAnchor="middle" fontSize={6} fontWeight={800} fill="#1f2937">
-      {model.manufacturer === 'DIDÀCTIC' ? 'DIDÀCTIC' : model.manufacturer}
-    </text>
-    <text x={39} y={43} textAnchor="middle" fontSize={4.6} fill="#374151">
-      {shortRef(model.reference)}
-    </text>
-    <text x={20} y={51} textAnchor="middle" fontSize={4.6} fontWeight={700} fill="#1f2937">
-      1
-    </text>
-    <text x={58} y={51} textAnchor="middle" fontSize={4.6} fontWeight={700} fill="#1f2937">
-      2
-    </text>
-  </g>
-);
+const SplitterBox: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  layout,
+  ids,
+}) => {
+  const I = EDGE_BODY_INSET;
+  const { width, height } = layout;
+  const outs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+  const brand = model.manufacturer === 'DIDÀCTIC' ? 'DIDÀCTIC' : model.manufacturer === 'Televés' ? 'Televes' : model.manufacturer;
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      <rect x={2} y={I} width={width - 4} height={height - 2 * I} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
+      <circle cx={8} cy={height / 2} r={2.2} fill="#6b7280" stroke="#374151" strokeWidth={0.5} />
+      <circle cx={width - 8} cy={height / 2} r={2.2} fill="#6b7280" stroke="#374151" strokeWidth={0.5} />
+      <rect x={14} y={I + 4} width={width - 28} height={height - 2 * I - 8} rx={1.5} fill="#f8fafc" stroke="#cbd5e1" strokeWidth={0.5} />
+      <PortGlyph x={width / 2} y={I + 10} />
+      <text x={width / 2} y={height / 2 - 1} textAnchor="middle" fontSize={7} fontWeight={800} fill="#111827">
+        {brand}
+      </text>
+      <text x={width / 2} y={height / 2 + 5} textAnchor="middle" fontSize={4.2} fill="#374151">
+        Ref. {shortRef(model.reference)}
+      </text>
+      {outs.map((p, i) => {
+        const pt = layout.ports[p.id];
+        if (!pt) return null;
+        return (
+          <g key={p.id}>
+            <PortGlyph x={pt.x} y={height - I - 10} output />
+            <text x={pt.x + 6} y={height - I - 7} fontSize={4.4} fontWeight={700} fill="#1f2937">
+              {i + 1}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+};
 
+/**
+ * Mesclador terrestre + SAT vist de front (referència: Televés 740710 / ESW201LTE): cos de
+ * zamak amb orelles de fixació, etiqueta blanca i connectors F als cantells superior
+ * (entrades) i inferior (sortides).
+ */
 const MixerMatvSat: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
   model,
   layout,
   ids,
-}) => (
-  <g>
-    <rect x={4} y={12} width={layout.width - 8} height={layout.height - 24} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.9} />
-    <rect x={8} y={34} width={layout.width - 16} height={24} rx={2} fill="#f39200" opacity={0.92} />
-    <Screw cx={12} cy={46} r={2.1} />
-    <Screw cx={layout.width - 12} cy={46} r={2.1} />
-    {Object.values(layout.ports).map((p) => (
-      <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
-    ))}
-    <text x={28} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
-      SAT 1
-    </text>
-    <text x={68} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
-      MATV
-    </text>
-    <text x={108} y={27} textAnchor="middle" fontSize={5.5} fontWeight={800} fill="#1f2937">
-      SAT 2
-    </text>
-    {/* Esquema intern MATV -> OUT1 + OUT2 */}
-    <path d="M 68 30 L 68 37 L 44 64 M 68 37 L 92 64" fill="none" stroke="#1f2937" strokeWidth={0.9} opacity={0.45} />
-    <text x={68} y={45} textAnchor="middle" fontSize={7.2} fontWeight={800} fill="#111827">
-      {model.manufacturer} {shortRef(model.reference)}
-    </text>
-    <text x={68} y={54} textAnchor="middle" fontSize={5} fontWeight={700} fill="#1f2937">
-      ICT-2 · MATV −5,5 dB
-    </text>
-    <text x={44} y={71} textAnchor="middle" fontSize={5.2} fontWeight={800} fill="#0e7490">
-      OUT 1
-    </text>
-    <text x={92} y={71} textAnchor="middle" fontSize={5.2} fontWeight={800} fill="#7c3aed">
-      OUT 2
-    </text>
-  </g>
-);
+}) => {
+  const I = EDGE_BODY_INSET;
+  const { width, height } = layout;
+  const twoSat = Boolean(layout.ports.rf_in_sat2);
+  const brand = model.manufacturer === 'Televés' ? 'Televes' : model.manufacturer;
+  const [lo, hi] = model.rfSpecs.freqRangeMhz;
+  const inputs: [string, string][] = twoSat
+    ? [['rf_in_sat1', 'SAT/A'], ['rf_in_terr', 'TER'], ['rf_in_sat2', 'SAT/B']]
+    : [['rf_in_sat1', 'SAT'], ['rf_in_terr', 'TER']];
+  const outputs: [string, string][] = twoSat
+    ? [['rf_out_1', 'SAT/A + TER'], ['rf_out_2', 'SAT/B + TER']]
+    : [['rf_out_1', 'SAT + TER']];
+  const bodyH = height - 2 * I;
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* orelles de fixació amb forat */}
+      <rect x={2} y={I + bodyH * 0.22} width={width - 4} height={bodyH * 0.56} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
+      <circle cx={7.5} cy={I + bodyH / 2} r={2.8} fill="#4b5563" stroke="#1f2937" strokeWidth={0.5} />
+      <circle cx={width - 7.5} cy={I + bodyH / 2} r={2.8} fill="#4b5563" stroke="#1f2937" strokeWidth={0.5} />
+      {/* cos */}
+      <rect x={13} y={I} width={width - 26} height={bodyH} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.9} />
+      {/* etiqueta */}
+      <rect x={19} y={I + 5} width={width - 38} height={bodyH - 10} rx={2} fill="#f8fafc" stroke="#cbd5e1" strokeWidth={0.5} />
+      {inputs.map(([id, label]) => {
+        const pt = layout.ports[id];
+        if (!pt) return null;
+        return (
+          <g key={id}>
+            <PortGlyph x={pt.x} y={I + 13} />
+            <text x={pt.x} y={I + 24} textAnchor="middle" fontSize={4.6} fontWeight={800} fill="#111827">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <text x={width / 2} y={I + 41} textAnchor="middle" fontSize={twoSat ? 15 : 12} fontWeight={800} fill="#111827" letterSpacing={-0.4}>
+        {brand}
+      </text>
+      <text x={23} y={I + 50} fontSize={4.4} fontWeight={800} fill="#111827">
+        {twoSat ? 'TER + 2 SAT MIXER' : 'TER + SAT MIXER'}
+      </text>
+      <text x={width - 23} y={I + 50} textAnchor="end" fontSize={3.9} fill="#111827">
+        {lo}-{hi} MHz
+      </text>
+      <line x1={23} y1={I + 52} x2={width - 23} y2={I + 52} stroke="#111827" strokeWidth={0.5} />
+      <text x={23} y={I + 58} fontSize={4.2} fontWeight={800} fill="#111827">
+        Ref. {shortRef(model.reference)}
+      </text>
+      {model.commercialName && (
+        <text x={width / 2 + (twoSat ? 0 : 8)} y={I + 58} fontSize={4} fill="#374151">
+          {model.commercialName}
+        </text>
+      )}
+      {outputs.map(([id, label]) => {
+        const pt = layout.ports[id];
+        if (!pt) return null;
+        return (
+          <g key={id}>
+            <text x={pt.x} y={I + 66} textAnchor="middle" fontSize={4.2} fontWeight={800} fill="#111827">
+              {label}
+            </text>
+            <PortGlyph x={pt.x} y={I + 73} output />
+          </g>
+        );
+      })}
+      {twoSat && (
+        <text x={width / 2} y={I + 74} textAnchor="middle" fontSize={8} fontWeight={600} fill="#111827">
+          CE
+        </text>
+      )}
+    </g>
+  );
+};
 
 const Televes5363Box: React.FC<{
   model: CatalogEquipmentModel;
@@ -762,21 +890,19 @@ const Televes5363Box: React.FC<{
   ids: Ids;
 }> = ({ model, settings, layout, ids }) => (
   <g>
-    <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={5} fill="#232326" stroke="#09090b" strokeWidth={1} />
-    <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
-    <rect x={10} y={18} width={layout.width - 20} height={18} fill="#f39200" />
-    <Screw cx={17} cy={110} r={2.2} />
-    <Screw cx={layout.width - 17} cy={110} r={2.2} />
-    {Object.values(layout.ports).map((p) => (
-      <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={7.2} ids={ids} />
-    ))}
-    <text x={52} y={30} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
+    <EdgeConnectors layout={layout} ids={ids} />
+    <rect x={4} y={EDGE_BODY_INSET} width={layout.width - 8} height={layout.height - 2 * EDGE_BODY_INSET} rx={5} fill="#232326" stroke="#09090b" strokeWidth={1} />
+    <rect x={10} y={21} width={layout.width - 20} height={layout.height - 42} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
+    <rect x={10} y={21} width={layout.width - 20} height={16} fill="#f39200" />
+    <Screw cx={17} cy={104} r={2.2} />
+    <Screw cx={layout.width - 17} cy={104} r={2.2} />
+    <text x={52} y={32} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
       MATV IN
     </text>
-    <text x={144} y={30} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
+    <text x={144} y={32} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
       FI SAT IN
     </text>
-    <text x={98} y={30} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#111827">
+    <text x={98} y={32} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#111827">
       T
     </text>
     <text x={54} y={53} textAnchor="middle" fontSize={8.8} fontWeight={800} fill="#111827">
@@ -796,7 +922,7 @@ const Televes5363Box: React.FC<{
     <text x={32} y={92} fontSize={4.8} fontWeight={700} fill="#1f2937">
       ON
     </text>
-    <text x={98} y={108} textAnchor="middle" fontSize={6} fontWeight={800} fill="#111827">
+    <text x={98} y={106} textAnchor="middle" fontSize={6} fontWeight={800} fill="#111827">
       OUT (MATV + FI)
     </text>
   </g>
@@ -840,17 +966,15 @@ const BroadbandAmpBox: React.FC<{
   const gain = settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 36;
   return (
     <g>
-      <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={5} fill="#26272b" stroke="#0b0b0c" strokeWidth={1} />
-      <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
-      <rect x={10} y={18} width={layout.width - 20} height={18} fill={accent} />
-      {Object.values(layout.ports).map((p) => (
-        <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
-      ))}
+      <EdgeConnectors layout={layout} ids={ids} />
+      <rect x={4} y={EDGE_BODY_INSET} width={layout.width - 8} height={layout.height - 2 * EDGE_BODY_INSET} rx={5} fill="#26272b" stroke="#0b0b0c" strokeWidth={1} />
+      <rect x={10} y={21} width={layout.width - 20} height={layout.height - 42} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
+      <rect x={10} y={21} width={layout.width - 20} height={16} fill={accent} />
       {inPorts.map((p) => {
         const pt = layout.ports[p.id];
         if (!pt) return null;
         return (
-          <text key={p.id} x={pt.x} y={30} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#ffffff">
+          <text key={p.id} x={pt.x} y={32} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#ffffff">
             {shortInputLabel(p.id)}
           </text>
         );
@@ -876,7 +1000,7 @@ const BroadbandAmpBox: React.FC<{
         const pt = layout.ports[p.id];
         if (!pt) return null;
         return (
-          <text key={p.id} x={pt.x} y={layout.height - 22} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#111827">
+          <text key={p.id} x={pt.x} y={layout.height - 25} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#111827">
             {outPorts.length > 1 ? `OUT ${idx + 1}` : 'OUT'}
           </text>
         );
@@ -900,17 +1024,15 @@ const ProgrammableHeadendBox: React.FC<{
       : `G ${(settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 55).toFixed(1)} dB`;
   return (
     <g>
-      <rect x={4} y={13} width={layout.width - 8} height={layout.height - 26} rx={6} fill="#18181b" stroke="#09090b" strokeWidth={1.1} />
-      <rect x={10} y={18} width={layout.width - 20} height={layout.height - 36} rx={3} fill="#27272a" stroke="#3f3f46" strokeWidth={0.7} />
-      <rect x={10} y={18} width={layout.width - 20} height={19} fill={accent} />
-      {Object.values(layout.ports).map((p) => (
-        <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={6.8} ids={ids} />
-      ))}
+      <EdgeConnectors layout={layout} ids={ids} />
+      <rect x={4} y={EDGE_BODY_INSET} width={layout.width - 8} height={layout.height - 2 * EDGE_BODY_INSET} rx={6} fill="#18181b" stroke="#09090b" strokeWidth={1.1} />
+      <rect x={10} y={21} width={layout.width - 20} height={layout.height - 42} rx={3} fill="#27272a" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={10} y={21} width={layout.width - 20} height={17} fill={accent} />
       {inPorts.map((p) => {
         const pt = layout.ports[p.id];
         if (!pt) return null;
         return (
-          <text key={p.id} x={pt.x} y={31} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#ffffff">
+          <text key={p.id} x={pt.x} y={33} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#ffffff">
             {shortInputLabel(p.id)}
           </text>
         );
@@ -940,7 +1062,7 @@ const ProgrammableHeadendBox: React.FC<{
         const pt = layout.ports[p.id];
         if (!pt) return null;
         return (
-          <text key={p.id} x={pt.x} y={layout.height - 23} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#e2e8f0">
+          <text key={p.id} x={pt.x} y={layout.height - 26} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#e2e8f0">
             {outPorts.length > 1 ? `OUT ${idx + 1}` : 'OUT'}
           </text>
         );
@@ -959,9 +1081,8 @@ const AttenuatorVariable: React.FC<{ model: CatalogEquipmentModel; settings?: No
   const fraction = range[1] === range[0] ? 0 : (att - range[0]) / (range[1] - range[0]);
   return (
     <g>
-      <rect x={10} y={4} width={66} height={44} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
-      <FConnector cx={8} cy={26} r={7.2} ids={ids} />
-      <FConnector cx={78} cy={26} r={7.2} ids={ids} />
+      <EdgeConnectors layout={getPhysicalLayout(model)} ids={ids} />
+      <rect x={EDGE_BODY_INSET} y={4} width={86 - 2 * EDGE_BODY_INSET} height={44} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
       <GainPot cx={43} cy={24} fraction={fraction} ids={ids} light />
       <text x={43} y={42} textAnchor="middle" fontSize={6} fontWeight={800} fill="#1f2937">
         −{att.toLocaleString('ca-ES')} dB
@@ -975,9 +1096,13 @@ const AttenuatorVariable: React.FC<{ model: CatalogEquipmentModel; settings?: No
 
 const AttenuatorFixed: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
   <g>
-    <rect x={14} y={4} width={58} height={20} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
-    <FConnector cx={8} cy={14} r={7} ids={ids} />
-    <polygon points="72,7 80,7 84,14 80,21 72,21" fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
+    <FConnectorSide anchor={getPhysicalLayout(model).ports.rf_in} ids={ids} />
+    <rect x={EDGE_BODY_INSET} y={4} width={86 - 2 * EDGE_BODY_INSET} height={20} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
+    {/* extrem mascle: femella hexagonal giratòria vista de perfil */}
+    <rect x={86 - EDGE_BODY_INSET} y={6.5} width={12} height={15} rx={0.8} fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
+    <line x1={86 - EDGE_BODY_INSET} y1={11.5} x2={86 - EDGE_BODY_INSET + 12} y2={11.5} stroke="#6b7280" strokeWidth={0.45} />
+    <line x1={86 - EDGE_BODY_INSET} y1={16.5} x2={86 - EDGE_BODY_INSET + 12} y2={16.5} stroke="#6b7280" strokeWidth={0.45} />
+    <line x1={86 - EDGE_BODY_INSET + 12} y1={14} x2={85} y2={14} stroke="#b07a12" strokeWidth={0.9} />
     <text x={43} y={17} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937">
       −{model.rfSpecs.fixedAttenuationDb ?? 0} dB
     </text>
@@ -1037,10 +1162,25 @@ const GenericBox: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayou
   ids,
 }) => (
   <g>
-    <rect x={2} y={2} width={layout.width - 4} height={layout.height - 4} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" />
-    {Object.values(layout.ports).map((p) => (
-      <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={5.5} ids={ids} />
-    ))}
+    <EdgeConnectors layout={layout} ids={ids} />
+    <rect
+      x={Object.values(layout.ports).some((p) => p.mount === 'edge' && p.side === 'left') ? EDGE_BODY_INSET : 2}
+      y={2}
+      width={
+        layout.width -
+        (Object.values(layout.ports).some((p) => p.mount === 'edge' && p.side === 'left') ? EDGE_BODY_INSET : 2) -
+        (Object.values(layout.ports).some((p) => p.mount === 'edge' && p.side === 'right') ? EDGE_BODY_INSET : 2)
+      }
+      height={layout.height - 4}
+      rx={4}
+      fill={`url(#${ids.zamak})`}
+      stroke="#4b5563"
+    />
+    {Object.values(layout.ports)
+      .filter((p) => p.mount !== 'edge')
+      .map((p) => (
+        <FConnector key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r={5.5} ids={ids} />
+      ))}
     <text x={layout.width / 2} y={layout.height / 2 + 3} textAnchor="middle" fontSize={8} fontWeight={700} fill="#1f2937">
       {shortRef(model.reference)}
     </text>
@@ -1062,6 +1202,7 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
     body: `fp-body-${rawId}`,
     plate: `fp-plate-${rawId}`,
     zamak: `fp-zamak-${rawId}`,
+    cyl: `fp-cyl-${rawId}`,
   };
   const layout = getPhysicalLayout(model);
   const scale = Math.min(
@@ -1113,8 +1254,8 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
     case 'load_75':
       content = <Load75 ids={ids} />;
       break;
-    case 'splitter_2way':
-      content = <Splitter2Way model={model} ids={ids} />;
+    case 'splitter':
+      content = <SplitterBox model={model} layout={layout} ids={ids} />;
       break;
     case 'mixer_matv_sat':
       content = <MixerMatvSat model={model} layout={layout} ids={ids} />;

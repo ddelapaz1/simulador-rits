@@ -2131,8 +2131,33 @@ textarea {
   }
 }
 
+/* Càrrega sobre un connector de cantell (vista de perfil): avança per l'eix del connector
+   mentre es rosca, sense girar (de perfil el gir no es veu). */
+.rits-screwed-load.rits-screwed-load-edge {
+  width: 48px;
+  height: 48px;
+}
+
+.rits-screwed-load.rits-screwed-load-edge.is-screwing > svg {
+  animation: rits-screw-in-edge 1s cubic-bezier(0.25, 0.6, 0.35, 1) both;
+}
+
+@keyframes rits-screw-in-edge {
+  0% {
+    transform: translate(var(--screw-dx, 0), var(--screw-dy, 0));
+    opacity: 0.6;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rits-screwed-load.is-screwing > svg {
+  .rits-screwed-load.is-screwing > svg,
+  .rits-screwed-load.rits-screwed-load-edge.is-screwing > svg {
     animation: none;
   }
 }

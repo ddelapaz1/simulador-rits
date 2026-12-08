@@ -523,7 +523,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const model = node ? catalogMap[node.modelId] : undefined;
       if (!node || !model || model.rackSpec) return undefined;
       const anchor = getPhysicalLayout(model, node.settings).ports[portId];
-      return anchor ? { x: anchor.x, y: anchor.y, side: anchor.side } : undefined;
+      return anchor ? { x: anchor.x, y: anchor.y, side: anchor.side, mount: anchor.mount } : undefined;
     };
     // Cables d'antena que passen per la canalització d'enllaç superior i el passamurs
     const conduitRoutes = new Map<string, { x: number; yTop: number; yBottom: number }>();

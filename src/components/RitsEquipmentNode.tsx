@@ -9,7 +9,7 @@ import type {
 } from '../contracts';
 import { NormalizedSymbolSvg } from './NormalizedSymbolSvg';
 import { PhysicalFaceplate } from './physical/PhysicalFaceplate';
-import { getPhysicalLayout, type AnchorSide } from './physical/physicalLayout';
+import { getPhysicalLayout, SIDE_ANGLE, type AnchorSide } from './physical/physicalLayout';
 
 export type CanvasViewMode = 'physical' | 'schematic';
 
@@ -321,12 +321,22 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
       {screwedLoads.map((load) => {
         const anchor = layout.ports[load.portId];
         if (!anchor) return null;
+        const onEdge = anchor.mount === 'edge';
+        const [ox, oy] = SIDE_OUTWARD[anchor.side];
         return (
           <button
             key={load.loadNodeId}
             type="button"
-            className={`rits-screwed-load nodrag nopan${load.screwing ? ' is-screwing' : ''}`}
-            style={{ left: anchor.x, top: anchor.y }}
+            className={`rits-screwed-load nodrag nopan${onEdge ? ' rits-screwed-load-edge' : ''}${load.screwing ? ' is-screwing' : ''}`}
+            style={
+              {
+                left: anchor.x,
+                top: anchor.y,
+                // Direcció cap enfora: l'animació de roscat la fa avançar per l'eix del connector.
+                '--screw-dx': `${ox * 10}px`,
+                '--screw-dy': `${oy * 10}px`,
+              } as React.CSSProperties
+            }
             title={`Càrrega de 75 Ω (${load.loadNodeId}) roscada al port ${load.portId}. Clica per seleccionar-la.`}
             aria-label={`Càrrega de 75 Ω ${load.loadNodeId} roscada al port ${load.portId}`}
             data-testid={`screwed-load-${load.loadNodeId}`}
@@ -336,7 +346,7 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
               onSelectScrewedLoad?.(load.loadNodeId);
             }}
           >
-            <ScrewedLoadCap />
+            {onEdge ? <ScrewedLoadSide angle={SIDE_ANGLE[anchor.side]} /> : <ScrewedLoadCap />}
           </button>
         );
       })}
@@ -381,6 +391,39 @@ const PhysicalEquipmentNode: React.FC<{ data: RitsNodeData; selected: boolean }>
     </div>
   );
 };
+
+const SIDE_OUTWARD: Record<'left' | 'right' | 'top' | 'bottom', [number, number]> = {
+  left: [-1, 0],
+  right: [1, 0],
+  top: [0, -1],
+  bottom: [0, 1],
+};
+
+/**
+ * Càrrega F de 75 Ω vista de perfil, roscada a un connector de cantell: femella hexagonal
+ * sobre la rosca de l'equip i tap negre que continua l'eix del connector cap enfora.
+ */
+const ScrewedLoadSide: React.FC<{ angle: number }> = ({ angle }) => (
+  <svg width={48} height={48} viewBox="-24 -24 48 48" aria-hidden="true">
+    <defs>
+      <linearGradient id="rits-load-side-chrome" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor="#64748b" />
+        <stop offset="35%" stopColor="#f8fafc" />
+        <stop offset="100%" stopColor="#475569" />
+      </linearGradient>
+    </defs>
+    {/* marc local: punta del connector de l'equip a (0, 0), enfora cap a −y */}
+    <g transform={`rotate(${angle})`}>
+      <rect x={-6.8} y={-3} width={13.6} height={11.5} rx={0.8} fill="url(#rits-load-side-chrome)" stroke="#334155" strokeWidth={0.7} />
+      <line x1={-2.3} y1={-3} x2={-2.3} y2={8.5} stroke="#64748b" strokeWidth={0.5} />
+      <line x1={2.3} y1={-3} x2={2.3} y2={8.5} stroke="#64748b" strokeWidth={0.5} />
+      <rect x={-5.4} y={-18} width={10.8} height={15} rx={2.4} fill="#111827" stroke="#0b0b0c" strokeWidth={0.6} />
+      <text x={0} y={-8.6} textAnchor="middle" fontSize={4.6} fontWeight={800} fill="#f8fafc" transform={`rotate(${-angle} 0 -10.5)`}>
+        75
+      </text>
+    </g>
+  </svg>
+);
 
 /** Càrrega F de 75 Ω vista de cara: femella hexagonal cromada i tap negre. */
 const ScrewedLoadCap: React.FC = () => {

@@ -21,8 +21,8 @@ export interface RitsEdgeData extends Record<string, unknown> {
    * l'extrem de l'enllaç se situa al centre del connector dibuixat i no a la vora del
    * punt de connexió de React Flow.
    */
-  sourceAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom' };
-  targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom' };
+  sourceAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge' };
+  targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge' };
   /** Vista física: els cables coaxials es dibuixen com a cable RG-6 real. */
   physical?: boolean;
   /** Cable d'antena que baixa per la canalització d'enllaç superior i el passamurs. */
@@ -156,6 +156,8 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         y2={targetY}
         side1={data.sourceAnchor?.side ?? sidefromPosition(sourcePosition)}
         side2={data.targetAnchor?.side ?? sidefromPosition(targetPosition)}
+        edge1={data.sourceAnchor?.mount === 'edge'}
+        edge2={data.targetAnchor?.mount === 'edge'}
         conduit={data.conduit}
         bare1={Boolean(data.bareSource)}
         bare2={Boolean(data.bareTarget)}
@@ -463,6 +465,9 @@ const CoaxCableEdge: React.FC<{
   conduit?: { x: number; yTop: number; yBottom: number };
   bare1?: boolean;
   bare2?: boolean;
+  /** L'extrem va a un connector de cantell: connector F recte, coaxial amb el de l'equip. */
+  edge1?: boolean;
+  edge2?: boolean;
   hasError: boolean;
   errorMessage?: string;
   selected: boolean;
@@ -480,6 +485,8 @@ const CoaxCableEdge: React.FC<{
   conduit,
   bare1 = false,
   bare2 = false,
+  edge1 = false,
+  edge2 = false,
   hasError,
   errorMessage,
   selected,
@@ -506,11 +513,14 @@ const CoaxCableEdge: React.FC<{
   const toward1 = via1 ?? { x: x2, y: y2 };
   const toward2 = via2 ?? { x: x1, y: y1 };
   // Un extrem «nu» entra verticalment dins el tub corrugat de sortida
-  const [v1x, v1y] = bare1 ? [0, -1] : exitDir(side1, x1, y1, toward1.x, toward1.y);
-  const [v2x, v2y] = bare2 ? [0, -1] : exitDir(side2, x2, y2, toward2.x, toward2.y);
-  // Connector F acodat: el cos i la virolla de compressió ocupen ~21 px des del centre
-  const lead1 = bare1 ? 14 : 21;
-  const lead2 = bare2 ? 14 : 21;
+  // Connector de cantell (vist de perfil): el connector F del cable hi entra recte, en
+  // l'eix del connector de l'equip, i el cable en surt en la mateixa direcció.
+  const [v1x, v1y] = bare1 ? [0, -1] : edge1 ? SIDE_VECTOR[side1] : exitDir(side1, x1, y1, toward1.x, toward1.y);
+  const [v2x, v2y] = bare2 ? [0, -1] : edge2 ? SIDE_VECTOR[side2] : exitDir(side2, x2, y2, toward2.x, toward2.y);
+  // Connector F acodat: el cos i la virolla de compressió ocupen ~21 px des del centre.
+  // Connector F recte sobre un connector de cantell: ~22 px des de la punta del de l'equip.
+  const lead1 = bare1 ? 14 : edge1 ? 22 : 21;
+  const lead2 = bare2 ? 14 : edge2 ? 22 : 21;
   const a = { x: x1 + v1x * lead1, y: y1 + v1y * lead1 };
   const b = { x: x2 + v2x * lead2, y: y2 + v2y * lead2 };
   // Punts de control alineats amb la sortida: el cable continua recte des de la virolla
@@ -572,10 +582,27 @@ const CoaxCableEdge: React.FC<{
         />
         <path d={path} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} transform="translate(-0.9 -0.9)" />
         {[
-          { x: x1, y: y1, vx: v1x, vy: v1y, bare: bare1 },
-          { x: x2, y: y2, vx: v2x, vy: v2y, bare: bare2 },
-        ].filter((end) => !end.bare).map(({ x, y, vx, vy }) => {
+          { x: x1, y: y1, vx: v1x, vy: v1y, bare: bare1, edge: edge1 },
+          { x: x2, y: y2, vx: v2x, vy: v2y, bare: bare2, edge: edge2 },
+        ].filter((end) => !end.bare).map(({ x, y, vx, vy, edge }) => {
           const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
+          if (edge) {
+            // Connector F mascle recte vist de perfil: la femella hexagonal cobreix la rosca
+            // del connector de l'equip i el cos i la virolla de compressió continuen l'eix.
+            return (
+              <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${angle})`} data-testid="coax-f-edge">
+                <rect x={-8.5} y={-6.8} width={11.5} height={13.6} rx={0.8} fill={`url(#fbody-${safeId})`} stroke="#3f3f46" strokeWidth={0.7} />
+                <line x1={-8.5} y1={-2.3} x2={3} y2={-2.3} stroke="#71717a" strokeWidth={0.5} />
+                <line x1={-8.5} y1={2.3} x2={3} y2={2.3} stroke="#71717a" strokeWidth={0.5} />
+                <rect x={3} y={-4.6} width={8} height={9.2} rx={1} fill={`url(#fbody-${safeId})`} stroke="#52525b" strokeWidth={0.7} />
+                <rect x={11} y={-4.2} width={11} height={8.4} rx={1} fill={`url(#fbody-${safeId})`} stroke="#52525b" strokeWidth={0.7} />
+                {[13.4, 16.3, 19.2].map((rx) => (
+                  <line key={rx} x1={rx} y1={-4.2} x2={rx} y2={4.2} stroke="#71717a" strokeWidth={0.8} />
+                ))}
+                <line x1={11} y1={-4.2} x2={11} y2={4.2} stroke="#3f3f46" strokeWidth={0.9} />
+              </g>
+            );
+          }
           const hex = Array.from({ length: 6 }, (_, i) => {
             const t = (Math.PI / 3) * i;
             return `${x + 8.6 * Math.cos(t)},${y + 8.6 * Math.sin(t)}`;
