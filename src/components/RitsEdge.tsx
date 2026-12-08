@@ -16,13 +16,15 @@ export interface RitsEdgeData extends Record<string, unknown> {
   onRemoveLink: (linkId: string) => void;
   /** Pont rígid (Z o d'alimentació) dibuixat com a peça recta per sobre dels frontals. */
   rigid?: boolean;
+  /** Aspecte del pont rígid segons el sistema (per defecte, Televés T12). */
+  bridgeStyle?: 'televes' | 'fagor_nex' | 'alcad_zg';
   /**
    * Vista física: centre exacte del connector (coordenades relatives al node). Si hi és,
    * l'extrem de l'enllaç se situa al centre del connector dibuixat i no a la vora del
    * punt de connexió de React Flow.
    */
-  sourceAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge' };
-  targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge' };
+  sourceAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge'; iec?: boolean };
+  targetAnchor?: { x: number; y: number; side?: 'left' | 'right' | 'top' | 'bottom'; mount?: 'front' | 'edge'; iec?: boolean };
   /** Vista física: els cables coaxials es dibuixen com a cable RG-6 real. */
   physical?: boolean;
   /** Cable d'antena que baixa per la canalització d'enllaç superior i el passamurs. */
@@ -141,6 +143,7 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         selected={Boolean(selected)}
         labelText={labelText}
         onRemoveLink={data.onRemoveLink}
+        bridgeStyle={data.bridgeStyle ?? 'televes'}
       />
     );
   }
@@ -158,6 +161,8 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         side2={data.targetAnchor?.side ?? sidefromPosition(targetPosition)}
         edge1={data.sourceAnchor?.mount === 'edge'}
         edge2={data.targetAnchor?.mount === 'edge'}
+        iec1={Boolean(data.sourceAnchor?.iec)}
+        iec2={Boolean(data.targetAnchor?.iec)}
         conduit={data.conduit}
         bare1={Boolean(data.bareSource)}
         bare2={Boolean(data.bareTarget)}
@@ -238,7 +243,8 @@ const RigidBridgeEdge: React.FC<{
   selected: boolean;
   labelText: string;
   onRemoveLink: (linkId: string) => void;
-}> = ({ id, link, sourceX, sourceY, targetX, targetY, hasError, errorMessage, selected, labelText, onRemoveLink }) => {
+  bridgeStyle: 'televes' | 'fagor_nex' | 'alcad_zg';
+}> = ({ id, link, sourceX, sourceY, targetX, targetY, hasError, errorMessage, selected, labelText, onRemoveLink, bridgeStyle }) => {
   const path = `M ${sourceX} ${sourceY} L ${targetX} ${targetY}`;
   const isZ = link.linkType === 'bridge_z';
   const midX = (sourceX + targetX) / 2;
@@ -246,7 +252,20 @@ const RigidBridgeEdge: React.FC<{
   return (
     <>
       <path d={path} fill="none" stroke="transparent" strokeWidth={16} className="react-flow__edge-interaction" />
-      {isZ ? (
+      {isZ && bridgeStyle !== 'televes' ? (
+        <FagorPmdBridge
+          id={id}
+          linkId={link.id}
+          iec={bridgeStyle === 'alcad_zg'}
+          bulgeDown={link.sourcePortId.startsWith('rf_out')}
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+          hasError={hasError}
+          selected={selected}
+        />
+      ) : isZ ? (
         <TelevesZBridge
           id={id}
           linkId={link.id}
@@ -266,6 +285,7 @@ const RigidBridgeEdge: React.FC<{
           y2={targetY}
           hasError={hasError}
           selected={selected}
+          red={bridgeStyle === 'fagor_nex'}
         />
       )}
       <BaseEdge id={id} path={path} style={{ stroke: 'transparent', strokeWidth: 1 }} />
@@ -377,6 +397,77 @@ const TelevesZBridge: React.FC<{
 };
 
 /**
+ * Pont de mescla/desmescla Fagor PMD FFN (sistema NEXUM): tub coaxial rígid de 40 mm
+ * corbat en arc, amb una femella F a cada extrem roscada als connectors frontals.
+ */
+const FagorPmdBridge: React.FC<{
+  id: string;
+  linkId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hasError: boolean;
+  selected: boolean;
+  /** Bus de sortida (part inferior del mòdul): l'arc sobresurt cap avall. */
+  bulgeDown?: boolean;
+  /** Pont Alcad 905-ZG: clavilles IEC rodones en lloc de femelles F hexagonals. */
+  iec?: boolean;
+}> = ({ id, linkId, x1, y1, x2, y2, hasError, selected, bulgeDown = false, iec = false }) => {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  // L'arc sobresurt cap enfora del mòdul: amunt al bus d'entrada i avall al de sortida
+  // (com a la foto del fabricant).
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (bulgeDown ? ny < 0 : ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const bulge = Math.min(14, len * 0.22);
+  const cx = (x1 + x2) / 2 + nx * bulge;
+  const cy = (y1 + y2) / 2 + ny * bulge;
+  const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+  const capId = `pmdcap-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const edge = hasError ? '#b91c1c' : selected ? '#0284c7' : '#3f3f46';
+  return (
+    <g className="rits-rigid-bridge rits-z-bridge rits-fagor-pmd" data-testid={`rigid-bridge-${linkId}`}>
+      <defs>
+        <radialGradient id={capId} cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor="#fafafa" />
+          <stop offset="60%" stopColor="#a1a1aa" />
+          <stop offset="100%" stopColor="#3f3f46" />
+        </radialGradient>
+      </defs>
+      <path d={d} fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth={7} strokeLinecap="round" transform="translate(1.5 2.5)" />
+      <path d={d} fill="none" stroke={edge} strokeWidth={selected ? 7.4 : 6.6} strokeLinecap="round" strokeDasharray={hasError ? '4 2' : undefined} />
+      <path d={d} fill="none" stroke={hasError ? '#fca5a5' : '#a1a1aa'} strokeWidth={4.8} strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#f4f4f5" strokeWidth={1.6} strokeLinecap="round" transform="translate(-0.6 -1)" />
+      {[
+        [x1, y1],
+        [x2, y2],
+      ].map(([x, y]) => {
+        const hex = Array.from({ length: 6 }, (_, i) => {
+          const t = (Math.PI / 3) * i;
+          return `${x + 7.6 * Math.cos(t)},${y + 7.6 * Math.sin(t)}`;
+        }).join(' ');
+        return (
+          <g key={`${x}-${y}`}>
+            {iec ? (
+              <circle cx={x} cy={y} r={8.4} fill={`url(#${capId})`} stroke={edge} strokeWidth={selected ? 1.4 : 0.8} />
+            ) : (
+              <polygon points={hex} fill={`url(#${capId})`} stroke={edge} strokeWidth={selected ? 1.4 : 0.8} />
+            )}
+            <circle cx={x} cy={y} r={3.6} fill="#a1a1aa" stroke="#52525b" strokeWidth={0.6} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
  * Pont d'alimentació (arnès pla negre) que passa de mòdul a mòdul: endolls negres
  * sobre els connectors PWR i un feix de fils entre ells.
  */
@@ -388,8 +479,11 @@ const PowerHarness: React.FC<{
   y2: number;
   hasError: boolean;
   selected: boolean;
-}> = ({ linkId, x1, y1, x2, y2, hasError, selected }) => {
-  const wire = hasError ? '#dc2626' : '#0a0a0a';
+  /** Arnès vermell del sistema Fagor NEXUM. */
+  red?: boolean;
+}> = ({ linkId, x1, y1, x2, y2, hasError, selected, red = false }) => {
+  const wire = hasError ? '#dc2626' : red ? '#e11d2a' : '#0a0a0a';
+  const plug = red ? '#d81e2a' : '#111111';
   const highlight = selected ? '#38bdf8' : hasError ? '#fca5a5' : '#52525b';
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -417,7 +511,7 @@ const PowerHarness: React.FC<{
         [x2, y2],
       ].map(([x, y]) => (
         <g key={`${x}-${y}`}>
-          <rect x={x - 5.5} y={y - 9} width={11} height={18} rx={1.6} fill="#111111" stroke={selected ? '#38bdf8' : '#3f3f46'} strokeWidth={0.9} />
+          <rect x={x - 5.5} y={y - 9} width={11} height={18} rx={1.6} fill={plug} stroke={selected ? '#38bdf8' : red ? '#7f1d1d' : '#3f3f46'} strokeWidth={0.9} />
           <rect x={x - 3.5} y={y - 6.5} width={7} height={2.2} fill="#27272a" />
           <rect x={x - 3.5} y={y + 4.3} width={7} height={2.2} fill="#27272a" />
         </g>
@@ -468,6 +562,9 @@ const CoaxCableEdge: React.FC<{
   /** L'extrem va a un connector de cantell: connector F recte, coaxial amb el de l'equip. */
   edge1?: boolean;
   edge2?: boolean;
+  /** L'extrem va a una presa IEC: el cable porta una clavilla IEC (rodona) en lloc d'una F. */
+  iec1?: boolean;
+  iec2?: boolean;
   hasError: boolean;
   errorMessage?: string;
   selected: boolean;
@@ -487,6 +584,8 @@ const CoaxCableEdge: React.FC<{
   bare2 = false,
   edge1 = false,
   edge2 = false,
+  iec1 = false,
+  iec2 = false,
   hasError,
   errorMessage,
   selected,
@@ -582,9 +681,9 @@ const CoaxCableEdge: React.FC<{
         />
         <path d={path} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} transform="translate(-0.9 -0.9)" />
         {[
-          { x: x1, y: y1, vx: v1x, vy: v1y, bare: bare1, edge: edge1 },
-          { x: x2, y: y2, vx: v2x, vy: v2y, bare: bare2, edge: edge2 },
-        ].filter((end) => !end.bare).map(({ x, y, vx, vy, edge }) => {
+          { x: x1, y: y1, vx: v1x, vy: v1y, bare: bare1, edge: edge1, iec: iec1 },
+          { x: x2, y: y2, vx: v2x, vy: v2y, bare: bare2, edge: edge2, iec: iec2 },
+        ].filter((end) => !end.bare).map(({ x, y, vx, vy, edge, iec }) => {
           const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
           if (edge) {
             // Connector F mascle recte vist de perfil: la femella hexagonal cobreix la rosca
@@ -619,8 +718,12 @@ const CoaxCableEdge: React.FC<{
                 ))}
                 <line x1={11.5} y1={-4.5} x2={11.5} y2={4.5} stroke="#3f3f46" strokeWidth={0.9} />
               </g>
-              {/* femella F hexagonal roscada al connector de l'equip */}
-              <polygon points={hex} fill={`url(#fnut-${safeId})`} stroke="#3f3f46" strokeWidth={0.8} />
+              {/* femella F hexagonal roscada al connector de l'equip (o clavilla IEC rodona) */}
+              {iec ? (
+                <circle cx={x} cy={y} r={8.8} fill={`url(#fnut-${safeId})`} stroke="#3f3f46" strokeWidth={0.8} data-testid="coax-iec-plug" />
+              ) : (
+                <polygon points={hex} fill={`url(#fnut-${safeId})`} stroke="#3f3f46" strokeWidth={0.8} />
+              )}
               <circle cx={x} cy={y} r={3.4} fill="#a1a1aa" stroke="#52525b" strokeWidth={0.6} />
               <circle cx={x} cy={y} r={0.9} fill="#b45309" />
             </g>

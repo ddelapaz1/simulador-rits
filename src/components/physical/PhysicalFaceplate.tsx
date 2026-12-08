@@ -456,6 +456,178 @@ const GenericMono: React.FC<{
   </g>
 );
 
+// ---------------------------------------------------------------------------
+// Mòdul monocanal Fagor NEXUM (NEX 645), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+/** Mosaic vermell/negre/gris de la part inferior del frontal NEXUM (patró fix). */
+const NEX_MOSAIC: string[] = (() => {
+  const colors = ['#d81e2a', '#111111', '#9ca3af', '#f3f4f6', '#d81e2a', '#4b5563', '#111111', '#f3f4f6'];
+  const cells: string[] = [];
+  for (let r = 0; r < 9; r += 1) {
+    for (let c = 0; c < 7; c += 1) cells.push(colors[(r * 5 + c * 3 + ((r * c) % 4)) % colors.length]);
+  }
+  return cells;
+})();
+
+const FagorNexMono: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; powered: boolean; ids: Ids }> = ({
+  model,
+  settings,
+  powered,
+  ids,
+}) => {
+  const potAngle = -120 + 240 * Math.min(1, Math.max(0, gainFraction(model, settings)));
+  const commercial = model.commercialName ?? shortRef(model.reference);
+  return (
+    <g>
+      {/* xassís d'acer galvanitzat (cantells laterals visibles) */}
+      <rect x={0} y={0} width={56} height={300} rx={2} fill="#a8adb3" stroke="#4b5563" strokeWidth={0.8} />
+      <rect x={1.5} y={34} width={3} height={232} fill="#7b8189" />
+      <rect x={51.5} y={34} width={3} height={232} fill="#7b8189" />
+      {/* tapes de plàstic negre superior i inferior (enganxen al carril) */}
+      <rect x={2} y={0} width={52} height={34} rx={2} fill="#1d1d1f" stroke="#000" strokeWidth={0.6} />
+      <rect x={10} y={8} width={36} height={18} rx={2} fill="#2c2c2f" stroke="#0b0b0c" strokeWidth={0.5} />
+      <rect x={2} y={266} width={52} height={34} rx={2} fill="#1d1d1f" stroke="#000" strokeWidth={0.6} />
+      <rect x={10} y={274} width={36} height={18} rx={2} fill="#2c2c2f" stroke="#0b0b0c" strokeWidth={0.5} />
+      {/* frontal d'alumini */}
+      <rect x={5} y={34} width={46} height={232} fill={`url(#${ids.plate})`} stroke="#6b7280" strokeWidth={0.5} />
+      {/* entrades: fletxes ▶ i dues F */}
+      <path d="M 9 54 L 14 57 L 9 60 Z" fill="#111827" />
+      <path d="M 9 79 L 14 82 L 9 85 Z" fill="#111827" />
+      <FConnector cx={30} cy={57} r={8} ids={ids} />
+      <FConnector cx={30} cy={82} r={8} ids={ids} />
+      {/* logotip FAGOR */}
+      <text x={23} y={105} textAnchor="middle" fontSize={7} fontWeight={800} fill="#4b5563" letterSpacing={0.2}>
+        FAGOR
+      </text>
+      <circle cx={43} cy={102.6} r={4.2} fill="#e30613" />
+      <path d="M 40.2 101.2 H 45.6 M 40.2 103.2 H 44.6 M 40.2 105.2 H 43.6" stroke="#ffffff" strokeWidth={0.9} />
+      {/* potenciòmetre d'atenuació −20…0 */}
+      <path d="M 23 112 A 7.5 7.5 0 0 1 37 112" fill="none" stroke="#374151" strokeWidth={1.6} />
+      <text x={17} y={121} textAnchor="middle" fontSize={4.2} fill="#111827">−20</text>
+      <text x={42} y={121} textAnchor="middle" fontSize={4.2} fill="#111827">0</text>
+      <circle cx={30} cy={119} r={4.4} fill={`url(#${ids.metal})`} stroke="#374151" strokeWidth={0.5} />
+      <g transform={`rotate(${potAngle} 30 119)`}>
+        <line x1={30} y1={115.6} x2={30} y2={122.4} stroke="#1f2937" strokeWidth={1} />
+        <line x1={26.6} y1={119} x2={33.4} y2={119} stroke="#1f2937" strokeWidth={1} />
+      </g>
+      {/* LED */}
+      <circle cx={30} cy={134} r={2.4} fill={powered ? '#84cc16' : '#9ca3af'} stroke="#6b7280" strokeWidth={0.5} />
+      <text x={30} y={149} textAnchor="middle" fontSize={7.4} fontWeight={800} fill="#4b5563">
+        {commercial}
+      </text>
+      {/* connector +24 V */}
+      <text x={9} y={165} fontSize={3.8} fill="#111827">+24V</text>
+      <rect x={24} y={155} width={14} height={16} rx={1} fill="#111111" stroke="#000" strokeWidth={0.5} />
+      <path d="M 27 159 H 35 M 27 167 H 35 M 33 159 V 167" stroke="#3f3f46" strokeWidth={0.7} fill="none" />
+      {/* serie nexum DVB-T/H */}
+      <text x={9} y={183} fontSize={4.6} fontWeight={700} fill="#111827">serie</text>
+      <text x={9} y={191} fontSize={8.4} fontWeight={800} fill="#d81e2a" letterSpacing={-0.3}>nexum</text>
+      <text x={9} y={199} fontSize={6.4} fontWeight={800} fill="#4b5563">DVB-T/H</text>
+      {/* mosaic */}
+      {NEX_MOSAIC.map((c, i) => (
+        <rect key={i} x={6 + (i % 7) * 6.4} y={202 + Math.floor(i / 7) * 5.6} width={5.6} height={4.8} fill={c} opacity={0.9} />
+      ))}
+      <rect x={9} y={250} width={38} height={9} rx={1} fill="#f8fafc" stroke="#9ca3af" strokeWidth={0.4} />
+      <rect x={12} y={252} width={7} height={5} fill="#16a34a" />
+      <rect x={20} y={252} width={7} height={5} fill="#2563eb" />
+      <rect x={28} y={252} width={16} height={5} fill="#111827" />
+      {/* sortides: dues F */}
+      <FConnector cx={30} cy={209} r={8} ids={ids} />
+      <FConnector cx={30} cy={234} r={8} ids={ids} />
+    </g>
+  );
+};
+
+/** Presa coaxial IEC femella de 9,5 mm vista de cara: anella moletejada, interior negre i pin. */
+const IecSocket: React.FC<{ cx: number; cy: number; r: number; ids: Ids }> = ({ cx, cy, r, ids }) => (
+  <g>
+    <circle cx={cx} cy={cy} r={r} fill={`url(#${ids.metal})`} stroke="#4b5563" strokeWidth={0.6} />
+    <circle cx={cx} cy={cy} r={r * 0.9} fill="none" stroke="#9ca3af" strokeWidth={r * 0.16} strokeDasharray="0.7 0.7" />
+    <circle cx={cx} cy={cy} r={r * 0.68} fill="#111111" stroke="#374151" strokeWidth={0.5} />
+    <circle cx={cx} cy={cy} r={r * 0.24} fill="#2a2a2a" stroke="#6b7280" strokeWidth={0.4} />
+    <circle cx={cx} cy={cy} r={r * 0.09} fill="#d1d5db" />
+  </g>
+);
+
+// ---------------------------------------------------------------------------
+// Mòdul monocanal Alcad 905-ZG (ZG-421), segons la foto del producte
+// ---------------------------------------------------------------------------
+const ALCAD_BLUE = '#1f5fbf';
+
+const AlcadZgMono: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; powered: boolean; ids: Ids }> = ({
+  model,
+  settings,
+  powered,
+  ids,
+}) => {
+  const potAngle = -120 + 240 * Math.min(1, Math.max(0, gainFraction(model, settings)));
+  return (
+    <g>
+      {/* carcassa de plàstic blanc en dues meitats */}
+      <rect x={0.5} y={0.5} width={55} height={279} rx={4} fill="#eceef0" stroke="#9ca3af" strokeWidth={0.8} />
+      <line x1={28} y1={0.5} x2={28} y2={14} stroke="#b6bbc2" strokeWidth={0.8} />
+      <line x1={28} y1={266} x2={28} y2={279.5} stroke="#b6bbc2" strokeWidth={0.8} />
+      {/* frontal metàl·lic */}
+      <rect x={5} y={14} width={46} height={252} rx={1.5} fill={`url(#${ids.plate})`} stroke="#9ca3af" strokeWidth={0.5} />
+      {/* recinte de les preses d'entrada */}
+      <rect x={13} y={21} width={30} height={53} rx={2.5} fill="none" stroke="#1f2937" strokeWidth={1.1} />
+      <IecSocket cx={28} cy={35} r={9.4} ids={ids} />
+      <IecSocket cx={28} cy={59} r={9.4} ids={ids} />
+      {/* regulador d'atenuació −20 … −0 dB (blau) */}
+      <text x={20} y={80} textAnchor="middle" fontSize={3.8} fontWeight={800} fill="#111827">−20 dB</text>
+      <path d="M 31 82 A 6 6 0 0 1 37 88" fill="none" stroke="#1f2937" strokeWidth={1.2} />
+      <text x={41} y={91} textAnchor="middle" fontSize={3.8} fontWeight={800} fill="#111827">−0 dB</text>
+      <circle cx={28} cy={86} r={3.6} fill={ALCAD_BLUE} stroke="#0f2f66" strokeWidth={0.5} />
+      <line
+        x1={28}
+        y1={83.4}
+        x2={28}
+        y2={88.6}
+        stroke="#e5e7eb"
+        strokeWidth={0.9}
+        transform={`rotate(${potAngle} 28 86)`}
+      />
+      {/* segell «2º DD garantizado» (segon dividend digital): «2°» i dues D buides, la
+          primera grisa i la segona negra, amb una filera de quadrets de colors a dins */}
+      <rect x={9} y={97} width={38} height={21} fill="#f3f4f6" stroke="#111827" strokeWidth={0.8} />
+      <text x={10.5} y={111.5} fontSize={13} fontWeight={800} fill="#111827">2</text>
+      <circle cx={19.6} cy={100.6} r={1.3} fill="none" stroke="#111827" strokeWidth={0.7} />
+      <path d="M 22 102.5 H 29 A 4.3 4.3 0 0 1 29 111.1 H 22 Z" fill="none" stroke="#9ca3af" strokeWidth={1.4} />
+      <path d="M 31.5 102.5 H 38.5 A 4.3 4.3 0 0 1 38.5 111.1 H 31.5 Z" fill="none" stroke="#111827" strokeWidth={1.4} />
+      <path d="M 16 111.1 H 22" stroke="#111827" strokeWidth={1.2} />
+      {['#1e3a8a', '#d97706', '#dc2626', '#16a34a', '#2563eb'].map((c, i) => (
+        <rect key={c} x={21.6 + i * 3.9} y={105.6} width={3.3} height={2.8} fill={c} />
+      ))}
+      <text x={28} y={116.2} textAnchor="middle" fontSize={3.2} fontWeight={800} fill="#111827">GARANTIZADO</text>
+      {/* logotip ALCAD i etiqueta de canal */}
+      <path d="M 9 122 L 13 126 L 17 122 V 130 H 9 Z" fill="#1e3a8a" />
+      <text x={33} y={130} textAnchor="middle" fontSize={8} fontWeight={800} fill="#1e3a8a" letterSpacing={0.2}>ALCAD</text>
+      <rect x={13} y={132} width={30} height={9} fill="#f8fafc" />
+      <text x={28} y={139.5} textAnchor="middle" fontSize={7} fontWeight={700} fill="#111827" fontFamily="monospace" data-role="channel">
+        {channelText(settings)}
+      </text>
+      {/* CE, RAEE i alimentació +24 V */}
+      <text x={15} y={153} fontSize={7} fontWeight={600} fill="#111827">CE</text>
+      <path d="M 31 146 L 39 154 M 39 146 L 31 154 M 32 146 H 38 L 37 154 H 33 Z" fill="none" stroke="#111827" strokeWidth={0.6} />
+      <rect x={20} y={158} width={16} height={8} rx={1} fill="#111111" stroke="#000" strokeWidth={0.4} />
+      <text x={12} y={173} fontSize={4.4} fontWeight={800} fill="#111827">+ 24 V ⎓</text>
+      <rect x={20} y={176} width={16} height={8} rx={1} fill="#111111" stroke="#000" strokeWidth={0.4} />
+      <text x={48} y={176} fontSize={3.4} fill="#111827" transform="rotate(-90 48 176)" textAnchor="middle">
+        Made in Spain
+      </text>
+      {/* panell blau inferior */}
+      <rect x={5} y={190} width={46} height={76} fill={ALCAD_BLUE} />
+      <text x={28} y={199} textAnchor="middle" fontSize={6.4} fontWeight={800} fill="#ffffff">
+        905-ZG
+      </text>
+      <circle cx={28} cy={205} r={1.8} fill={powered ? '#4ade80' : '#14532d'} stroke="#0f2f66" strokeWidth={0.4} />
+      <rect x={13} y={208} width={30} height={53} rx={2.5} fill="none" stroke="#dbeafe" strokeWidth={1} />
+      <IecSocket cx={28} cy={219} r={9.4} ids={ids} />
+      <IecSocket cx={28} cy={246} r={9.4} ids={ids} />
+    </g>
+  );
+};
+
 const IKUSI_THEME: MonoTheme = {
   body: '#cfd4da',
   bodyEdge: '#6b7280',
@@ -743,9 +915,14 @@ const AntennaDish: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ mod
 // ---------------------------------------------------------------------------
 // Passius
 // ---------------------------------------------------------------------------
-const Load75: React.FC<{ ids: Ids }> = ({ ids }) => (
+const Load75: React.FC<{ ids: Ids; iec?: boolean }> = ({ ids, iec = false }) => (
   <g>
-    <polygon points="3,2 19,2 21,8 19,14 3,14 1,8" fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
+    {iec ? (
+      // clavilla IEC: màniga cilíndrica moletejada (sense femella hexagonal)
+      <rect x={3} y={2} width={16} height={12} rx={1.5} fill={`url(#${ids.cyl})`} stroke="#3f454d" strokeWidth={0.6} />
+    ) : (
+      <polygon points="3,2 19,2 21,8 19,14 3,14 1,8" fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
+    )}
     <rect x={4} y={14} width={14} height={8} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
     {[16, 18, 20].map((y) => (
       <line key={y} x1={4} y1={y} x2={18} y2={y} stroke="#6b7280" strokeWidth={0.4} />
@@ -1224,6 +1401,12 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
     case 'televes_t12_mono':
       content = <TelevesT12Mono model={model} settings={settings} ids={ids} />;
       break;
+    case 'alcad_zg_mono':
+      content = <AlcadZgMono model={model} settings={settings} powered={powered} ids={ids} />;
+      break;
+    case 'fagor_nex_mono':
+      content = <FagorNexMono model={model} settings={settings} powered={powered} ids={ids} />;
+      break;
     case 'ikusi_szb_mono':
       content = <GenericMono model={model} settings={settings} powered={powered} ids={ids} theme={IKUSI_THEME} />;
       break;
@@ -1252,7 +1435,7 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       content = <AntennaDish model={model} ids={ids} />;
       break;
     case 'load_75':
-      content = <Load75 ids={ids} />;
+      content = <Load75 ids={ids} iec={model.ports[0]?.connector === 'IEC_male'} />;
       break;
     case 'splitter':
       content = <SplitterBox model={model} layout={layout} ids={ids} />;

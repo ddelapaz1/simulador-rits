@@ -17,7 +17,10 @@ export function buildAntennaPorts(): PortSpec[] {
   ];
 }
 
-export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
+export function buildMonocanalPorts(
+  zBridgeFamily: ZBridgeFamily,
+  connector: 'F_female' | 'IEC_female' = 'F_female',
+): PortSpec[] {
   return [
     {
       id: 'rf_in_a',
@@ -25,7 +28,7 @@ export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
       labelEs: 'Entrada RF A (bus Z)',
       role: 'rf',
       direction: 'in',
-      connector: 'F_female',
+      connector,
       acceptedLinkTypes: ['coax_rg6', 'bridge_z', 'direct_f'],
       zBridgeFamily,
       impedanceOhm: 75,
@@ -38,7 +41,7 @@ export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
       labelEs: 'Paso / desmezcla RF B (bus Z)',
       role: 'rf',
       direction: 'loop_out',
-      connector: 'F_female',
+      connector,
       acceptedLinkTypes: ['coax_rg6', 'bridge_z', 'direct_f'],
       zBridgeFamily,
       impedanceOhm: 75,
@@ -51,7 +54,7 @@ export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
       labelEs: 'Mezcla salida RF A (bus Z)',
       role: 'rf',
       direction: 'mix_in',
-      connector: 'F_female',
+      connector,
       acceptedLinkTypes: ['coax_rg6', 'bridge_z', 'direct_f'],
       zBridgeFamily,
       impedanceOhm: 75,
@@ -64,7 +67,7 @@ export function buildMonocanalPorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
       labelEs: 'Salida RF B (bus Z)',
       role: 'rf',
       direction: 'out',
-      connector: 'F_female',
+      connector,
       acceptedLinkTypes: ['coax_rg6', 'bridge_z', 'direct_f'],
       zBridgeFamily,
       impedanceOhm: 75,
@@ -158,7 +161,7 @@ export function buildSplitter2WayPorts(dcPass: boolean): PortSpec[] {
   ];
 }
 
-export function buildLoad75OhmPorts(): PortSpec[] {
+export function buildLoad75OhmPorts(connector: 'F_male' | 'IEC_male' = 'F_male'): PortSpec[] {
   return [
     {
       id: 'rf_term',
@@ -166,7 +169,7 @@ export function buildLoad75OhmPorts(): PortSpec[] {
       labelEs: 'Conexión terminal 75 Ω',
       role: 'rf',
       direction: 'bidirectional',
-      connector: 'F_male',
+      connector,
       acceptedLinkTypes: ['direct_f'],
       impedanceOhm: 75,
       maxConnections: 1,
@@ -190,15 +193,19 @@ export function buildPowerSupplyPorts(): PortSpec[] {
   ];
 }
 
-export function buildZBridgePorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
+export function buildZBridgePorts(
+  zBridgeFamily: ZBridgeFamily,
+  connector: 'F_male' | 'IEC_male' = 'F_male',
+): PortSpec[] {
+  const kind = connector === 'IEC_male' ? 'IEC' : 'F';
   return [
     {
       id: 'end_a',
-      labelCa: 'Extrem A (F mascle)',
-      labelEs: 'Extremo A (F macho)',
+      labelCa: `Extrem A (${kind} mascle)`,
+      labelEs: `Extremo A (${kind} macho)`,
       role: 'rf',
       direction: 'bidirectional',
-      connector: 'F_male',
+      connector,
       acceptedLinkTypes: ['bridge_z'],
       zBridgeFamily,
       impedanceOhm: 75,
@@ -206,11 +213,11 @@ export function buildZBridgePorts(zBridgeFamily: ZBridgeFamily): PortSpec[] {
     },
     {
       id: 'end_b',
-      labelCa: 'Extrem B (F mascle)',
-      labelEs: 'Extremo B (F macho)',
+      labelCa: `Extrem B (${kind} mascle)`,
+      labelEs: `Extremo B (${kind} macho)`,
       role: 'rf',
       direction: 'bidirectional',
-      connector: 'F_male',
+      connector,
       acceptedLinkTypes: ['bridge_z'],
       zBridgeFamily,
       impedanceOhm: 75,

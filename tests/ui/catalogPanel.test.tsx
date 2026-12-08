@@ -54,7 +54,12 @@ describe('Catàleg — filtres, fitxes i comparativa (D18–D23)', () => {
   it('D22: preferits persistents i grup «usats en aquest projecte»', () => {
     const { unmount } = renderPanel({ usedModelIds: ['fagor-sps-523'] });
     expect(screen.getByTestId('catalog-group-used')).toBeInTheDocument();
+    // «Usats al projecte» comença plegat perquè no empenyi el catàleg cap avall
+    expect(screen.queryByTestId('catalog-card-used-fagor-sps-523')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('catalog-group-toggle-used'));
     expect(screen.getByTestId('catalog-card-used-fagor-sps-523')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('catalog-group-toggle-used'));
+    expect(screen.queryByTestId('catalog-card-used-fagor-sps-523')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('btn-fav-fagor-nex-645'));
     expect(screen.getByTestId('catalog-card-fav-fagor-nex-645')).toBeInTheDocument();
     unmount();

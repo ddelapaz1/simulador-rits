@@ -29,6 +29,8 @@ function suggestLinkType(sourcePort?: PortSpec, targetPort?: PortSpec): LinkType
   if (
     sourcePort.connector === 'F_male' ||
     targetPort.connector === 'F_male' ||
+    sourcePort.connector === 'IEC_male' ||
+    targetPort.connector === 'IEC_male' ||
     (sourcePort.acceptedLinkTypes.includes('direct_f') &&
       targetPort.acceptedLinkTypes.includes('direct_f') &&
       !sourcePort.acceptedLinkTypes.includes('coax_rg6'))

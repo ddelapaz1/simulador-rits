@@ -13,6 +13,8 @@ import type { CatalogEquipmentModel, NodeSettings, PortSpec } from '../../contra
 export type FaceplateKind =
   | 'televes_t12_mono'
   | 'ikusi_szb_mono'
+  | 'fagor_nex_mono'
+  | 'alcad_zg_mono'
   | 'generic_mono'
   | 'televes_t12_psu'
   | 'generic_psu'
@@ -80,6 +82,8 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
   if (model.family === 'monocanal') {
     if (model.rfSpecs.zBridgeFamily === 'T12') return 'televes_t12_mono';
     if (model.rfSpecs.zBridgeFamily === 'SZB') return 'ikusi_szb_mono';
+    if (model.rfSpecs.zBridgeFamily === 'FAGOR_NEX') return 'fagor_nex_mono';
+    if (model.rfSpecs.zBridgeFamily === 'ALCAD_ZG') return 'alcad_zg_mono';
     return 'generic_mono';
   }
   if (model.subtype === 'power_supply') {
@@ -129,6 +133,30 @@ export const MONO_GENERIC_PORTS: Record<string, PortAnchor> = {
   rf_out_b: { x: 28, y: 244, side: 'right' },
 };
 
+/**
+ * Mòdul Fagor NEXUM (NEX 645): dues F d'entrada a dalt, connector +24 V al mig i dues F
+ * de sortida a baix, totes al frontal (mesurat sobre la foto del fabricant, 300 px d'alt).
+ */
+export const MONO_NEX_PORTS: Record<string, PortAnchor> = {
+  rf_in_a: { x: 30, y: 57, side: 'left' },
+  rf_in_b: { x: 30, y: 82, side: 'right' },
+  dc_in: { x: 31, y: 163, side: 'bottom' },
+  rf_out_a: { x: 30, y: 209, side: 'left' },
+  rf_out_b: { x: 30, y: 234, side: 'right' },
+};
+
+/**
+ * Mòdul Alcad 905-ZG (ZG-421): dues preses IEC d'entrada a dalt, connector +24 V al mig i
+ * dues preses IEC de sortida a baix, al frontal (mesurat sobre la foto, 280 px d'alt).
+ */
+export const MONO_ZG_PORTS: Record<string, PortAnchor> = {
+  rf_in_a: { x: 28, y: 35, side: 'left' },
+  rf_in_b: { x: 28, y: 59, side: 'right' },
+  dc_in: { x: 28, y: 163, side: 'bottom' },
+  rf_out_a: { x: 28, y: 219, side: 'left' },
+  rf_out_b: { x: 28, y: 246, side: 'right' },
+};
+
 function genericPorts(
   model: CatalogEquipmentModel,
   width: number,
@@ -161,6 +189,10 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
   switch (kind) {
     case 'televes_t12_mono':
       return { kind, width: 52, height: 300, ports: MONO_T12_PORTS };
+    case 'fagor_nex_mono':
+      return { kind, width: 56, height: 300, ports: MONO_NEX_PORTS };
+    case 'alcad_zg_mono':
+      return { kind, width: 56, height: 280, ports: MONO_ZG_PORTS };
     case 'ikusi_szb_mono':
     case 'generic_mono':
       return { kind, width: 56, height: 286, ports: MONO_GENERIC_PORTS };

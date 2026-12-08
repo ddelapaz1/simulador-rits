@@ -424,7 +424,7 @@ export const ACCESSORY_AND_POWER_ITEMS: CatalogEquipmentModel[] = [
       'Pont de connexió en Z per a mòduls Alcad (família ALCAD_ZG). Inconsistent amb mòduls T12 o SZB.',
     isDidactic: false,
     activeInPhase1: true,
-    ports: buildZBridgePorts('ALCAD_ZG'),
+    ports: buildZBridgePorts('ALCAD_ZG', 'IEC_male'),
     rfSpecs: {
       freqRangeMhz: [5, 862],
       bridgeInsertionLossDb: 0.2,

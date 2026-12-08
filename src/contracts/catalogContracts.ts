@@ -62,7 +62,8 @@ export type ZBridgeFamily = 'T12' | 'SZB' | 'ALCAD_ZG' | 'FAGOR_NEX' | 'DID_Z';
 
 export type LinkType = 'coax_rg6' | 'bridge_z' | 'direct_f' | 'dc_power';
 
-export type ConnectorType = 'F_female' | 'F_male' | 'DC_bus';
+/** IEC = connector coaxial de pressió de 9,5 mm (p. ex. mòduls Alcad 905-ZG). */
+export type ConnectorType = 'F_female' | 'F_male' | 'IEC_female' | 'IEC_male' | 'DC_bus';
 
 export type PortDirection = 'in' | 'out' | 'loop_out' | 'mix_in' | 'bidirectional';
 

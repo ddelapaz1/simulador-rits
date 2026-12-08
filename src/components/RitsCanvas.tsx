@@ -139,6 +139,8 @@ function inferBestLinkTypeAndModel(
   if (
     sourcePort.connector === 'F_male' ||
     targetPort.connector === 'F_male' ||
+    sourcePort.connector === 'IEC_male' ||
+    targetPort.connector === 'IEC_male' ||
     (!sourcePort.acceptedLinkTypes.includes('coax_rg6') &&
       sourcePort.acceptedLinkTypes.includes('direct_f')) ||
     (!targetPort.acceptedLinkTypes.includes('coax_rg6') &&
@@ -523,7 +525,10 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       const model = node ? catalogMap[node.modelId] : undefined;
       if (!node || !model || model.rackSpec) return undefined;
       const anchor = getPhysicalLayout(model, node.settings).ports[portId];
-      return anchor ? { x: anchor.x, y: anchor.y, side: anchor.side, mount: anchor.mount } : undefined;
+      const port = model.ports.find((p) => p.id === portId);
+      return anchor
+        ? { x: anchor.x, y: anchor.y, side: anchor.side, mount: anchor.mount, iec: port?.connector === 'IEC_female' }
+        : undefined;
     };
     // Cables d'antena que passen per la canalització d'enllaç superior i el passamurs
     const conduitRoutes = new Map<string, { x: number; yTop: number; yBottom: number }>();
@@ -553,6 +558,12 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         });
       });
     }
+    // Ponts i arnès d'alimentació propis de cada sistema (Fagor NEXUM: PMD tubular i PWR
+    // vermell; Alcad 905-ZG: ponts en U amb clavilla IEC).
+    const zFamilyOf = (nodeId: string) => {
+      const n = nodeById.get(nodeId);
+      return n ? catalogMap[n.modelId]?.rfSpecs.zBridgeFamily : undefined;
+    };
     const isDistributionExit = (nodeId: string) => {
       const n = nodeById.get(nodeId);
       return n ? catalogMap[n.modelId]?.family === 'distribution_exit' : false;
@@ -581,6 +592,11 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           errorMessage: linkErrors.map((e) => e.messageCa).join(' · '),
           onRemoveLink: removeLink,
           rigid: viewMode === 'physical' && isRigidBridge(link),
+          ...(viewMode === 'physical' && isRigidBridge(link) && zFamilyOf(link.sourceNodeId) === 'FAGOR_NEX'
+            ? { bridgeStyle: 'fagor_nex' as const }
+            : viewMode === 'physical' && isRigidBridge(link) && zFamilyOf(link.sourceNodeId) === 'ALCAD_ZG'
+              ? { bridgeStyle: 'alcad_zg' as const }
+              : {}),
           physical: viewMode === 'physical',
           ...(sourceAnchor ? { sourceAnchor } : {}),
           ...(targetAnchor ? { targetAnchor } : {}),
@@ -700,9 +716,9 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
     [project.nodes, catalogMap],
   );
 
-  /** Connector F femella lliure més proper (radi de 22 px) a un punt del llenç. */
+  /** Connector femella lliure més proper (radi de 22 px) a un punt del llenç (F o IEC segons la càrrega). */
   const findFreeFPortNear = useCallback(
-    (point: { x: number; y: number }, excludeNodeId: string) => {
+    (point: { x: number; y: number }, excludeNodeId: string, wanted: 'F_female' | 'IEC_female' = 'F_female') => {
       let best: { nodeId: string; portId: string; dist: number } | null = null;
       for (const node of project.nodes) {
         if (node.id === excludeNodeId) continue;
@@ -712,7 +728,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         if (!pos) continue;
         const layout = getPhysicalLayout(model, node.settings);
         for (const port of model.ports) {
-          if (port.role !== 'rf' || port.connector !== 'F_female') continue;
+          if (port.role !== 'rf' || port.connector !== wanted) continue;
           const used = project.links.some(
             (l) =>
               (l.sourceNodeId === node.id && l.sourcePortId === port.id) ||
@@ -776,6 +792,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           const target = findFreeFPortNear(
             { x: node.position.x + loadAnchor.x, y: node.position.y + loadAnchor.y },
             placed.id,
+            loadPort.connector === 'IEC_male' ? 'IEC_female' : 'F_female',
           );
           if (target) {
             const attempt = (src: [string, string], dst: [string, string]) =>
@@ -850,7 +867,11 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           : rawPosition;
       let autoDirectFTarget: { targetNodeId: string; targetPortId: string } | undefined;
       if (model.subtype === 'load_75ohm' && viewMode === 'physical') {
-        const freeTarget = findFreeFPortNear(p, '');
+        const freeTarget = findFreeFPortNear(
+          p,
+          '',
+          model.ports[0]?.connector === 'IEC_male' ? 'IEC_female' : 'F_female',
+        );
         if (freeTarget) {
           autoDirectFTarget = {
             targetNodeId: freeTarget.nodeId,

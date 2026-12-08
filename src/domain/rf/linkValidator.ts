@@ -249,14 +249,27 @@ export function validateLink({
         messageCa: 'Dos connectors F mascle no es poden acoblar directament.',
       };
     }
-    if (
-      (isLoadModel(sourceModel) || isLoadModel(targetModel)) &&
-      sourcePort.connector === targetPort.connector
-    ) {
+    const loadPort = isLoadModel(sourceModel) ? sourcePort : isLoadModel(targetModel) ? targetPort : null;
+    const hostPort = loadPort === sourcePort ? targetPort : loadPort ? sourcePort : null;
+    if (loadPort && hostPort) {
+      const iecLoad = loadPort.connector === 'IEC_male';
+      const required = iecLoad ? 'IEC_female' : 'F_female';
+      if (hostPort.connector !== required) {
+        return {
+          valid: false,
+          errorCode: 'incompatible_connector_or_z',
+          messageCa: iecLoad
+            ? 'La càrrega de 75 Ω IEC (mascle) només encaixa en un port IEC femella.'
+            : hostPort.connector === 'IEC_female'
+              ? 'Aquest port és IEC (9,5 mm), no F: cal una càrrega de 75 Ω IEC.'
+              : 'La càrrega de 75 Ω (F mascle) requereix un port F femella.',
+        };
+      }
+    } else if (sourcePort.connector.startsWith('IEC') || targetPort.connector.startsWith('IEC')) {
       return {
         valid: false,
         errorCode: 'incompatible_connector_or_z',
-        messageCa: 'La càrrega de 75 Ω (F mascle) requereix un port F femella.',
+        messageCa: 'Un connector IEC no es pot acoblar directament a un connector F.',
       };
     }
   }

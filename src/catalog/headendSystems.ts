@@ -1,5 +1,5 @@
 import type { CatalogEquipmentModel, ParameterProvenance } from '../contracts';
-import { buildMonocanalPorts, buildPowerSupplyPorts, buildZBridgePorts } from './portTemplates';
+import { buildLoad75OhmPorts, buildMonocanalPorts, buildPowerSupplyPorts, buildZBridgePorts } from './portTemplates';
 
 /**
  * Monocanals Alcad 905-ZG i Fagor NEX, pont Z de Fagor i fonts d'alimentació
@@ -55,7 +55,8 @@ export const HEADEND_SYSTEM_ITEMS: CatalogEquipmentModel[] = [
       'Mòdul monocanal UHF de la sèrie 905-ZG per a canals adjacents: 3 filtres de cavitat d’entrada, amplificador i 2 filtres de sortida, guany 50 dB. El canal es fixa de fàbrica en fer la comanda (al simulador es pot triar). Es subministra amb els ponts de mescla i desmescla (família ALCAD_ZG) i el cable d’alimentació.',
     isDidactic: false,
     activeInPhase1: true,
-    ports: buildMonocanalPorts('ALCAD_ZG'),
+    // Connectors IEC femella de 9,5 mm segons la foto del frontal 905-ZG (no són F).
+    ports: buildMonocanalPorts('ALCAD_ZG', 'IEC_female'),
     rackMount: { system: 'DID', widthSlots: 1 },
     rfSpecs: {
       freqRangeMhz: [470, 694],
@@ -136,6 +137,13 @@ export const HEADEND_SYSTEM_ITEMS: CatalogEquipmentModel[] = [
         didacticFallbackValue: '—',
         unit: 'mm',
         reasonCa: 'La fitxa de producte Alcad no inclou les dimensions del mòdul.',
+      },
+      {
+        field: 'ports',
+        didacticFallbackValue: 'IEC femella 9,5 mm',
+        unit: '—',
+        reasonCa:
+          'La fitxa no indica el tipus de connector; a la foto del frontal 905-ZG les entrades i sortides són preses IEC (anella moletejada, sense rosca), no F. Els ponts de mescla són tubs en U amb clavilla IEC.',
       },
     ],
   },
@@ -336,5 +344,25 @@ export const HEADEND_SYSTEM_ITEMS: CatalogEquipmentModel[] = [
         reasonCa: 'No s’ha trobat tarifa oficial de Fagor; s’aplica una estimació didàctica.',
       },
     ],
+  },
+  // ── Càrrega IEC per als busos dels mòduls Alcad 905-ZG ─────────────────
+  {
+    id: 'did-load-iec',
+    family: 'passive',
+    subtype: 'load_75ohm',
+    manufacturer: 'DIDÀCTIC',
+    reference: 'DID-LOAD-IEC',
+    nameCa: 'Càrrega terminal 75 Ω IEC mascle (DID-LOAD-IEC)',
+    nameEs: 'Carga terminal 75 Ω IEC macho (DID-LOAD-IEC)',
+    descriptionCa:
+      'Càrrega de 75 Ω amb clavilla IEC mascle de 9,5 mm per tancar les preses IEC lliures dels busos dels mòduls Alcad 905-ZG. Element didàctic: no s’ha pogut verificar el codi comercial d’Alcad.',
+    isDidactic: true,
+    activeInPhase1: true,
+    ports: buildLoad75OhmPorts('IEC_male'),
+    rfSpecs: { freqRangeMhz: [5, 862] },
+    powerSpecs: { dcPass: false },
+    price: { amountEur: 2.0, isDidactic: true, source: "Tarifa didàctica interna d'aula", date: CONSULTED_AT },
+    provenance: [],
+    unknownFields: [],
   },
 ];

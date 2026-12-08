@@ -2,7 +2,7 @@
 
 - **Versió del catàleg:** `1.5.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 63 (50 comercials, 13 didàctics)
+- **Total d'equips actius en Fase 1:** 64 (50 comercials, 14 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -68,6 +68,7 @@
 | --- | --- | --- | --- | --- |
 | `did-mono-uhf48` | `monocanal` | DID-MONO-UHF48 | Mòdul monocanal didàctic explícit per a C21–48 amb paràmetres complets de desmescla i autòmescla Z (guany 28..48 dB, sortida màx. 116 dBµV, 24 Vcc / 150 mA). | 95.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-mono-sel52` | `monocanal` | DID-MONO-SEL52 | Mòdul monocanal didàctic d’alta selectivitat amb sortida màxima de fitxa de 112,0 dBµV (< 113 dBµV del límit ICT), útil per verificar el compliment del límit del fabricant. | 105.00 € (Didàctic — Tarifa didàctica interna d'aula) |
+| `did-load-iec` | `passive (load_75ohm)` | DID-LOAD-IEC | Càrrega de 75 Ω amb clavilla IEC mascle de 9,5 mm per tancar les preses IEC lliures dels busos dels mòduls Alcad 905-ZG. Element didàctic: no s’ha pogut verificar el codi comercial d’Alcad. | 2.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-att-06` | `passive (attenuator_fixed)` | DID-ATT-06 | Atenuador fix didàctic de 6,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.00 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `did-att-10` | `passive (attenuator_fixed)` | DID-ATT-10 | Atenuador fix didàctic de 10,0 dB amb connectors F femella en entrada i sortida i pas de CC. | 9.50 € (Didàctic — Tarifa didàctica interna d'aula) |
 | `rits-dist-out` | `distribution_exit (rits_output)` | RITS-DIST-OUT | Inici de la xarxa de distribució al RITS: tub corrugat que baixa per la canalització principal. Hi entren els dos cables coaxials que exigeix l’ICT (xarxes de distribució i dispersió per duplicat, RD 346/2011, annex I): cable 1 amb MATV + SAT1 i cable 2 amb MATV + SAT2. | 0.00 € (Didàctic — Punt lògic de frontera RITS (sense cost)) |
@@ -127,6 +128,7 @@
 | `alcad-zg-421` | Alcad 9050039 | `outputThroughLossDb` | 1 | dB | La fitxa Alcad no quantifica la pèrdua del pas d’automescla de sortida. |
 | `alcad-zg-421` | Alcad 9050039 | `powerSpecs` | 24 Vcc / 150 mA | Vdc / mA | El frontal indica +24 V però la fitxa no publica el consum; s’aplica 150 mA didàctic. |
 | `alcad-zg-421` | Alcad 9050039 | `dimensionsMm` | — | mm | La fitxa de producte Alcad no inclou les dimensions del mòdul. |
+| `alcad-zg-421` | Alcad 9050039 | `ports` | IEC femella 9,5 mm | — | La fitxa no indica el tipus de connector; a la foto del frontal 905-ZG les entrades i sortides són preses IEC (anella moletejada, sense rosca), no F. Els ponts de mescla són tubs en U amb clavilla IEC. |
 | `fagor-nex-645` | Fagor 34121xx | `inputLoopLossDb` | 1.5 | dB | El catàleg Fagor (p. 41) no quantifica la pèrdua del pas de desmescla d’entrada. |
 | `fagor-nex-645` | Fagor 34121xx | `outputThroughLossDb` | 1 | dB | El catàleg Fagor (p. 41) no quantifica la pèrdua del pas d’automescla de sortida. |
 | `fagor-nex-645` | Fagor 34121xx | `dimensionsMm` | 195 x 70 x 32 (embalatge) | mm | El catàleg només dona les dimensions de l’embalatge (195 × 70 × 32 mm), no les del mòdul. |

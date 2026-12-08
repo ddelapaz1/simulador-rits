@@ -97,6 +97,25 @@ function resolveGroupKey(model: CatalogEquipmentModel): CatalogGroupKey {
   return 'other';
 }
 
+type PinnedGroupKey = 'favorites' | 'used';
+const PINNED_OPEN_STORAGE_KEY = 'rits.catalogPinnedOpen';
+
+/** Grups fixos desplegats. Per defecte: preferits oberts i «usats al projecte» plegat. */
+function readPinnedOpen(): Set<PinnedGroupKey> {
+  try {
+    const raw = window.localStorage.getItem(PINNED_OPEN_STORAGE_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return new Set(parsed.filter((k): k is PinnedGroupKey => k === 'favorites' || k === 'used'));
+      }
+    }
+  } catch {
+    // Preferència de comoditat: s'ignora si l'emmagatzematge no està disponible.
+  }
+  return new Set<PinnedGroupKey>(['favorites']);
+}
+
 function readOpenGroups(): Set<CatalogGroupKey> {
   try {
     const raw = window.localStorage.getItem(OPEN_GROUPS_STORAGE_KEY);
@@ -136,6 +155,21 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
   const [kind, setKind] = useState<KindFilter>('all');
   const [openGroups, setOpenGroups] = useState<Set<CatalogGroupKey>>(readOpenGroups);
   const [favorites, setFavorites] = useState<Set<string>>(readFavorites);
+  const [pinnedOpen, setPinnedOpen] = useState<Set<PinnedGroupKey>>(readPinnedOpen);
+
+  const togglePinned = (key: PinnedGroupKey) => {
+    setPinnedOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      try {
+        window.localStorage.setItem(PINNED_OPEN_STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        // Preferència de comoditat: s'ignora si l'emmagatzematge no està disponible.
+      }
+      return next;
+    });
+  };
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -448,15 +482,38 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
       </div>
 
       <div className="catalog-list">
-        {pinnedGroups.map((group) => (
-          <div key={group.key} className="catalog-group catalog-group-open catalog-group-pinned" data-testid={`catalog-group-${group.key}`}>
-            <h3 className="catalog-group-title catalog-group-title-pinned">
-              <span className="catalog-group-label">{group.label}</span>
-              <span className="catalog-group-count">{group.items.length}</span>
-            </h3>
-            <div className="catalog-cards">{group.items.map((item) => renderCard(item, group.scope))}</div>
-          </div>
-        ))}
+        {pinnedGroups.map((group) => {
+          const open = pinnedOpen.has(group.key);
+          return (
+            <div
+              key={group.key}
+              className={`catalog-group catalog-group-pinned${open ? ' catalog-group-open' : ''}`}
+              data-testid={`catalog-group-${group.key}`}
+            >
+              <h3 className="catalog-group-title catalog-group-title-pinned">
+                <button
+                  type="button"
+                  className="catalog-group-toggle"
+                  aria-expanded={open}
+                  aria-controls={`catalog-pinned-${group.key}`}
+                  onClick={() => togglePinned(group.key)}
+                  data-testid={`catalog-group-toggle-${group.key}`}
+                >
+                  <span className="catalog-group-chevron" aria-hidden="true">
+                    {open ? '▾' : '▸'}
+                  </span>
+                  <span className="catalog-group-label">{group.label}</span>
+                  <span className="catalog-group-count">{group.items.length}</span>
+                </button>
+              </h3>
+              {open && (
+                <div className="catalog-cards" id={`catalog-pinned-${group.key}`}>
+                  {group.items.map((item) => renderCard(item, group.scope))}
+                </div>
+              )}
+            </div>
+          );
+        })}
 
         {groups.length === 0 && (
           <p className="empty-hint" data-testid="catalog-empty">
