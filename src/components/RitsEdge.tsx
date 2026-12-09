@@ -17,7 +17,7 @@ export interface RitsEdgeData extends Record<string, unknown> {
   /** Pont rígid (Z o d'alimentació) dibuixat com a peça recta per sobre dels frontals. */
   rigid?: boolean;
   /** Aspecte del pont rígid segons el sistema (per defecte, Televés T12). */
-  bridgeStyle?: 'televes' | 'fagor_nex' | 'alcad_zg';
+  bridgeStyle?: 'televes' | 'fagor_nex' | 'alcad_zg' | 'ikusi_szb';
   /**
    * Vista física: centre exacte del connector (coordenades relatives al node). Si hi és,
    * l'extrem de l'enllaç se situa al centre del connector dibuixat i no a la vora del
@@ -144,6 +144,8 @@ export const RitsEdge: React.FC<EdgeProps<RitsFlowEdge>> = ({
         labelText={labelText}
         onRemoveLink={data.onRemoveLink}
         bridgeStyle={data.bridgeStyle ?? 'televes'}
+        side1={data.sourceAnchor?.side ?? 'top'}
+        side2={data.targetAnchor?.side ?? 'top'}
       />
     );
   }
@@ -243,8 +245,10 @@ const RigidBridgeEdge: React.FC<{
   selected: boolean;
   labelText: string;
   onRemoveLink: (linkId: string) => void;
-  bridgeStyle: 'televes' | 'fagor_nex' | 'alcad_zg';
-}> = ({ id, link, sourceX, sourceY, targetX, targetY, hasError, errorMessage, selected, labelText, onRemoveLink, bridgeStyle }) => {
+  bridgeStyle: 'televes' | 'fagor_nex' | 'alcad_zg' | 'ikusi_szb';
+  side1: Side;
+  side2: Side;
+}> = ({ id, link, sourceX, sourceY, targetX, targetY, hasError, errorMessage, selected, labelText, onRemoveLink, bridgeStyle, side1, side2 }) => {
   const path = `M ${sourceX} ${sourceY} L ${targetX} ${targetY}`;
   const isZ = link.linkType === 'bridge_z';
   const midX = (sourceX + targetX) / 2;
@@ -252,7 +256,22 @@ const RigidBridgeEdge: React.FC<{
   return (
     <>
       <path d={path} fill="none" stroke="transparent" strokeWidth={16} className="react-flow__edge-interaction" />
-      {isZ && bridgeStyle !== 'televes' ? (
+      {isZ && bridgeStyle === 'ikusi_szb' ? (
+        <IkusiPzbBridge
+          id={id}
+          linkId={link.id}
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+          side1={side1}
+          side2={side2}
+          hasError={hasError}
+          selected={selected}
+        />
+      ) : !isZ && bridgeStyle === 'ikusi_szb' ? (
+        <SzbBaseDcLink linkId={link.id} x1={sourceX} y1={sourceY} x2={targetX} y2={targetY} hasError={hasError} selected={selected} />
+      ) : isZ && bridgeStyle !== 'televes' ? (
         <FagorPmdBridge
           id={id}
           linkId={link.id}
@@ -466,6 +485,93 @@ const FagorPmdBridge: React.FC<{
     </g>
   );
 };
+
+/**
+ * Pont Z Ikusi PZB-453 (sistema SZB): tub coaxial rígid en forma de U invertida. Els
+ * connectors F mascle rectes s'enrosquen en l'eix dels connectors de cantell (entrades a la
+ * tapa superior, sortides a la inferior) i el tub fa la volta per fora del mòdul.
+ */
+const IkusiPzbBridge: React.FC<{
+  id: string;
+  linkId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  side1: Side;
+  side2: Side;
+  hasError: boolean;
+  selected: boolean;
+}> = ({ id, linkId, x1, y1, x2, y2, side1, side2, hasError, selected }) => {
+  const [v1x, v1y] = SIDE_VECTOR[side1];
+  const [v2x, v2y] = SIDE_VECTOR[side2];
+  const lead = 20;
+  const loop = Math.max(10, Math.min(22, Math.hypot(x2 - x1, y2 - y1) * 0.35));
+  const a = { x: x1 + v1x * lead, y: y1 + v1y * lead };
+  const b = { x: x2 + v2x * lead, y: y2 + v2y * lead };
+  const d =
+    `M ${x1 + v1x * 12} ${y1 + v1y * 12} L ${a.x} ${a.y} ` +
+    `C ${a.x + v1x * loop} ${a.y + v1y * loop} ${b.x + v2x * loop} ${b.y + v2y * loop} ${b.x} ${b.y} ` +
+    `L ${x2 + v2x * 12} ${y2 + v2y * 12}`;
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+  const edge = hasError ? '#b91c1c' : selected ? '#0284c7' : '#52525b';
+  return (
+    <g className="rits-rigid-bridge rits-z-bridge rits-ikusi-pzb" data-testid={`rigid-bridge-${linkId}`}>
+      <defs>
+        <linearGradient id={`pzb-${safeId}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#f4f4f5" />
+          <stop offset="45%" stopColor="#c4c4c8" />
+          <stop offset="100%" stopColor="#8a8a92" />
+        </linearGradient>
+      </defs>
+      <path d={d} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth={5.6} strokeLinecap="round" transform="translate(1.2 1.8)" />
+      <path d={d} fill="none" stroke={edge} strokeWidth={selected ? 5.6 : 4.8} strokeLinecap="round" strokeDasharray={hasError ? '4 2' : undefined} />
+      <path d={d} fill="none" stroke={hasError ? '#fca5a5' : '#c4c4c8'} strokeWidth={3.2} strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#fafafa" strokeWidth={1} strokeLinecap="round" transform="translate(-0.5 -0.5)" />
+      {[
+        { x: x1, y: y1, side: side1 },
+        { x: x2, y: y2, side: side2 },
+      ].map(({ x, y, side }) => {
+        const [vx, vy] = SIDE_VECTOR[side];
+        const angle = (Math.atan2(vy, vx) * 180) / Math.PI;
+        return (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
+            {/* femella hexagonal (de perfil) i cos del connector F mascle recte */}
+            <rect x={-1.5} y={-6.4} width={10.5} height={12.8} rx={0.8} fill={`url(#pzb-${safeId})`} stroke={edge} strokeWidth={0.7} />
+            <line x1={-1.5} y1={-2.2} x2={9} y2={-2.2} stroke="#71717a" strokeWidth={0.5} />
+            <line x1={-1.5} y1={2.2} x2={9} y2={2.2} stroke="#71717a" strokeWidth={0.5} />
+            <rect x={9} y={-3.6} width={4} height={7.2} rx={0.8} fill={`url(#pzb-${safeId})`} stroke={edge} strokeWidth={0.6} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * Alimentació dels mòduls SZB: els +24 V arriben per la base del suport, sense cap cable
+ * visible al frontal. Es marca només amb una línia discontínua tènue entre els LED.
+ */
+const SzbBaseDcLink: React.FC<{
+  linkId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hasError: boolean;
+  selected: boolean;
+}> = ({ linkId, x1, y1, x2, y2, hasError, selected }) => (
+  <g className="rits-rigid-bridge rits-szb-dc" data-testid={`rigid-bridge-${linkId}`}>
+    <path
+      d={`M ${x1} ${y1} L ${x2} ${y2}`}
+      fill="none"
+      stroke={hasError ? '#dc2626' : selected ? '#0284c7' : '#fbbf24'}
+      strokeWidth={selected ? 2 : 1.2}
+      strokeDasharray="3 3"
+      opacity={hasError || selected ? 0.95 : 0.55}
+    />
+  </g>
+);
 
 /**
  * Pont d'alimentació (arnès pla negre) que passa de mòdul a mòdul: endolls negres

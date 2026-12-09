@@ -2,7 +2,7 @@
 
 - **Versió del catàleg:** `1.5.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 64 (50 comercials, 14 didàctics)
+- **Total d'equips actius en Fase 1:** 65 (51 comercials, 14 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -31,6 +31,7 @@
 | `ikusi-one-118` | `programmable` | Ikusi 2845 | 118 dBµV `EN50083_DIN45004B_3T` | 265.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/) |
 | `televes-509812` | `monocanal` | Televés 509812 | 118 dBµV `EN50083_DIN45004B_3T` | 98.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 | `ikusi-szb-148` | `monocanal` | Ikusi 2246 | 113 dBµV `EN50083_3_IMD3_35dB_2x` | 112.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
+| `ikusi-szb-550` | `monocanal` | Ikusi 2260 | 121 dBµV `DIDACTIC_MODEL` | 81.68 € (Didàctic — orbitadigital.com, ref. ikusi-2260 (PVP IVA incl., preu de distribuïdor no verificat)) | [Enllaç](https://www.kosmosat.gr/pdf/TRIAX®_SZB+550_Data_Sheet_EN.pdf) |
 | `alcad-zg-421` | `monocanal` | Alcad 9050039 | 115 dBµV `DIDACTIC_MODEL` | 112.15 € (Oficial — Orbita Digital (PVP IVA incl., preu rebaixat; PVP de referència 172,55 €)) | [Enllaç](https://www.alcadelectronics.com/en/product/sheet/858) |
 | `fagor-nex-645` | `monocanal` | Fagor 34121xx | 118 dBµV `EN50083_3_IMD3_35dB_2x` | 95.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
 | `fagor-pmd-ffn` | `interconnect (bridge_z)` | Fagor 84034 | — | 4.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.fagorelectronica.com/site/assets/files/16297/accesorios.pdf) |
@@ -120,6 +121,10 @@
 | `televes-509812` | Televés 509812 | `gainStepDb` | 0.5 | dB | Pas d’ajust didàctic de la interfície per a la regulació continua de 0..30 dB. |
 | `ikusi-szb-148` | Ikusi 2246 | `outputThroughLossDb` | 0.8 | dB | El catàleg Ikusi Multimedia 2017 (p. 32) no detalla la pèrdua de pas de sortida Z; s’aplica valor didàctic de 0,8 dB. |
 | `ikusi-szb-148` | Ikusi 2246 | `maxInputDbuv` | 85 | dBµV | El catàleg només declara el nivell màxim de sortida (EN 50083-3 / IMD) i no el límit màxim d’entrada per canal. |
+| `ikusi-szb-550` | Ikusi 2260 | `noiseFigureDb` | 9 | dB | Les fitxes consultades només diuen «baixa figura de soroll»; s’usa el valor del SZB-148 (9 dB). |
+| `ikusi-szb-550` | Ikusi 2260 | `inputLoopLossDb` | 3.5 | dB | Les fitxes no donen la pèrdua de desmescla Z d’entrada; s’usa la del SZB-148 (3,5 dB). |
+| `ikusi-szb-550` | Ikusi 2260 | `dimensionsMm` | 190 x 38 x 87 | mm | Sense mides oficials; mateix format SZB que el SZB-148 (les fotos ho confirmen). |
+| `ikusi-szb-550` | Ikusi 2260 | `channelBandwidthMhz` | 8 | MHz | El filtre és ajustable d’1 a 4 canals (8/16/24/32 MHz); el simulador el modela com a monocanal de 8 MHz. |
 | `alcad-zg-421` | Alcad 9050039 | `gainRegulationRangeDb` | 30–50 | dB | La fitxa Alcad no publica el marge de regulació; la imatge del frontal mostra un regulador 0 … −20 dB, que es modela com a 30–50 dB de guany. |
 | `alcad-zg-421` | Alcad 9050039 | `maxOutputDbuv` | 115 | dBµV | La fitxa Alcad només diu «High gain and output level» sense xifra; s’aplica un valor didàctic. |
 | `alcad-zg-421` | Alcad 9050039 | `noiseFigureDb` | 9 | dB | La fitxa Alcad no publica la figura de soroll; valor didàctic típic d’un monocanal de cavitats. |
@@ -416,6 +421,21 @@
 | `powerSpecs` | 24 Vdc / 100 mA | Vdc / mA | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `ports` | Obligatori 75 Ω als ports lliures | Ω | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34), nota al peu literal | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `dimensionsMm` | 190 x 38 x 87 | mm | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
+
+### `ikusi-szb-550` — Ikusi 2260
+
+- **Fitxa / catàleg PDF:** https://www.kosmosat.gr/pdf/TRIAX®_SZB+550_Data_Sheet_EN.pdf
+- **Dimensions:** 38 × 190 × 87 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `maxOutputDbuv` | 121 (IMD3 −35 dB, típic) (No s’indica el nombre de canals de la prova; es modela com a valor didàctic.) | dBµV | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `gainRegulationRangeDb` | CAG 50 dB · regulació de sortida 30 dB (El simulador no modela el CAG: s’usa guany 50 dB regulable 30 dB (20..50).) | dB | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `maxInputDbuv` | 40–90 | dBµV | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques («Entry level») | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `outputThroughLossDb` | 0.5 | dB | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques («Step losses» a la sortida Z) | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `returnLossZDb` | >10 | dB | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques (sortida Z) | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `powerSpecs` | 24 Vdc / 250 mA (típic) | Vdc / mA | `Fitxa de botiga Orbita Digital · Ikusi SZB+550 (2260)` | web | Taula de característiques | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
+| `price` | 81.68 | EUR (PVP IVA incl.) | `Orbita Digital · ikusi-2260` | web | Fitxa de botiga | 2026-12-04 | [Font](https://www.orbitadigital.com/en/amplificacion/ampli-monocanal/6986-ikusi-szb550-configurable-uhf-single-channel-amplifier-channels-21-48.html) |
 
 ### `alcad-zg-421` — Alcad 9050039
 

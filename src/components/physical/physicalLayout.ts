@@ -18,6 +18,9 @@ export type FaceplateKind =
   | 'generic_mono'
   | 'televes_t12_psu'
   | 'generic_psu'
+  | 'alcad_as125_psu'
+  | 'fagor_sps_psu'
+  | 'ikusi_szb_psu'
   | 'antenna_yagi'
   | 'antenna_fm'
   | 'antenna_dab'
@@ -50,6 +53,12 @@ export interface PortAnchor {
   y: number;
   side: AnchorSide;
   mount?: ConnectorMount;
+  /**
+   * Connector de cantell situat darrere d'un altre (més a prop del fons de l'equip): vist de
+   * front queda gairebé tapat. Es dibuixa una mica desplaçat i enfosquit perquè es pugui
+   * distingir i connectar.
+   */
+  rear?: boolean;
 }
 
 /** Gir que porta l'eix local (−y, cap enfora) a la direcció del cantell on surt el connector. */
@@ -87,7 +96,11 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
     return 'generic_mono';
   }
   if (model.subtype === 'power_supply') {
-    return model.manufacturer === 'Televés' ? 'televes_t12_psu' : 'generic_psu';
+    if (model.manufacturer === 'Televés') return 'televes_t12_psu';
+    if (model.id === 'alcad-as-125') return 'alcad_as125_psu';
+    if (model.id === 'fagor-sps-523') return 'fagor_sps_psu';
+    if (model.id === 'ikusi-2250') return 'ikusi_szb_psu';
+    return 'generic_psu';
   }
   if (model.family === 'antenna') {
     switch (model.rfSpecs.serviceBand) {
@@ -157,6 +170,21 @@ export const MONO_ZG_PORTS: Record<string, PortAnchor> = {
   rf_out_b: { x: 28, y: 246, side: 'right' },
 };
 
+/**
+ * Mòdul Ikusi SZB (SZB-148, SZB+550): les dues F d'entrada surten pel cantell superior i les
+ * dues de sortida per l'inferior, l'una darrere de l'altra (a la tapa negra de cada extrem).
+ * Vist de front només es veu la davantera; la del darrere es desplaça 9 px per poder-la
+ * distingir. L'alimentació arriba per la base del suport (no hi ha connector al frontal):
+ * `dc_in` se situa al LED «+24».
+ */
+export const MONO_SZB_PORTS: Record<string, PortAnchor> = {
+  rf_in_a: { x: 24, y: 2, side: 'top', mount: 'edge' },
+  rf_in_b: { x: 33, y: 2, side: 'top', mount: 'edge', rear: true },
+  dc_in: { x: 28, y: 204, side: 'bottom' },
+  rf_out_a: { x: 24, y: 298, side: 'bottom', mount: 'edge' },
+  rf_out_b: { x: 33, y: 298, side: 'bottom', mount: 'edge', rear: true },
+};
+
 function genericPorts(
   model: CatalogEquipmentModel,
   width: number,
@@ -194,6 +222,7 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
     case 'alcad_zg_mono':
       return { kind, width: 56, height: 280, ports: MONO_ZG_PORTS };
     case 'ikusi_szb_mono':
+      return { kind, width: 56, height: 300, ports: MONO_SZB_PORTS };
     case 'generic_mono':
       return { kind, width: 56, height: 286, ports: MONO_GENERIC_PORTS };
     case 'televes_t12_psu':
@@ -203,6 +232,15 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         height: 300,
         ports: { dc_out: { x: 52, y: 192.5, side: 'bottom' } },
       };
+    case 'alcad_as125_psu':
+      // Alcad AS-125: sortida al connector «BUS» del frontal (mesurat sobre la foto).
+      return { kind, width: 88, height: 300, ports: { dc_out: { x: 54, y: 141, side: 'right' } } };
+    case 'fagor_sps_psu':
+      // Fagor SPS 523: connector +24 V negre a l'etiqueta superior.
+      return { kind, width: 92, height: 300, ports: { dc_out: { x: 25, y: 85, side: 'bottom' } } };
+    case 'ikusi_szb_psu':
+      // Ikusi SZB-214: els +24 V passen per la base del suport (com els mòduls SZB).
+      return { kind, width: 78, height: 300, ports: { dc_out: { x: 39, y: 92, side: 'bottom' } } };
     case 'generic_psu':
       return {
         kind,

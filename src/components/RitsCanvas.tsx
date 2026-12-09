@@ -596,7 +596,9 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
             ? { bridgeStyle: 'fagor_nex' as const }
             : viewMode === 'physical' && isRigidBridge(link) && zFamilyOf(link.sourceNodeId) === 'ALCAD_ZG'
               ? { bridgeStyle: 'alcad_zg' as const }
-              : {}),
+              : viewMode === 'physical' && isRigidBridge(link) && (zFamilyOf(link.sourceNodeId) === 'SZB' || zFamilyOf(link.targetNodeId) === 'SZB')
+                ? { bridgeStyle: 'ikusi_szb' as const }
+                : {}),
           physical: viewMode === 'physical',
           ...(sourceAnchor ? { sourceAnchor } : {}),
           ...(targetAnchor ? { targetAnchor } : {}),

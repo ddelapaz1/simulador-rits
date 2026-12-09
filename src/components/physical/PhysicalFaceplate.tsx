@@ -121,6 +121,8 @@ const FConnectorSide: React.FC<{ anchor: PortAnchor; ids: Ids }> = ({ anchor, id
       ))}
       {/* boca: dielèctric blanc */}
       <rect x={-2.4} y={-0.5} width={4.8} height={0.9} rx={0.3} fill="#f8fafc" stroke="#9ca3af" strokeWidth={0.3} />
+      {/* connector del darrere: queda a l'ombra del davanter */}
+      {anchor.rear && <rect x={-6.8} y={-0.5} width={13.6} height={L + 1.7} fill="#0f172a" opacity={0.32} />}
     </g>
   );
 };
@@ -130,6 +132,8 @@ const EdgeConnectors: React.FC<{ layout: PhysicalLayout; ids: Ids }> = ({ layout
   <g>
     {Object.entries(layout.ports)
       .filter(([, p]) => p.mount === 'edge')
+      // els connectors del darrere es dibuixen primer, tapats pels del davant
+      .sort(([, a], [, b]) => Number(Boolean(b.rear)) - Number(Boolean(a.rear)))
       .map(([id, p]) => (
         <FConnectorSide key={id} anchor={p} ids={ids} />
       ))}
@@ -624,6 +628,285 @@ const AlcadZgMono: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSetti
       <rect x={13} y={208} width={30} height={53} rx={2.5} fill="none" stroke="#dbeafe" strokeWidth={1} />
       <IecSocket cx={28} cy={219} r={9.4} ids={ids} />
       <IecSocket cx={28} cy={246} r={9.4} ids={ids} />
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Mòdul monocanal Ikusi SZB (SZB-148 / SZB+550), segons les fotos del fabricant
+// ---------------------------------------------------------------------------
+const SZB_GREEN = '#239a4f';
+const SZB_GREEN_DARK = '#1f5e3a';
+
+/** Logotip d'Ikusi: cercle verd amb ones blanques. */
+const IkusiLogo: React.FC<{ cx: number; cy: number; r: number }> = ({ cx, cy, r }) => (
+  <g>
+    <circle cx={cx} cy={cy} r={r} fill="#ffffff" />
+    <circle cx={cx} cy={cy} r={r * 0.86} fill={SZB_GREEN} />
+    {[-0.42, 0, 0.42].map((o) => (
+      <path
+        key={o}
+        d={`M ${cx - r * 0.62} ${cy + o * r} q ${r * 0.31} ${-r * 0.26} ${r * 0.62} 0 t ${r * 0.62} 0`}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth={r * 0.17}
+        strokeLinecap="round"
+      />
+    ))}
+  </g>
+);
+
+/** Segell «2DD garantizado» (segon dividend digital) en petit. */
+const Seal2DD: React.FC<{ x: number; y: number }> = ({ x, y }) => (
+  <g>
+    <rect x={x} y={y} width={26} height={14} rx={1.4} fill="#e5e7eb" stroke="#9ca3af" strokeWidth={0.4} />
+    <text x={x + 2} y={y + 9.6} fontSize={9} fontWeight={800} fill="#111827">2</text>
+    <path d={`M ${x + 8.5} ${y + 3} h 4 a 3.2 3.2 0 0 1 0 6.4 h -4 Z`} fill="none" stroke="#9ca3af" strokeWidth={1} />
+    <path d={`M ${x + 15.5} ${y + 3} h 4 a 3.2 3.2 0 0 1 0 6.4 h -4 Z`} fill="none" stroke="#111827" strokeWidth={1} />
+    {['#1e3a8a', '#d97706', '#dc2626', '#16a34a'].map((c, i) => (
+      <rect key={c} x={x + 9 + i * 3} y={y + 5.4} width={2.4} height={1.8} fill={c} />
+    ))}
+    <text x={x + 13} y={y + 12.6} textAnchor="middle" fontSize={2.4} fontWeight={800} fill="#111827">GARANTIZADO</text>
+  </g>
+);
+
+const IkusiSzbMono: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  ids: Ids;
+}> = ({ model, settings, powered, ids }) => {
+  const commercial = model.commercialName ?? shortRef(model.reference);
+  const number = commercial.replace(/^SZB\s*[-+]?\s*/i, '') || shortRef(model.reference);
+  // SZB+550: canal configurable amb microinterruptors (DIP) al frontal.
+  const dip = /550/.test(commercial);
+  const potAngle = -120 + 240 * Math.min(1, Math.max(0, gainFraction(model, settings)));
+  const layout = getPhysicalLayout(model, settings);
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* cos d'alumini anoditzat (cantells laterals) */}
+      <rect x={3} y={28} width={50} height={244} fill={`url(#${ids.body})`} stroke="#6b7280" strokeWidth={0.6} />
+      <rect x={4.5} y={28} width={2} height={244} fill="#eef0f2" opacity={0.7} />
+      <rect x={49.5} y={28} width={2} height={244} fill="#7b8189" />
+      {/* tapes negres dels extrems, d'on surten les F */}
+      <rect x={0.5} y={15.5} width={55} height={19} rx={2} fill="#1d1d1f" stroke="#000" strokeWidth={0.6} />
+      <rect x={0.5} y={265.5} width={55} height={19} rx={2} fill="#1d1d1f" stroke="#000" strokeWidth={0.6} />
+      <rect x={3} y={17.5} width={50} height={2} fill="#3a3a3e" />
+      <rect x={3} y={280.5} width={50} height={2} fill="#3a3a3e" />
+      {/* frontal verd */}
+      <rect x={9} y={34.5} width={38} height={231} fill={SZB_GREEN} stroke="#14532d" strokeWidth={0.5} />
+      <rect x={9} y={34.5} width={38} height={26} fill={SZB_GREEN_DARK} />
+      <text x={28} y={45.5} textAnchor="middle" fontSize={9} fontWeight={800} fill="#ffffff" letterSpacing={0.2}>
+        SZB
+      </text>
+      <line x1={18} y1={48.2} x2={38} y2={48.2} stroke="#ffffff" strokeWidth={0.4} />
+      <text x={28} y={57} textAnchor="middle" fontSize={7.4} fontWeight={600} fill="#ffffff">
+        {number}
+      </text>
+      {/* etiqueta blanca on l'instal·lador escriu el canal */}
+      <rect x={13} y={64} width={30} height={11} fill="#ffffff" stroke="#d1d5db" strokeWidth={0.4} />
+      <text x={28} y={72.4} textAnchor="middle" fontSize={7} fontWeight={700} fill="#111827" fontFamily="monospace" data-role="channel">
+        {channelText(settings)}
+      </text>
+      {/* potenciòmetre de guany (vermell) */}
+      <path d="M 22.5 83 A 6.5 6.5 0 0 1 33.5 83" fill="none" stroke="#ffffff" strokeWidth={0.6} />
+      <text x={28} y={95.5} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#ffffff">GAIN</text>
+      <circle cx={28} cy={86} r={3.6} fill="#dc2626" stroke="#7f1d1d" strokeWidth={0.5} />
+      <line x1={28} y1={83.4} x2={28} y2={86} stroke="#fecaca" strokeWidth={0.9} transform={`rotate(${potAngle} 28 86)`} />
+      {/* esquema: entrada, amplificador i sortida (el senyal baixa) */}
+      <rect x={14} y={101} width={28} height={dip ? 58 : 84} fill="none" stroke="#e5f5ea" strokeWidth={0.6} strokeDasharray="2 1.4" />
+      <path d="M 24 105 h 8 v 6 h -8 Z M 28 107 v 6" fill="none" stroke="#ffffff" strokeWidth={0.7} />
+      <path d={dip ? 'M 21 122 L 35 122 L 28 136 Z' : 'M 21 130 L 35 130 L 28 146 Z'} fill="none" stroke="#ffffff" strokeWidth={0.8} />
+      <path
+        d={dip ? 'M 24 147 h 8 v 6 h -8 Z M 28 145 v 4' : 'M 24 173 h 8 v 6 h -8 Z M 28 171 v 4'}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth={0.7}
+      />
+      {dip && (
+        <g>
+          <text x={28} y={166} textAnchor="middle" fontSize={3.2} fill="#ffffff">Channel</text>
+          <rect x={16} y={168} width={24} height={20} rx={0.8} fill="#dc2626" stroke="#7f1d1d" strokeWidth={0.5} />
+          {Array.from({ length: 6 }, (_, i) => (
+            <rect
+              key={i}
+              x={17.6 + i * 3.6}
+              y={(settings?.channel ?? 0) & (1 << i) ? 170 : 178}
+              width={2.4}
+              height={8}
+              fill="#f8fafc"
+            />
+          ))}
+        </g>
+      )}
+      {/* LED d'alimentació «+24» (l'alimentació arriba per la base del suport) */}
+      <circle cx={28} cy={198} r={2.4} fill={powered ? '#4ade80' : '#14532d'} stroke="#0b3d20" strokeWidth={0.5} />
+      <text x={28} y={208} textAnchor="middle" fontSize={4} fontWeight={700} fill="#ffffff">
+        {dip ? 'ON' : '+24'}
+      </text>
+      <Seal2DD x={15} y={216} />
+      <IkusiLogo cx={19} cy={248} r={5} />
+      <text x={26} y={250} fontSize={6.4} fontWeight={800} fill="#ffffff" letterSpacing={0.2}>IKUSI</text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Font Alcad AS-125 (segons la foto del producte)
+// ---------------------------------------------------------------------------
+const AlcadAs125Psu: React.FC<{ model: CatalogEquipmentModel; powered: boolean; ids: Ids }> = ({ model, powered, ids }) => {
+  const amps =
+    model.powerSpecs?.maxOutputCurrentMa !== undefined
+      ? `${(model.powerSpecs.maxOutputCurrentMa / 1000).toLocaleString('en-US')} A`
+      : '';
+  return (
+    <g>
+      {/* escaire inferior de fixació i cable de xarxa */}
+      <path d="M 64 284 C 64 292 66 296 68 300" stroke="#111111" strokeWidth={4} fill="none" strokeLinecap="round" />
+      <rect x={10} y={276} width={62} height={14} rx={1} fill={`url(#${ids.metal})`} stroke="#6b7280" strokeWidth={0.6} />
+      <rect x={14} y={279} width={14} height={9} rx={1} fill={`url(#${ids.metal})`} stroke="#4b5563" strokeWidth={0.5} />
+      <circle cx={21} cy={283.5} r={2.6} fill="#9ca3af" stroke="#4b5563" strokeWidth={0.5} />
+      {/* pestanyes metàl·liques del lateral dret */}
+      {[30, 132, 220, 262].map((y) => (
+        <rect key={y} x={84} y={y} width={4} height={9} rx={1} fill="#9ca3af" stroke="#6b7280" strokeWidth={0.4} />
+      ))}
+      {/* cos */}
+      <rect x={0.5} y={0.5} width={85} height={277} rx={2} fill="#e5e7e2" stroke="#9ca3af" strokeWidth={0.8} />
+      <rect x={4} y={3} width={78} height={272} fill="#e9eae6" stroke="#c4c7c1" strokeWidth={0.4} />
+      <text x={42} y={19} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937">
+        {model.commercialName ?? shortRef(model.reference)}
+      </text>
+      {/* taula V / I */}
+      <rect x={20} y={76} width={44} height={17} fill="none" stroke="#1f2937" strokeWidth={0.6} />
+      <line x1={42} y1={76} x2={42} y2={93} stroke="#1f2937" strokeWidth={0.6} />
+      <line x1={20} y1={84.5} x2={64} y2={84.5} stroke="#1f2937" strokeWidth={0.6} />
+      <text x={31} y={82.5} textAnchor="middle" fontSize={4.4} fontWeight={700} fill="#1f2937">V ⎓</text>
+      <text x={53} y={82.5} textAnchor="middle" fontSize={4.4} fontWeight={700} fill="#1f2937">I ⎓</text>
+      <text x={31} y={91} textAnchor="middle" fontSize={4.4} fontWeight={800} fill="#1f2937">24 V</text>
+      <text x={53} y={91} textAnchor="middle" fontSize={4.4} fontWeight={800} fill="#1f2937">{amps}</text>
+      <circle cx={52} cy={106} r={1.8} fill={powered ? '#22c55e' : '#14532d'} stroke="#374151" strokeWidth={0.4} />
+      {/* BUS: dues sortides de 24 V i connector pla */}
+      <rect x={17} y={125} width={22} height={32} fill="none" stroke="#1f2937" strokeWidth={0.6} />
+      <line x1={28} y1={125} x2={28} y2={148} stroke="#1f2937" strokeWidth={0.6} />
+      <line x1={17} y1={137} x2={39} y2={137} stroke="#1f2937" strokeWidth={0.6} />
+      <line x1={17} y1={148} x2={39} y2={148} stroke="#1f2937" strokeWidth={0.6} />
+      <text x={22.5} y={145} textAnchor="middle" fontSize={3.2} fontWeight={800} fill="#1f2937">24 V</text>
+      <text x={33.5} y={145} textAnchor="middle" fontSize={3.2} fontWeight={800} fill="#1f2937">24 V</text>
+      <text x={28} y={155} textAnchor="middle" fontSize={3.6} fontWeight={800} fill="#1f2937">BUS</text>
+      <rect x={44} y={124} width={20} height={34} rx={1} fill="#111111" stroke="#000" strokeWidth={0.5} />
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect key={i} x={50 + (i % 2) * 5} y={128 + Math.floor(i / 2) * 5.6} width={2.4} height={2.4} fill="#3f3f46" />
+      ))}
+      <text x={70} y={141} fontSize={3.4} fill="#1f2937" transform="rotate(-90 70 141)" textAnchor="middle">
+        Made in Spain
+      </text>
+      {/* panell blau inferior */}
+      <rect x={4} y={160} width={78} height={115} fill={ALCAD_BLUE} />
+      {/* símbol d'Alcad: dos triangles enfrontats */}
+      <path d="M 22 177 L 22 185 L 27.2 181 Z M 33 177 L 33 185 L 27.8 181 Z" fill="none" stroke="#ffffff" strokeWidth={1} strokeLinejoin="round" />
+      <text x={36} y={185} fontSize={9} fontWeight={800} fill="#ffffff" letterSpacing={0.3}>ALCAD</text>
+      <rect x={22} y={201} width={42} height={44} rx={2} fill="none" stroke="#ffffff" strokeWidth={0.7} />
+      <text x={43} y={209} textAnchor="middle" fontSize={4} fontWeight={700} fill="#ffffff">230V~ ±15%</text>
+      <text x={43} y={216} textAnchor="middle" fontSize={4} fontWeight={700} fill="#ffffff">230V~ +10/−18%</text>
+      <text x={43} y={223} textAnchor="middle" fontSize={4} fontWeight={700} fill="#ffffff">50/60Hz</text>
+      <rect x={26} y={229} width={7} height={7} fill="none" stroke="#ffffff" strokeWidth={0.6} />
+      <rect x={28} y={231} width={3} height={3} fill="none" stroke="#ffffff" strokeWidth={0.5} />
+      <text x={42} y={236} textAnchor="middle" fontSize={8} fontWeight={600} fill="#ffffff">CE</text>
+      <path d="M 52 229 L 59 237 M 59 229 L 52 237" stroke="#ffffff" strokeWidth={0.6} />
+      {/* fusible */}
+      <path d="M 22 252 h 12" stroke="#ffffff" strokeWidth={0.6} />
+      <rect x={25} y={250} width={6} height={4} fill="none" stroke="#ffffff" strokeWidth={0.6} />
+      <text x={28} y={261} textAnchor="middle" fontSize={4} fontWeight={700} fill="#ffffff" letterSpacing={0.6}>F5AL</text>
+      <circle cx={55} cy={255} r={9.5} fill="#0a0a0a" stroke="#1e3a8a" strokeWidth={0.6} />
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Font Fagor SPS 523 (sèrie NEXUM), segons la foto del producte
+// ---------------------------------------------------------------------------
+const FagorSpsPsu: React.FC<{ model: CatalogEquipmentModel; powered: boolean; ids: Ids }> = ({ model, powered, ids }) => {
+  const amps =
+    model.powerSpecs?.maxOutputCurrentMa !== undefined
+      ? `${(model.powerSpecs.maxOutputCurrentMa / 1000).toLocaleString('en-US')}A`
+      : '';
+  return (
+    <g>
+      {/* cable de xarxa */}
+      <path d="M 18 290 C 18 296 17 298 16 300" stroke="#111111" strokeWidth={4} fill="none" strokeLinecap="round" />
+      {/* xassís d'acer galvanitzat */}
+      <rect x={0.5} y={0.5} width={91} height={291} rx={1.5} fill="#b9bdc2" stroke="#6b7280" strokeWidth={0.8} />
+      {/* etiqueta blanca amb la banda vermella */}
+      <rect x={2} y={2} width={88} height={92} fill="#f4f4f2" stroke="#c4c7c1" strokeWidth={0.4} />
+      <path d="M 90 34 C 66 34 50 42 44 56 L 62 56 L 40 66 L 42 76 L 70 76 L 54 84 L 90 84 Z" fill="#d81e2a" />
+      <path d="M 44 56 L 90 56 M 42 76 L 90 76" stroke="#d81e2a" strokeWidth={0.5} />
+      <text x={6} y={9} fontSize={5} fill="#1f2937">serie</text>
+      <text x={6} y={16} fontSize={8} fontWeight={800} fill="#d81e2a" letterSpacing={-0.3}>nexum</text>
+      <text x={6} y={22.5} fontSize={5.6} fill="#1f2937">digital</text>
+      <text x={64} y={11} textAnchor="middle" fontSize={7} fontWeight={800} fill="#4b5563">FAGOR</text>
+      <circle cx={82} cy={8.6} r={4} fill="#e30613" />
+      <path d="M 79.4 7.3 H 84.4 M 79.4 9.1 H 83.5 M 79.4 10.9 H 82.6" stroke="#ffffff" strokeWidth={0.8} />
+      <text x={34} y={20} fontSize={4} fill="#1f2937">V = 24V</text>
+      <text x={34} y={25} fontSize={4} fill="#1f2937">I = {amps}</text>
+      <rect x={60} y={18} width={8} height={8} fill="none" stroke="#1f2937" strokeWidth={0.5} />
+      <path d="M 72 26 L 76 18 L 80 26 Z" fill="none" stroke="#1f2937" strokeWidth={0.5} />
+      <circle cx={28} cy={48} r={2.6} fill={powered ? '#a3e635' : '#9ca3af'} stroke="#6b7280" strokeWidth={0.4} />
+      <text x={60} y={62} fontSize={4} fill="#ffffff">~50/60Hz 98 VA</text>
+      <text x={60} y={68} fontSize={4} fill="#ffffff">198-253 Vac</text>
+      <text x={6} y={86} fontSize={3.8} fill="#1f2937">+24 V</text>
+      <rect x={20} y={75} width={10} height={20} rx={1} fill="#111111" stroke="#000" strokeWidth={0.5} />
+      <rect x={22.5} y={78} width={5} height={14} fill="#27272a" />
+      <text x={72} y={92} textAnchor="middle" fontSize={8} fontWeight={800} fill="#7f1d1d">
+        {model.commercialName ?? shortRef(model.reference)}
+      </text>
+      {/* dissipador d'alumini amb aletes verticals */}
+      <rect x={2} y={96} width={88} height={194} fill={`url(#${ids.plate})`} stroke="#9ca3af" strokeWidth={0.4} />
+      {Array.from({ length: 11 }, (_, i) => (
+        <g key={i}>
+          <rect x={6 + i * 7.6} y={98} width={3.4} height={190} rx={1.2} fill="#d4d6d9" stroke="#8a8f96" strokeWidth={0.4} />
+          <line x1={7} y1={100} x2={7} y2={286} transform={`translate(${i * 7.6} 0)`} stroke="#f8fafc" strokeWidth={0.6} />
+        </g>
+      ))}
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Font Ikusi SZB-214 (ref. 2250), segons la foto de la capçalera SZB
+// ---------------------------------------------------------------------------
+const IkusiSzbPsu: React.FC<{ model: CatalogEquipmentModel; powered: boolean }> = ({ model, powered }) => {
+  const commercial = model.commercialName ?? shortRef(model.reference);
+  const number = commercial.replace(/^SZB\s*[-+]?\s*/i, '');
+  const amps =
+    model.powerSpecs?.maxOutputCurrentMa !== undefined
+      ? `${(model.powerSpecs.maxOutputCurrentMa / 1000).toLocaleString('en-US')} A`
+      : '';
+  return (
+    <g>
+      <rect x={0.5} y={14} width={77} height={272} rx={2} fill="#f3f4f2" stroke="#9ca3af" strokeWidth={0.8} />
+      <rect x={2.5} y={14} width={2} height={272} fill="#ffffff" />
+      <rect x={73} y={14} width={3} height={272} fill="#d4d6d3" />
+      <text x={39} y={34} textAnchor="middle" fontSize={11} fontWeight={800} fill="#1f2937">SZB</text>
+      <line x1={26} y1={38} x2={52} y2={38} stroke="#1f2937" strokeWidth={0.5} />
+      <text x={39} y={49} textAnchor="middle" fontSize={9} fill="#1f2937">{number}</text>
+      <circle cx={33} cy={72} r={2.6} fill={powered ? '#22c55e' : '#14532d'} stroke="#166534" strokeWidth={0.5} />
+      <text x={38} y={74} fontSize={4.8} fontWeight={700} fill="#1f2937">ON</text>
+      <IkusiLogo cx={39} cy={100} r={9} />
+      <text x={39} y={118} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937" letterSpacing={0.3}>IKUSI</text>
+      <text x={39} y={124} textAnchor="middle" fontSize={3.6} fill="#239a4f">velatia</text>
+      <text x={10} y={140} fontSize={4.6} fontWeight={800} fill="#1f2937">POWER SUPPLY</text>
+      <text x={10} y={148} fontSize={3.8} fill="#1f2937">V in: 100-240 V</text>
+      <text x={10} y={154} fontSize={3.8} fill="#1f2937">~50-60 Hz</text>
+      <text x={10} y={160} fontSize={3.8} fill="#1f2937">V out: +24 Vdc</text>
+      <text x={10} y={166} fontSize={3.8} fill="#1f2937">I₀ max: {amps}</text>
+      {[10, 20, 30, 40].map((x) => (
+        <rect key={x} x={x} y={172} width={7} height={7} fill="none" stroke="#1f2937" strokeWidth={0.5} />
+      ))}
+      {/* franges verdes inferiors */}
+      <path d="M 2.5 222 L 40 204 L 40 214 L 2.5 232 Z" fill="#239a4f" />
+      <path d="M 2.5 240 L 52 216 L 52 228 L 2.5 252 Z" fill="#239a4f" />
+      <path d="M 2.5 260 L 64 230 L 64 244 L 2.5 274 Z" fill="#239a4f" />
     </g>
   );
 };
@@ -1408,7 +1691,7 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       content = <FagorNexMono model={model} settings={settings} powered={powered} ids={ids} />;
       break;
     case 'ikusi_szb_mono':
-      content = <GenericMono model={model} settings={settings} powered={powered} ids={ids} theme={IKUSI_THEME} />;
+      content = <IkusiSzbMono model={model} settings={settings} powered={powered} ids={ids} />;
       break;
     case 'generic_mono':
       content = <GenericMono model={model} settings={settings} powered={powered} ids={ids} theme={DIDACTIC_THEME} />;
@@ -1418,6 +1701,15 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       break;
     case 'generic_psu':
       content = <GenericPsu model={model} powered={powered} ids={ids} />;
+      break;
+    case 'alcad_as125_psu':
+      content = <AlcadAs125Psu model={model} powered={powered} ids={ids} />;
+      break;
+    case 'fagor_sps_psu':
+      content = <FagorSpsPsu model={model} powered={powered} ids={ids} />;
+      break;
+    case 'ikusi_szb_psu':
+      content = <IkusiSzbPsu model={model} powered={powered} />;
       break;
     case 'antenna_yagi':
       content = <AntennaYagi model={model} ids={ids} />;
