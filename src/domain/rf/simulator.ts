@@ -1646,7 +1646,11 @@ function isAntennaCompatibleWithPort(
   }
   if (targetPortId.startsWith('rf_in_uhf') || targetPortId === 'rf_in') {
     if (antBand === undefined) return true;
-    if (targetModel.id === 'televes-532101' || targetModel.id === 'alcad-cad-804') {
+    if (
+      targetModel.id === 'televes-532201' ||
+      targetModel.id === 'televes-532202' ||
+      targetModel.id === 'alcad-cad-824'
+    ) {
       return antBand === 'BIII_DAB' || antBand === 'FM_DAB';
     }
     return false;
@@ -1667,7 +1671,9 @@ function expectedPortServiceBandLabel(
   }
   if (targetPortId === 'rf_in_terr') return 'Terrestre MATV (UHF / VHF / FM)';
   if (targetPortId.startsWith('rf_in_uhf') || targetPortId === 'rf_in') {
-    return targetModel.id === 'televes-532101' || targetModel.id === 'alcad-cad-804'
+    return targetModel.id === 'televes-532201' ||
+      targetModel.id === 'televes-532202' ||
+      targetModel.id === 'alcad-cad-824'
       ? 'VHF / UHF TDT'
       : SERVICE_BAND_LABELS.UHF;
   }

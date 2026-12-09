@@ -110,7 +110,7 @@ describe('Catàleg Fase 1 — Integritat estructural i documental', () => {
     const programmableBrands = new Set(
       getCatalogItemsByFamily('programmable', true).map((m) => m.manufacturer),
     );
-    for (const brand of ['Televés', 'Alcad', 'Satélite Rover', 'Fagor', 'Ikusi']) {
+    for (const brand of ['Televés', 'Alcad', 'Satélite Rover', 'Ikusi']) {
       expect(programmableBrands.has(brand), `Falta central programable de ${brand}`).toBe(true);
     }
 

@@ -5,15 +5,14 @@ const CONSULTED_AT = '2026-12-06';
 
 const URL_TELEVES_5363 =
   'https://www.televes.com/global/5363-minikom-f-broadband-multiband-amplifier-2-inputs-vhf-uhf-sat.html';
-const URL_TELEVES_562521 =
-  'https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html';
+const URL_TELEVES_562522 =
+  'https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html';
 const URL_ALCAD_CA662_PROD =
   'https://alcadelectronics.com/en/product/amplifier-uhf-uhf-biii-bi-fm-lte700-9040132';
 const URL_ALCAD_CA662_PDF = 'https://alcadelectronics.com/uploads/archivos/9040132i.pdf';
 const URL_ALCAD_CA360_PROD =
   'https://alcadelectronics.com/en/product/amp-uhf-uhf-vhf-fm-2-outputs-lte700-9040141';
 const URL_ALCAD_CA360_PDF = 'https://alcadelectronics.com/uploads/archivos/9040141i.pdf';
-const URL_IKUSI_NBS604 = 'https://www.ikusi.tv/';
 
 export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
   {
@@ -130,14 +129,14 @@ export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
     ],
   },
   {
-    id: 'televes-562521',
+    id: 'televes-562522',
     family: 'broadband',
     manufacturer: 'Televés',
-    reference: '562521',
-    nameCa: 'Amplificador banda ampla MiniKom EasyF LTE700 (Televés 562521)',
-    nameEs: 'Amplificador banda ancha MiniKom EasyF LTE700 (Televés 562521)',
+    reference: '562522',
+    nameCa: 'Amplificador banda ampla MiniKom EasyF LTE700 (Televés 562522)',
+    nameEs: 'Amplificador banda ancha MiniKom EasyF LTE700 (Televés 562522)',
     descriptionCa:
-      'Central amplificadora de banda ampla per a ICT <30 preses (3 entrades FM/VHF/UHF, 470–694 MHz LTE700/5G). Guany UHF 26/36 dB regulable 0–20 dB, sortida màx. 116 dBµV DIN45004B i font 230 V~ integrada.',
+      'Central amplificadora de banda ampla vigent (substituta de la 562521) per a ICT <30 preses: 3 entrades (FM 88–108, VHF 174–400, UHF 470–694 MHz LTE700/5G), guany UHF 26/36 dB regulable 0–20 dB, sortida màx. 116 dBµV DIN45004B i font 230 V~ integrada.',
     isDidactic: false,
     activeInPhase1: true,
     ports: buildMultibandAmplifierPorts(
@@ -177,7 +176,7 @@ export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
       remotePreampMaxMa: 200,
     },
     price: {
-      amountEur: 74.0,
+      amountEur: 76.0,
       isDidactic: true,
       source: "Estimació didàctica de referència d'aula",
       date: CONSULTED_AT,
@@ -187,56 +186,56 @@ export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
       height: 103,
       depth: 50,
     },
-    datasheetUrl: URL_TELEVES_562521,
+    datasheetUrl: URL_TELEVES_562522,
     provenance: [
       {
         field: 'freqRangeMhz',
         value: '470–694 (UHF LTE700) / 88–108 (FM) / 174–400 (VHF)',
         unit: 'MHz',
-        documentCode: 'MiniKom 562521',
+        documentCode: 'MiniKom 562522',
         revision: 'LTE700/5G',
-        location: 'Fitxa tècnica Televés 562521',
-        url: URL_TELEVES_562521,
+        location: 'Fitxa tècnica oficial Televés 562522',
+        url: URL_TELEVES_562522,
         consultedAt: CONSULTED_AT,
       },
       {
         field: 'nominalGainDb',
         value: '36 alta / 26 baixa (reg. 0–20 dB → 6–36 dB UHF)',
         unit: 'dB',
-        documentCode: 'MiniKom 562521',
+        documentCode: 'MiniKom 562522',
         revision: 'LTE700/5G',
         location: 'Amplificació separada UHF',
-        url: URL_TELEVES_562521,
+        url: URL_TELEVES_562522,
         consultedAt: CONSULTED_AT,
       },
       {
         field: 'maxOutputDbuv',
         value: '116 (DIN45004B UHF)',
         unit: 'dBµV',
-        documentCode: 'MiniKom 562521',
+        documentCode: 'MiniKom 562522',
         revision: 'LTE700/5G',
         location: 'Nivell de sortida UHF',
-        url: URL_TELEVES_562521,
+        url: URL_TELEVES_562522,
         consultedAt: CONSULTED_AT,
       },
       {
         field: 'noiseFigureDb',
         value: 7,
         unit: 'dB (UHF)',
-        documentCode: 'MiniKom 562521',
+        documentCode: 'MiniKom 562522',
         revision: 'LTE700/5G',
         location: 'Figura de soroll UHF',
-        url: URL_TELEVES_562521,
+        url: URL_TELEVES_562522,
         consultedAt: CONSULTED_AT,
       },
       {
         field: 'dimensionsMm',
         value: '103 x 103 x 50',
         unit: 'mm · previs 12 Vdc / 200 mA',
-        documentCode: 'MiniKom 562521',
+        documentCode: 'MiniKom 562522',
         revision: 'LTE700/5G',
         location: 'Característiques mecàniques',
-        url: URL_TELEVES_562521,
+        url: URL_TELEVES_562522,
         consultedAt: CONSULTED_AT,
       },
     ],
@@ -246,7 +245,7 @@ export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
         didacticFallbackValue: 85,
         unit: 'dBµV',
         reasonCa:
-          'La fitxa comercial de Televés 562521 no publica un nivell màxim d’entrada explícit en dBµV; s’aplica llindar didàctic orientatiu de 85 dBµV.',
+          'La fitxa comercial de Televés 562522 no publica un nivell màxim d’entrada explícit en dBµV; s’aplica llindar didàctic orientatiu de 85 dBµV.',
       },
     ],
   },
@@ -484,114 +483,6 @@ export const BROADBAND_AND_FI_ITEMS: CatalogEquipmentModel[] = [
         unit: 'dBµV',
         reasonCa:
           'El resum de fitxa d’Alcad CA-360 no publica el nivell màxim d’entrada; es declara llindar didàctic orientatiu de 85 dBµV.',
-      },
-    ],
-  },
-  {
-    id: 'ikusi-nbs-604-c48',
-    family: 'broadband',
-    manufacturer: 'Ikusi',
-    reference: 'NBS-604-C48',
-    nameCa: 'Amplificador banda ampla C48 LTE700 (Ikusi NBS-604-C48)',
-    nameEs: 'Amplificador banda ancha C48 LTE700 (Ikusi NBS-604-C48)',
-    descriptionCa:
-      'Central amplificadora de banda ampla de 4 entrades (BI/FM, BIII/DAB, 2×UHF C21–C48 470–694 MHz), guany UHF 39 dB amb regulació 0–18 dB i nivell màxim de sortida 112 dBµV (DIN 45004B IMD −60 dB).',
-    isDidactic: false,
-    activeInPhase1: true,
-    ports: buildMultibandAmplifierPorts(
-      [
-        { id: 'rf_in_fm', labelCa: 'Entrada BI / FM', labelEs: 'Entrada BI / FM' },
-        { id: 'rf_in_vhf', labelCa: 'Entrada BIII / DAB', labelEs: 'Entrada BIII / DAB' },
-        {
-          id: 'rf_in_uhf1',
-          labelCa: 'Entrada UHF 1 C48 (470–694 MHz)',
-          labelEs: 'Entrada UHF 1 C48 (470–694 MHz)',
-        },
-        {
-          id: 'rf_in_uhf2',
-          labelCa: 'Entrada UHF 2 C48 (470–694 MHz)',
-          labelEs: 'Entrada UHF 2 C48 (470–694 MHz)',
-        },
-      ],
-      1,
-    ),
-    rfSpecs: {
-      freqRangeMhz: [47, 694],
-      channelsSupported: [21, 48],
-      lteRejectionMhz: 694,
-      nominalGainDb: 39,
-      gainRegulationRangeDb: [21, 39],
-      gainStepDb: 0.5,
-      maxInputDbuv: 85,
-      maxOutputDbuv: 112,
-      maxOutputMethod: 'EN50083_DIN45004B_3T',
-      multichannelBackoffFormula: 'didactic_7_5_log',
-      noiseFigureDb: 8,
-    },
-    powerSpecs: {
-      requiresExternalPsu: false,
-    },
-    price: {
-      amountEur: 82.0,
-      isDidactic: true,
-      source: "Estimació didàctica de referència d'aula",
-      date: CONSULTED_AT,
-    },
-    dimensionsMm: {
-      width: 230,
-      height: 145,
-      depth: 45,
-    },
-    datasheetUrl: URL_IKUSI_NBS604,
-    provenance: [
-      {
-        field: 'freqRangeMhz',
-        value: '470–694 (C48 UHF) / 45–112 (BI-FM) / 174–240 (BIII-DAB)',
-        unit: 'MHz',
-        documentCode: 'NBS-604-C48',
-        revision: 'C48 LTE700',
-        location: 'Fitxa tècnica Ikusi NBS-604-C48',
-        url: URL_IKUSI_NBS604,
-        consultedAt: CONSULTED_AT,
-      },
-      {
-        field: 'nominalGainDb',
-        value: '39 (reg. 0–18 dB → 21–39 dB UHF)',
-        unit: 'dB',
-        documentCode: 'NBS-604-C48',
-        revision: 'C48 LTE700',
-        location: 'Característiques RF UHF',
-        url: URL_IKUSI_NBS604,
-        consultedAt: CONSULTED_AT,
-      },
-      {
-        field: 'maxOutputDbuv',
-        value: '112 (DIN 45004B IMD −60 dB)',
-        unit: 'dBµV',
-        documentCode: 'NBS-604-C48',
-        revision: 'C48 LTE700',
-        location: 'Nivell màxim de sortida',
-        url: URL_IKUSI_NBS604,
-        consultedAt: CONSULTED_AT,
-      },
-      {
-        field: 'noiseFigureDb',
-        value: 8,
-        unit: 'dB (UHF)',
-        documentCode: 'NBS-604-C48',
-        revision: 'C48 LTE700',
-        location: 'Figura de soroll UHF · dimensions 230 × 145 × 45 mm',
-        url: URL_IKUSI_NBS604,
-        consultedAt: CONSULTED_AT,
-      },
-    ],
-    unknownFields: [
-      {
-        field: 'maxInputDbuv',
-        didacticFallbackValue: 85,
-        unit: 'dBµV',
-        reasonCa:
-          'La fitxa d’Ikusi NBS-604-C48 no especifica el nivell màxim d’entrada; es declara valor didàctic orientatiu de 85 dBµV.',
       },
     ],
   },

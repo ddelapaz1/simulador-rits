@@ -22,13 +22,13 @@ describe('Catàleg — filtres, fitxes i comparativa (D18–D23)', () => {
   it('D18: filtra per fabricant, sistema de bastidor i tipus de dada', () => {
     renderPanel();
     fireEvent.change(screen.getByTestId('catalog-filter-manufacturer'), { target: { value: 'Fagor' } });
-    expect(screen.getByTestId('catalog-card-fagor-nex-645')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-card-fagor-sps-523')).toBeInTheDocument();
     expect(screen.queryByTestId('catalog-card-alcad-zg-421')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('catalog-filter-clear'));
     fireEvent.change(screen.getByTestId('catalog-filter-system'), { target: { value: 'ALCAD_ZG' } });
     expect(screen.getByTestId('catalog-card-alcad-zg-421')).toBeInTheDocument();
-    expect(screen.queryByTestId('catalog-card-fagor-nex-645')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('catalog-card-fagor-sps-523')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('catalog-filter-clear'));
     fireEvent.change(screen.getByTestId('catalog-filter-kind'), { target: { value: 'didactic' } });
@@ -45,10 +45,10 @@ describe('Catàleg — filtres, fitxes i comparativa (D18–D23)', () => {
   });
 
   it('D20: ressalta els ponts compatibles amb el mòdul seleccionat', () => {
-    renderPanel({ selectedModel: CATALOG_BY_ID['fagor-nex-645'] });
+    renderPanel({ selectedModel: CATALOG_BY_ID['alcad-zg-421'] });
     expect(screen.getByTestId('catalog-compat-hint')).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId('catalog-search'), { target: { value: 'PMD' } });
-    expect(screen.getByTestId('catalog-card-fagor-pmd-ffn')).toHaveAttribute('data-compat', 'compatible');
+    fireEvent.change(screen.getByTestId('catalog-search'), { target: { value: 'PZ-010' } });
+    expect(screen.getByTestId('catalog-card-alcad-pz-010')).toHaveAttribute('data-compat', 'compatible');
   });
 
   it('D22: preferits persistents i grup «usats en aquest projecte»', () => {
@@ -60,22 +60,22 @@ describe('Catàleg — filtres, fitxes i comparativa (D18–D23)', () => {
     expect(screen.getByTestId('catalog-card-used-fagor-sps-523')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('catalog-group-toggle-used'));
     expect(screen.queryByTestId('catalog-card-used-fagor-sps-523')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('btn-fav-fagor-nex-645'));
-    expect(screen.getByTestId('catalog-card-fav-fagor-nex-645')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('btn-fav-ikusi-szb-550'));
+    expect(screen.getByTestId('catalog-card-fav-ikusi-szb-550')).toBeInTheDocument();
     unmount();
     renderPanel();
-    expect(screen.getByTestId('catalog-card-fav-fagor-nex-645')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-card-fav-ikusi-szb-550')).toBeInTheDocument();
   });
 
   it('D21: compara fins a 3 models costat per costat', () => {
     renderPanel();
-    fireEvent.click(screen.getByTestId('chk-compare-fagor-nex-645'));
+    fireEvent.click(screen.getByTestId('chk-compare-ikusi-szb-550'));
     fireEvent.click(screen.getByTestId('chk-compare-alcad-zg-421'));
     fireEvent.click(screen.getByTestId('chk-compare-fagor-sps-523'));
     expect(screen.getByTestId('chk-compare-ikusi-2250')).toBeDisabled();
     fireEvent.click(screen.getByTestId('btn-open-compare'));
     const modal = screen.getByTestId('compare-modal');
-    expect(modal).toHaveTextContent('NEX 645');
+    expect(modal).toHaveTextContent('SZB+550');
     expect(modal.querySelectorAll('.compare-row-diff').length).toBeGreaterThan(0);
   });
 

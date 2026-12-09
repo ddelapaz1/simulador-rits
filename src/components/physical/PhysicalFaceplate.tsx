@@ -1040,54 +1040,179 @@ const GenericPsu: React.FC<{ model: CatalogEquipmentModel; powered: boolean; ids
 };
 
 // ---------------------------------------------------------------------------
-// Antena UHF (vista lateral)
+// Antenes UHF (vistes fidels segons les fotos dels fabricants)
 // ---------------------------------------------------------------------------
 const AntennaYagi: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => {
-  const accent =
-    model.manufacturer === 'Televés' ? '#f39200' : model.manufacturer === 'Ikusi' ? '#00529b' : '#c8102e';
+  const caption = (
+    <>
+      <text x={122} y={78} textAnchor="middle" fontSize={6.8} fontWeight={700} fill="#334155">
+        {model.manufacturer} {shortRef(model.reference)}
+      </text>
+      <text x={122} y={88} textAnchor="middle" fontSize={5.4} fill="#64748b">
+        {model.rfSpecs.gainDbi !== undefined ? `UHF · ${model.rfSpecs.gainDbi} dBi` : 'UHF'}
+      </text>
+    </>
+  );
+
+  // Televés 149922 — DAT BOSS LTE (triple boom + reflector gris + dipol taronja aerodinàmic)
+  if (model.id === 'televes-149922-off') {
+    return (
+      <g>
+        <rect x={0} y={0} width={180} height={96} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+        <rect x={16} y={4} width={6} height={88} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+        {/* reflector dièdric gris */}
+        <path d="M 24 10 L 42 22 L 42 40 L 24 38 Z" fill="none" stroke="#9ca3af" strokeWidth={1.6} />
+        <path d="M 24 44 L 42 42 L 42 60 L 24 72 Z" fill="none" stroke="#9ca3af" strokeWidth={1.6} />
+        {[16, 23, 30, 50, 57, 64].map((y) => (
+          <line key={y} x1={25} y1={y} x2={41} y2={y + (y < 40 ? 5 : -5)} stroke="#6b7280" strokeWidth={0.9} />
+        ))}
+        {/* 3 booms (superior, central, inferior) + pont gris */}
+        <line x1={58} y1={39} x2={166} y2={16} stroke="#9ca3af" strokeWidth={2.2} />
+        <line x1={58} y1={41} x2={168} y2={38} stroke="#6b7280" strokeWidth={2.4} />
+        <line x1={58} y1={43} x2={156} y2={58} stroke="#9ca3af" strokeWidth={2.2} />
+        {[82, 98, 114, 144, 158].map((x, i) => (
+          <g key={x} stroke="#475569" strokeWidth={1.1}>
+            <line x1={x} y1={33 - i * 3.5} x2={x} y2={39 - i * 3.5} />
+            <line x1={x} y1={38} x2={x} y2={44} />
+            {i < 4 && <line x1={x} y1={44 + i * 3} x2={x} y2={50 + i * 3} />}
+          </g>
+        ))}
+        {/* pont gris unint els 3 booms */}
+        <rect x={126} y={24} width={8} height={30} rx={3.5} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.7} />
+        {/* caixa del dipol DAT BOSS taronja */}
+        <path d="M 40 33 C 48 28 64 29 70 36 L 64 49 C 56 52 44 50 40 45 Z" fill="#f39200" stroke="#b45309" strokeWidth={0.7} />
+        <path d="M 38 35 C 44 31 50 32 52 38 M 38 45 C 44 49 50 48 52 42" fill="none" stroke="#f59e0b" strokeWidth={2} />
+        <rect x={49} y={50} width={6} height={22} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+        <FConnector cx={52} cy={78} r={6} ids={ids} />
+        {caption}
+      </g>
+    );
+  }
+
+  // Televés 149221 — V Zenit (doble boom en V + reflector amb vores taronges)
+  if (model.id === 'televes-149221') {
+    return (
+      <g>
+        <rect x={0} y={0} width={180} height={96} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+        <rect x={16} y={4} width={6} height={88} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+        {/* reflector dièdric amb vores taronges característiques */}
+        <line x1={26} y1={10} x2={44} y2={26} stroke="#f39200" strokeWidth={2.6} strokeLinecap="round" />
+        <line x1={26} y1={70} x2={44} y2={54} stroke="#f39200" strokeWidth={2.6} strokeLinecap="round" />
+        <line x1={26} y1={10} x2={26} y2={70} stroke="#9ca3af" strokeWidth={1.6} />
+        {[16, 22, 28, 52, 58, 64].map((y) => (
+          <line key={y} x1={26} y1={y} x2={42} y2={y + (y < 40 ? 10 : -10)} stroke="#6b7280" strokeWidth={1} />
+        ))}
+        {/* doble boom en V */}
+        <line x1={58} y1={37} x2={166} y2={24} stroke="#9ca3af" strokeWidth={2.4} />
+        <line x1={58} y1={45} x2={166} y2={56} stroke="#9ca3af" strokeWidth={2.4} />
+        {[80, 100, 120, 140, 158].map((x, i) => (
+          <g key={x} stroke="#475569" strokeWidth={1.3}>
+            <line x1={x} y1={31 - i * 2} x2={x} y2={38 - i * 2} />
+            <line x1={x} y1={45 + i * 1.8} x2={x} y2={52 + i * 1.8} />
+          </g>
+        ))}
+        {/* caixa del dipol taronja */}
+        <rect x={44} y={32} width={22} height={18} rx={3} fill="#f39200" stroke="#b45309" strokeWidth={0.7} />
+        <rect x={49} y={50} width={6} height={22} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+        <FConnector cx={52} cy={78} r={6} ids={ids} />
+        {caption}
+      </g>
+    );
+  }
+
+  // Alcad NEO-042 (4 suports de directors corbs negres en C + reflector amb marc negre)
+  if (model.id === 'alcad-neo-042') {
+    return (
+      <g>
+        <rect x={0} y={0} width={180} height={96} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+        <rect x={22} y={4} width={6} height={88} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+        {/* reflector amb vores negres */}
+        <line x1={12} y1={12} x2={22} y2={36} stroke="#111827" strokeWidth={3} strokeLinecap="round" />
+        <line x1={12} y1={70} x2={22} y2={46} stroke="#111827" strokeWidth={3} strokeLinecap="round" />
+        <line x1={38} y1={20} x2={44} y2={36} stroke="#111827" strokeWidth={2.2} strokeLinecap="round" />
+        <line x1={38} y1={62} x2={44} y2={46} stroke="#111827" strokeWidth={2.2} strokeLinecap="round" />
+        {[16, 23, 30, 52, 59, 66].map((y) => (
+          <line key={y} x1={14} y1={y} x2={40} y2={y + (y < 40 ? 6 : -6)} stroke="#6b7280" strokeWidth={1} />
+        ))}
+        {/* boom d'alumini */}
+        <rect x={16} y={39} width={154} height={4} rx={1} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+        {/* 4 directors negres en forma de C / bumerang */}
+        {[
+          [82, 14],
+          [104, 19],
+          [130, 23],
+          [158, 17],
+        ].map(([x, h]) => (
+          <path
+            key={x}
+            d={`M ${x + 5} ${41 - h} Q ${x - 4} 41 ${x + 5} ${41 + h}`}
+            fill="none"
+            stroke="#111827"
+            strokeWidth={3.2}
+            strokeLinecap="round"
+          />
+        ))}
+        {/* dipol plegat i caixa negra */}
+        <rect x={44} y={36} width={16} height={10} rx={2} fill="#111827" />
+        <rect x={49} y={46} width={6} height={26} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+        <FConnector cx={52} cy={78} r={6} ids={ids} />
+        {caption}
+      </g>
+    );
+  }
+
+  // Ikusi FLASHD LTE HDT694V (3 booms convergents a punta verda + reflector i dipol verds)
+  if (model.id === 'ikusi-hdt694v') {
+    return (
+      <g>
+        <rect x={0} y={0} width={180} height={96} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
+        <rect x={16} y={4} width={6} height={88} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+        {/* reflector amb vores verdes Ikusi */}
+        <line x1={12} y1={34} x2={34} y2={10} stroke="#16a34a" strokeWidth={2.8} strokeLinecap="round" />
+        <line x1={12} y1={48} x2={34} y2={72} stroke="#16a34a" strokeWidth={2.8} strokeLinecap="round" />
+        <line x1={42} y1={34} x2={58} y2={14} stroke="#15803d" strokeWidth={2.2} strokeLinecap="round" />
+        <line x1={42} y1={48} x2={58} y2={68} stroke="#15803d" strokeWidth={2.2} strokeLinecap="round" />
+        {[16, 24, 32, 50, 58, 66].map((y) => (
+          <line key={y} x1={20} y1={y} x2={52} y2={y + (y < 40 ? 2 : -2)} stroke="#9ca3af" strokeWidth={1.1} />
+        ))}
+        {/* 3 booms convergents cap a la punta verda */}
+        <line x1={48} y1={30} x2={156} y2={38} stroke="#cbd5e1" strokeWidth={2.4} />
+        <line x1={48} y1={41} x2={156} y2={41} stroke="#9ca3af" strokeWidth={2.6} />
+        <line x1={48} y1={52} x2={156} y2={44} stroke="#cbd5e1" strokeWidth={2.4} />
+        {/* punta aerodinàmica verda */}
+        <ellipse cx={160} cy={41} rx={11} ry={6.5} fill="#16a34a" stroke="#14532d" strokeWidth={0.7} />
+        <ellipse cx={160} cy={41} rx={6} ry={3} fill="#dcfce7" />
+        {/* dipol papallona verd */}
+        <path d="M 40 34 L 52 41 L 40 48 Z M 64 34 L 52 41 L 64 48 Z" fill="#16a34a" stroke="#14532d" strokeWidth={0.7} />
+        <rect x={49} y={48} width={6} height={24} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+        <FConnector cx={52} cy={78} r={6} ids={ids} />
+        {caption}
+      </g>
+    );
+  }
+
+  // Yagi genèrica (fallback per a models didàctics)
   return (
     <g>
       <rect x={0} y={0} width={180} height={96} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
-      {/* pal */}
       <rect x={22} y={4} width={7} height={88} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-      {/* reflector */}
       {Array.from({ length: 7 }, (_, i) => (
         <line key={`r-${i}`} x1={36} y1={12 + i * 9.5} x2={44} y2={12 + i * 9.5} stroke="#374151" strokeWidth={1.4} />
       ))}
       <line x1={40} y1={10} x2={40} y2={70} stroke="#1f2937" strokeWidth={1.6} />
-      {/* boom */}
       <rect x={18} y={38} width={156} height={5} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-      {/* directors */}
       {[70, 84, 98, 112, 126, 140, 154, 166].map((x, i) => (
-        <line
-          key={`d-${x}`}
-          x1={x}
-          y1={20 + i * 1.6}
-          x2={x}
-          y2={61 - i * 1.6}
-          stroke="#1f2937"
-          strokeWidth={1.6}
-          strokeLinecap="round"
-        />
+        <line key={`d-${x}`} x1={x} y1={20 + i * 1.6} x2={x} y2={61 - i * 1.6} stroke="#1f2937" strokeWidth={1.6} strokeLinecap="round" />
       ))}
-      {/* caixa del dipol amb connector */}
-      <rect x={44} y={30} width={18} height={22} rx={2.5} fill={accent} stroke="#1f2937" strokeWidth={0.7} />
-      <line x1={53} y1={16} x2={53} y2={30} stroke="#1f2937" strokeWidth={1.8} />
-      <line x1={53} y1={52} x2={53} y2={66} stroke="#1f2937" strokeWidth={1.8} />
-      <rect x={49} y={66} width={8} height={6} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+      <rect x={44} y={30} width={18} height={22} rx={2.5} fill="#14b8a6" stroke="#1f2937" strokeWidth={0.7} />
       <FConnector cx={52} cy={78} r={6} ids={ids} />
-      <text x={118} y={78} textAnchor="middle" fontSize={7} fontWeight={700} fill="#334155">
-        {model.manufacturer} {shortRef(model.reference)}
-      </text>
-      <text x={118} y={88} textAnchor="middle" fontSize={5.6} fill="#64748b">
-        {model.rfSpecs.gainDbi !== undefined ? `UHF · ${model.rfSpecs.gainDbi} dBi` : 'UHF'}
-      </text>
+      {caption}
     </g>
   );
 };
 
 // ---------------------------------------------------------------------------
-// Antenes de ràdio (FM, DAB) i parabòlica
+// Antenes de ràdio (FM, DAB, FM+DAB) i parabòlica, segons les fotos
 // ---------------------------------------------------------------------------
 const AntennaCaption: React.FC<{ model: CatalogEquipmentModel; x: number; y: number; band: string }> = ({
   model,
@@ -1106,99 +1231,116 @@ const AntennaCaption: React.FC<{ model: CatalogEquipmentModel; x: number; y: num
   </>
 );
 
-/** Dipol circular de FM (Televés 1201) vist de cara, amb la caixa del balun. */
+/** Dipol circular plegat de FM (Televés 1201): doble anell obert horitzontal i balun taronja. */
 const AntennaFm: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ ids }) => (
   <g>
     <rect x={0} y={0} width={120} height={120} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
-    <rect x={57} y={4} width={6} height={112} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-    <path d="M 52 60 A 36 30 0 1 1 68 60" fill="none" stroke="#1f2937" strokeWidth={3.2} strokeLinecap="round" />
-    <path d="M 52 60 A 36 30 0 1 1 68 60" fill="none" stroke="#9ca3af" strokeWidth={1} strokeLinecap="round" />
-    <rect x={49} y={56} width={22} height={18} rx={2.5} fill="#f39200" stroke="#1f2937" strokeWidth={0.7} />
-    <text x={60} y={68} textAnchor="middle" fontSize={6} fontWeight={800} fill="#1f2937">
+    <rect x={14} y={10} width={6} height={100} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={16} y={48} width={28} height={5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    {/* doble anell plegat horitzontal obert a la dreta */}
+    <path d="M 98 38 A 34 22 0 1 0 98 62" fill="none" stroke="#64748b" strokeWidth={2.4} strokeLinecap="round" />
+    <path d="M 94 42 A 29 17 0 1 0 94 58" fill="none" stroke="#94a3b8" strokeWidth={2} strokeLinecap="round" />
+    <path d="M 98 38 Q 103 40 94 42 M 98 62 Q 103 60 94 58" fill="none" stroke="#64748b" strokeWidth={1.8} />
+    {/* caixa balun taronja Televés */}
+    <rect x={36} y={41} width={16} height={19} rx={3} fill="#f39200" stroke="#b45309" strokeWidth={0.7} />
+    <text x={44} y={53} textAnchor="middle" fontSize={5} fontWeight={800} fill="#1f2937">
       FM
     </text>
-    <rect x={56} y={74} width={8} height={20} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <path d="M 44 60 L 44 82 L 60 92" fill="none" stroke="#475569" strokeWidth={2} />
     <FConnector cx={60} cy={104} r={6} ids={ids} />
   </g>
 );
 
-/** Antena directiva DAB de 3 elements (polarització vertical). */
+/** Antena directiva DAB de 3 elements (Televés 1050): dipol plegat vertical llarg i caixa taronja. */
 const AntennaDab: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
   <g>
     <rect x={0} y={0} width={150} height={110} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
-    <rect x={18} y={4} width={7} height={102} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-    <rect x={14} y={46} width={126} height={5} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-    {/* reflector, dipol i director (elements verticals) */}
-    <line x1={34} y1={12} x2={34} y2={86} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
-    <line x1={48} y1={18} x2={48} y2={42} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
-    <line x1={48} y1={56} x2={48} y2={80} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
-    <line x1={118} y1={20} x2={118} y2={78} stroke="#1f2937" strokeWidth={2.2} strokeLinecap="round" />
-    <rect x={40} y={40} width={16} height={18} rx={2.5} fill="#f39200" stroke="#1f2937" strokeWidth={0.7} />
-    <rect x={44} y={80} width={8} height={6} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <rect x={16} y={4} width={6} height={102} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={14} y={46} width={120} height={5} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={131} y={45.5} width={5} height={6} rx={1} fill="#f39200" />
+    {/* reflector vertical */}
+    <line x1={38} y1={10} x2={38} y2={88} stroke="#64748b" strokeWidth={2.2} strokeLinecap="round" />
+    {/* dipol plegat vertical en bucle */}
+    <rect x={70} y={12} width={9} height={72} rx={4.5} fill="none" stroke="#64748b" strokeWidth={2.2} />
+    {/* director vertical */}
+    <line x1={118} y1={16} x2={118} y2={80} stroke="#64748b" strokeWidth={2.2} strokeLinecap="round" />
+    {/* caixa del dipol taronja */}
+    <rect x={64} y={39} width={16} height={18} rx={4} fill="#f39200" stroke="#b45309" strokeWidth={0.7} />
+    <path d="M 72 57 L 48 84" fill="none" stroke="#475569" strokeWidth={1.8} />
     <FConnector cx={48} cy={94} r={6} ids={ids} />
-    <AntennaCaption model={model} x={100} y={92} band="DAB · banda III" />
+    <AntennaCaption model={model} x={102} y={92} band="DAB · banda III" />
   </g>
 );
 
-/** Antena omnidireccional combinada FM + DAB (radiant vertical sobre caixa). */
+/** Antena combinada Iskra DAB+FM F: anell horitzontal FM + dipol plegat vertical DAB. */
 const AntennaFmDab: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ ids }) => (
   <g>
     <rect x={0} y={0} width={90} height={150} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
-    <line x1={45} y1={8} x2={45} y2={86} stroke="#111827" strokeWidth={4} strokeLinecap="round" />
-    <line x1={45} y1={8} x2={45} y2={86} stroke="#6b7280" strokeWidth={1.2} strokeLinecap="round" />
-    {[30, 52].map((y) => (
-      <ellipse key={y} cx={45} cy={y} rx={9} ry={3} fill="#1f2937" />
-    ))}
-    <rect x={30} y={86} width={30} height={26} rx={4} fill="#e5e7eb" stroke="#475569" strokeWidth={0.8} />
-    <text x={45} y={97} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#0f172a">
-      FM
-    </text>
-    <text x={45} y={105} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#0f172a">
-      DAB+
-    </text>
-    <rect x={41} y={112} width={8} height={12} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    <rect x={10} y={48} width={6} height={96} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    <rect x={12} y={64} width={44} height={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+    {/* dipol plegat vertical DAB */}
+    <rect x={52} y={12} width={6} height={106} rx={3} fill="none" stroke="#64748b" strokeWidth={2} />
+    {/* doble anell horitzontal FM */}
+    <path d="M 78 58 A 28 14 0 1 0 78 76" fill="none" stroke="#64748b" strokeWidth={2.2} strokeLinecap="round" />
+    <path d="M 75 62 A 23 10 0 1 0 75 72" fill="none" stroke="#94a3b8" strokeWidth={1.8} strokeLinecap="round" />
+    {/* caixa central negra i mesclador de pal */}
+    <rect x={47} y={59} width={14} height={14} rx={2} fill="#1f2937" stroke="#09090b" strokeWidth={0.6} />
+    <rect x={28} y={71} width={14} height={9} rx={1.5} fill="#1f2937" stroke="#09090b" strokeWidth={0.6} />
+    <path d="M 35 80 L 45 124" fill="none" stroke="#475569" strokeWidth={1.6} />
     <FConnector cx={45} cy={134} r={6} ids={ids} />
   </g>
 );
 
-/** Parabòlica offset amb braç i LNB (vista frontal lleugerament de biaix). */
+/** Parabòlica offset Televés QSD85 (7903) + LNB 7475: plat taronja Televés amb braç perforat taronja. */
 const AntennaDish: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
   <g>
     <rect x={0} y={0} width={160} height={170} rx={6} fill="#eef2f6" stroke="#cbd5e1" strokeWidth={0.8} />
     <defs>
-      <radialGradient id={`${ids.metal}-dish`} cx="40%" cy="35%" r="70%">
-        <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="70%" stopColor="#d4d4d8" />
-        <stop offset="100%" stopColor="#a1a1aa" />
+      <radialGradient id={`${ids.metal}-dish`} cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stopColor="#fb923c" />
+        <stop offset="65%" stopColor="#f39200" />
+        <stop offset="100%" stopColor="#c2410c" />
       </radialGradient>
     </defs>
-    {/* pal i suport */}
-    <rect x={16} y={60} width={8} height={106} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
-    <rect x={20} y={78} width={30} height={8} rx={2} fill="#6b7280" />
-    {/* plat el·líptic */}
-    <ellipse cx={70} cy={68} rx={50} ry={56} fill={`url(#${ids.metal}-dish)`} stroke="#52525b" strokeWidth={1.2} />
-    <ellipse cx={70} cy={68} rx={42} ry={48} fill="none" stroke="rgba(82,82,91,0.25)" strokeWidth={0.8} />
-    <text x={70} y={64} textAnchor="middle" fontSize={7.5} fontWeight={800} fill="#f39200">
+    {/* pal */}
+    <rect x={92} y={102} width={8} height={64} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.6} />
+    {/* plat el·líptic taronja Televés */}
+    <ellipse cx={86} cy={66} rx={50} ry={56} fill={`url(#${ids.metal}-dish)`} stroke="#9a3412" strokeWidth={1.1} />
+    <ellipse cx={86} cy={66} rx={44} ry={50} fill="none" stroke="#fdba74" strokeWidth={0.7} opacity={0.5} />
+    <text x={88} y={48} textAnchor="middle" fontSize={13} fontWeight={800} fill="#18181b" letterSpacing={-0.4} transform="rotate(-10 88 48)">
       Televes
     </text>
-    {/* braç de l'LNB */}
-    <path d="M 70 120 L 112 104" stroke="#52525b" strokeWidth={4} strokeLinecap="round" />
-    {/* LNB: bocina, cos i connector F inferior */}
-    <rect x={104} y={86} width={22} height={26} rx={4} fill="#f39200" stroke="#1f2937" strokeWidth={0.8} />
-    <ellipse cx={115} cy={86} rx={12} ry={5} fill="#1f2937" />
-    <text x={115} y={102} textAnchor="middle" fontSize={5} fontWeight={800} fill="#1f2937">
+    {/* 4 cargols del suport */}
+    {[
+      [78, 62],
+      [94, 62],
+      [76, 102],
+      [94, 102],
+    ].map(([cx, cy]) => (
+      <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={1.8} fill="#e5e7eb" stroke="#9a3412" strokeWidth={0.5} />
+    ))}
+    {/* braç taronja de l'LNB */}
+    <path d="M 74 116 L 116 96 L 120 103 L 78 124 Z" fill="#f39200" stroke="#9a3412" strokeWidth={0.7} />
+    {/* LNB 7475 */}
+    <rect x={108} y={78} width={20} height={24} rx={4} fill="#e5e7eb" stroke="#475569" strokeWidth={0.8} />
+    <ellipse cx={118} cy={78} rx={10} ry={4} fill="#1f2937" />
+    <text x={118} y={93} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#1f2937">
       LNB
     </text>
-    <rect x={114} y={112} width={8} height={4} fill={`url(#${ids.zamak})`} />
+    <rect x={115} y={102} width={6} height={12} fill={`url(#${ids.zamak})`} />
     <FConnector cx={118} cy={120} r={6} ids={ids} />
-    <AntennaCaption model={model} x={80} y={146} band="Satèl·lit · FI 950–2150 MHz" />
+    <AntennaCaption model={model} x={72} y={148} band="Satèl·lit · FI 950–2150 MHz" />
   </g>
 );
 
 // ---------------------------------------------------------------------------
 // Passius
 // ---------------------------------------------------------------------------
-const Load75: React.FC<{ ids: Ids; iec?: boolean }> = ({ ids, iec = false }) => (
+const Load75: React.FC<{ ids: Ids; iec?: boolean; variant?: 'default' | 'metallic' | 'alcad_rc110' }> = ({
+  ids,
+  iec = false,
+  variant = 'default',
+}) => (
   <g>
     {iec ? (
       // clavilla IEC: màniga cilíndrica moletejada (sense femella hexagonal)
@@ -1206,19 +1348,220 @@ const Load75: React.FC<{ ids: Ids; iec?: boolean }> = ({ ids, iec = false }) => 
     ) : (
       <polygon points="3,2 19,2 21,8 19,14 3,14 1,8" fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
     )}
-    <rect x={4} y={14} width={14} height={8} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
-    {[16, 18, 20].map((y) => (
-      <line key={y} x1={4} y1={y} x2={18} y2={y} stroke="#6b7280" strokeWidth={0.4} />
-    ))}
-    <rect x={2.5} y={22} width={17} height={22} rx={3} fill="#1f2937" stroke="#0b0b0c" strokeWidth={0.6} />
-    <text x={11} y={31} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#f3f4f6">
-      75
+    {variant === 'alcad_rc110' ? (
+      /* Alcad RC-110 (9080019): cos metàl·lic esglaonat amb banda blanca «75 Ω DC» */
+      <>
+        <rect x={4} y={14} width={14} height={9} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.5} />
+        <rect x={4.5} y={23} width={13} height={9} fill="#f8fafc" stroke="#9ca3af" strokeWidth={0.45} />
+        <text x={11} y={28.8} textAnchor="middle" fontSize={3.6} fontWeight={800} fill="#111827">
+          75ΩDC
+        </text>
+        <rect x={4.5} y={32} width={13} height={6} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.5} />
+        <rect x={6.5} y={38} width={9} height={6} rx={1.5} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.5} />
+      </>
+    ) : variant === 'metallic' ? (
+      /* Televés 4061 / Fagor CX 75 F: cos cilíndric metàl·lic niquelat llis */
+      <>
+        <rect x={6.5} y={14} width={9} height={28} rx={3.5} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.55} />
+        <line x1={8.8} y1={16} x2={8.8} y2={39} stroke="#ffffff" strokeWidth={0.7} opacity={0.6} />
+      </>
+    ) : (
+      <>
+        <rect x={4} y={14} width={14} height={8} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.5} />
+        {[16, 18, 20].map((y) => (
+          <line key={y} x1={4} y1={y} x2={18} y2={y} stroke="#6b7280" strokeWidth={0.4} />
+        ))}
+        <rect x={2.5} y={22} width={17} height={22} rx={3} fill="#1f2937" stroke="#0b0b0c" strokeWidth={0.6} />
+        <text x={11} y={31} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#f3f4f6">
+          75
+        </text>
+        <text x={11} y={38} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#f3f4f6">
+          Ω
+        </text>
+      </>
+    )}
+  </g>
+);
+
+// ---------------------------------------------------------------------------
+// Repartidors Televés EasyF (543503 2D, 543603 3D, 543702 4D), segons les fotos
+// ---------------------------------------------------------------------------
+const TelevesEasyFSplitter: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  layout,
+  ids,
+}) => {
+  const { width, height } = layout;
+  const outs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+  const wayLabel = `${outs.length}D`;
+  const is4 = outs.length >= 4;
+  const bodyX = 14;
+  const bodyW = width - 28;
+  const bodyY = 4;
+  const bodyH = height - EDGE_BODY_INSET - bodyY;
+  const flapCount = is4 ? 3 : 2;
+  const flapW = (bodyW - 6 - (flapCount - 1) * 2) / flapCount;
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* orelles de fixació laterals amb ranura en U i cargol de massa a la dreta */}
+      <path
+        d={`M 3 ${bodyY + 22} H ${bodyX} V ${bodyY + 50} H 3 V ${bodyY + 39} H 9 V ${bodyY + 33} H 3 Z`}
+        fill={`url(#${ids.zamak})`}
+        stroke="#52525b"
+        strokeWidth={0.7}
+      />
+      <path
+        d={`M ${width - 3} ${bodyY + 22} H ${width - bodyX} V ${bodyY + 50} H ${width - 3} V ${bodyY + 39} H ${width - 9} V ${bodyY + 33} H ${width - 3} Z`}
+        fill={`url(#${ids.zamak})`}
+        stroke="#52525b"
+        strokeWidth={0.7}
+      />
+      <Screw cx={width - 7.5} cy={bodyY + 45} r={3.2} />
+      {/* cos principal de zamak */}
+      <rect x={bodyX} y={bodyY} width={bodyW} height={bodyH} rx={4} fill={`url(#${ids.zamak})`} stroke="#52525b" strokeWidth={0.9} />
+      {/* cargols superiors del xassís */}
+      <Screw cx={bodyX + 5} cy={bodyY + 12} r={2} />
+      <Screw cx={width / 2} cy={bodyY + 5} r={2} />
+      <Screw cx={width - bodyX - 5} cy={bodyY + 12} r={2} />
+      {/* relleu Televes i referència */}
+      <text x={bodyX + 18} y={bodyY + 13} fontSize={7.8} fontWeight={800} fill="#9ca3af" stroke="#6b7280" strokeWidth={0.25}>
+        Televes
+      </text>
+      <text x={width / 2 - 4} y={bodyY + 28} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937">
+        {shortRef(model.reference)}
+      </text>
+      <text x={width / 2 + 22} y={bodyY + 28} textAnchor="middle" fontSize={7} fontWeight={800} fill="#374151">
+        {wayLabel}
+      </text>
+      {/* tapes abatible EasyF inferiors amb cargol central */}
+      {Array.from({ length: flapCount }, (_, i) => {
+        const fx = bodyX + 3 + i * (flapW + 2);
+        return (
+          <g key={i}>
+            <rect
+              x={fx}
+              y={bodyY + 35}
+              width={flapW}
+              height={bodyH - 37}
+              rx={2}
+              fill="#d4d7dc"
+              stroke="#6b7280"
+              strokeWidth={0.7}
+            />
+            <Screw cx={fx + flapW / 2} cy={bodyY + bodyH - 8} r={3.4} />
+          </g>
+        );
+      })}
+      {/* símbols d'entrada (fletxa amunt) i sortides (fletxa avall) */}
+      {Object.entries(layout.ports).map(([id, pt]) => {
+        const isIn = id === 'rf_in';
+        return (
+          <g key={id} transform={`translate(${pt.x - 3.5} ${bodyY + 42})`} fill="none" stroke="#111827" strokeWidth={1}>
+            <path d="M 0 7 V 0 H 7 V 7" />
+            {isIn ? (
+              <path d="M 3.5 7 V 1.6 M 1.8 3.4 L 3.5 1.6 L 5.2 3.4" />
+            ) : (
+              <path d="M 3.5 1.2 V 6.6 M 1.8 4.8 L 3.5 6.6 L 5.2 4.8" />
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Repartidor Ikusi V-2T (1408), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const IkusiV2tSplitter: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  layout,
+  ids,
+}) => (
+  <g>
+    <EdgeConnectors layout={layout} ids={ids} />
+    {/* cos metàl·lic hexagonal/xamfranat en T */}
+    <path
+      d="M 28 16 H 84 L 96 28 V 54 L 84 62 H 28 L 16 54 V 28 Z"
+      fill={`url(#${ids.zamak})`}
+      stroke="#4b5563"
+      strokeWidth={0.9}
+    />
+    {/* etiqueta blanca superior */}
+    <rect x={26} y={22} width={60} height={34} rx={2} fill="#f8fafc" stroke="#9ca3af" strokeWidth={0.5} />
+    <text x={56} y={28} textAnchor="middle" fontSize={3.6} fontWeight={700} fill="#1f2937">
+      IN
     </text>
-    <text x={11} y={38} textAnchor="middle" fontSize={5.6} fontWeight={800} fill="#f3f4f6">
-      Ω
+    <text x={56} y={35} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#111827">
+      2-WAY SPLITTER
+    </text>
+    <text x={56} y={40.5} textAnchor="middle" fontSize={3.8} fill="#374151">
+      5-1000 MHz · {model.commercialName ?? 'V-2T'}
+    </text>
+    <text x={46} y={51} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#1f2937">
+      CE
+    </text>
+    <rect x={56} y={43} width={22} height={9.5} fill="none" stroke="#1f2937" strokeWidth={0.55} />
+    <text x={67} y={49.5} textAnchor="middle" fontSize={4.6} fontWeight={800} fill="#1f2937">
+      RoHS
+    </text>
+    <text x={29} y={41} fontSize={3.6} fontWeight={700} fill="#1f2937" transform="rotate(-90 29 41)" textAnchor="middle">
+      OUT
+    </text>
+    <text x={83} y={41} fontSize={3.6} fontWeight={700} fill="#1f2937" transform="rotate(90 83 41)" textAnchor="middle">
+      OUT
     </text>
   </g>
 );
+
+// ---------------------------------------------------------------------------
+// Filtres Televés LTE/5G MR (403201) i HR (403220), segons les fotos del fabricant
+// ---------------------------------------------------------------------------
+const TelevesFilterLte: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  layout,
+  ids,
+}) => {
+  const isHr = model.id === 'televes-403220';
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* carcassa compacta de zamak arrodonida */}
+      <rect x={EDGE_BODY_INSET} y={4} width={layout.width - 2 * EDGE_BODY_INSET} height={46} rx={6} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.9} />
+      {/* etiqueta blanca */}
+      <rect x={EDGE_BODY_INSET + 5} y={8} width={layout.width - 2 * EDGE_BODY_INSET - 10} height={38} rx={2.5} fill="#f8fafc" stroke="#cbd5e1" strokeWidth={0.5} />
+      <text x={EDGE_BODY_INSET + 9} y={16} fontSize={6.8} fontWeight={800} fill="#111827" letterSpacing={-0.3}>
+        Televes
+      </text>
+      <text x={EDGE_BODY_INSET + 9} y={21.5} fontSize={4.4} fontWeight={700} fill="#111827">
+        Ref.{shortRef(model.reference)}
+      </text>
+      <text x={EDGE_BODY_INSET + 9} y={27} fontSize={4} fontWeight={800} fill="#111827">
+        {isHr ? 'LTE FILTER HR' : 'LTE FILTER MR'}
+      </text>
+      <text x={EDGE_BODY_INSET + 9} y={32} fontSize={3.6} fill="#374151">
+        47 - 694 MHz
+      </text>
+      <text x={EDGE_BODY_INSET + 9} y={36.5} fontSize={3.2} fill="#4b5563">
+        Insertion Losses: 1dB
+      </text>
+      {/* DataMatrix petit */}
+      <rect x={EDGE_BODY_INSET + 9} y={38.2} width={6} height={6} fill="#111827" />
+      <rect x={EDGE_BODY_INSET + 10.2} y={39.4} width={1.4} height={1.4} fill="#ffffff" />
+      <rect x={EDGE_BODY_INSET + 12.6} y={41.6} width={1.4} height={1.4} fill="#ffffff" />
+      {/* símbol de filtre passabaix / passabanda */}
+      <rect x={71} y={14} width={13} height={12} fill="none" stroke="#111827" strokeWidth={1.2} />
+      <path d="M 74 18 q 1.8 -1.6 3.5 0 t 3.5 0 M 74 22 q 1.8 -1.6 3.5 0 t 3.5 0" fill="none" stroke="#111827" strokeWidth={0.9} />
+      {isHr && (
+        <path d="M 84 20 H 86.5 M 86.5 18 V 22 M 88.2 18 V 22 M 88.2 20 H 90" stroke="#111827" strokeWidth={0.8} />
+      )}
+      <text x={79} y={42} textAnchor="middle" fontSize={9.5} fontWeight={600} fill="#111827">
+        CE
+      </text>
+    </g>
+  );
+};
 
 const SplitterBox: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLayout; ids: Ids }> = ({
   model,
@@ -1343,50 +1686,492 @@ const MixerMatvSat: React.FC<{ model: CatalogEquipmentModel; layout: PhysicalLay
   );
 };
 
+// ---------------------------------------------------------------------------
+// Televés 5363 MiniKom F (EV45), segons la foto del fabricant
+// ---------------------------------------------------------------------------
 const Televes5363Box: React.FC<{
   model: CatalogEquipmentModel;
   settings?: NodeSettings;
+  powered: boolean;
   layout: PhysicalLayout;
   ids: Ids;
-}> = ({ model, settings, layout, ids }) => (
-  <g>
-    <EdgeConnectors layout={layout} ids={ids} />
-    <rect x={4} y={EDGE_BODY_INSET} width={layout.width - 8} height={layout.height - 2 * EDGE_BODY_INSET} rx={5} fill="#232326" stroke="#09090b" strokeWidth={1} />
-    <rect x={10} y={21} width={layout.width - 20} height={layout.height - 42} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.7} />
-    <rect x={10} y={21} width={layout.width - 20} height={16} fill="#f39200" />
-    <Screw cx={17} cy={104} r={2.2} />
-    <Screw cx={layout.width - 17} cy={104} r={2.2} />
-    <text x={52} y={32} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
-      MATV IN
-    </text>
-    <text x={144} y={32} textAnchor="middle" fontSize={6.2} fontWeight={800} fill="#111827">
-      FI SAT IN
-    </text>
-    <text x={98} y={32} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#111827">
-      T
-    </text>
-    <text x={54} y={53} textAnchor="middle" fontSize={8.8} fontWeight={800} fill="#111827">
-      Televes 5363
-    </text>
-    <text x={54} y={64} textAnchor="middle" fontSize={5.5} fontWeight={700} fill="#374151">
-      MiniKom F · FI 950–2150
-    </text>
-    <text x={54} y={74} textAnchor="middle" fontSize={5.2} fill="#4b5563">
-      MATV −1,5 dB · 230 V~
-    </text>
-    <GainPot cx={142} cy={62} fraction={gainFraction(model, settings)} ids={ids} light />
-    <text x={142} y={78} textAnchor="middle" fontSize={5.2} fontWeight={700} fill="#111827">
-      FI {settings?.gainDb ?? model.rfSpecs.nominalGainDb ?? 48} dB
-    </text>
-    <circle cx={24} cy={90} r={2.6} fill="#22c55e" stroke="#111827" strokeWidth={0.5} />
-    <text x={32} y={92} fontSize={4.8} fontWeight={700} fill="#1f2937">
-      ON
-    </text>
-    <text x={98} y={106} textAnchor="middle" fontSize={6} fontWeight={800} fill="#111827">
-      OUT (MATV + FI)
-    </text>
-  </g>
-);
+}> = ({ model, settings, powered, layout, ids }) => {
+  const potAngle = -135 + 270 * Math.min(1, Math.max(0, gainFraction(model, settings)));
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connectors auxiliars tapats (3 a dalt al mig i 4 a baix a l'esquerra de Output) */}
+      {[124, 148, 172].map((x) => (
+        <FConnectorSide key={`t-${x}`} anchor={{ x, y: 2, side: 'top', mount: 'edge' }} ids={ids} />
+      ))}
+      {[100, 124, 148, 172].map((x) => (
+        <FConnectorSide key={`b-${x}`} anchor={{ x, y: 150, side: 'bottom', mount: 'edge' }} ids={ids} />
+      ))}
+      {/* pestanyes de fixació */}
+      <rect x={72} y={7} width={16} height={10} rx={2.5} fill="#52525b" stroke="#27272a" strokeWidth={0.7} />
+      <circle cx={80} cy={12} r={2.2} fill="#e5e7eb" />
+      <rect x={72} y={135} width={16} height={10} rx={2.5} fill="#52525b" stroke="#27272a" strokeWidth={0.7} />
+      <circle cx={80} cy={140} r={2.2} fill="#e5e7eb" />
+      {/* cos negre brillant */}
+      <rect x={6} y={16} width={212} height={120} rx={7} fill="#141416" stroke="#09090b" strokeWidth={1} />
+      {/* panell dret emmarcat */}
+      <rect x={84} y={24} width={126} height={104} rx={5} fill="#0e0e10" stroke="#2e2e32" strokeWidth={0.7} />
+      {/* càpsula ovalada negra en relleu a l'esquerra */}
+      <rect x={14} y={12} width={64} height={128} rx={32} fill="#18181b" stroke="#3f3f46" strokeWidth={1} />
+      <rect x={18} y={16} width={56} height={120} rx={28} fill="#111113" stroke="#27272a" strokeWidth={0.6} />
+      <circle cx={46} cy={46} r={2.2} fill={powered ? '#22c55e' : '#27272a'} stroke="#3f3f46" strokeWidth={0.5} />
+      {/* serigrafia F.I. / I.F. (dalt esquerra del panell) */}
+      <g transform="translate(97.2 27.5)" fill="none" stroke="#f3f4f6" strokeWidth={0.85}>
+        <path d="M 0 0 V 5.6 H 5.6 V 0" />
+        <path d="M 2.8 0 V 4.4 M 1.4 3 L 2.8 4.4 L 4.2 3" />
+      </g>
+      <text x={100} y={39.5} textAnchor="middle" fontSize={4} fontWeight={700} fill="#f3f4f6">
+        F.I. / I.F.
+      </text>
+      <text x={100} y={44.5} textAnchor="middle" fontSize={3.3} fill="#d4d4d8">
+        +13 / 17V⎓
+      </text>
+      <text x={100} y={49} textAnchor="middle" fontSize={3.3} fill="#d4d4d8">
+        0 / 22 KHz
+      </text>
+      <text x={100} y={54.5} textAnchor="middle" fontSize={2.6} fill="#a1a1aa">
+        LOC 300mA · REM 500mA
+      </text>
+      {/* potenciòmetres 0-30 dB i equalitzador -15 / 0 dB */}
+      <path d="M 120 33 A 6 6 0 0 1 132 33" fill="none" stroke="#f3f4f6" strokeWidth={1.3} />
+      <circle cx={126} cy={35} r={3.6} fill="#09090b" stroke="#52525b" strokeWidth={0.6} />
+      <line x1={126} y1={32.4} x2={126} y2={37.6} stroke="#d4d4d8" strokeWidth={0.8} transform={`rotate(${potAngle} 126 35)`} />
+      <text x={126} y={44} textAnchor="middle" fontSize={3.6} fill="#e5e7eb">
+        0 - 30 dB
+      </text>
+      <circle cx={150} cy={35} r={3.2} fill="#09090b" stroke="#52525b" strokeWidth={0.6} />
+      <path d="M 145 45 H 148 L 152 39 H 155" fill="none" stroke="#e5e7eb" strokeWidth={0.7} />
+      <text x={142} y={46} textAnchor="end" fontSize={3.2} fill="#d4d4d8">
+        -15
+      </text>
+      <text x={157} y={41} fontSize={3.2} fill="#d4d4d8">
+        0 dB
+      </text>
+      {/* MATV (dalt dreta) */}
+      <g transform="translate(193.2 27.5)" fill="none" stroke="#f3f4f6" strokeWidth={0.85}>
+        <path d="M 0 0 V 5.6 H 5.6 V 0" />
+        <path d="M 2.8 0 V 4.4 M 1.4 3 L 2.8 4.4 L 4.2 3" />
+      </g>
+      <text x={196} y={39.5} textAnchor="middle" fontSize={4} fontWeight={700} fill="#f3f4f6">
+        MATV
+      </text>
+      {/* logotip Televes i badge taronja MiniKom Serie */}
+      <text x={94} y={78} fontSize={18} fontWeight={800} fill="#ffffff" letterSpacing={-0.6}>
+        Televes
+      </text>
+      <rect x={165} y={62} width={36} height={19} rx={1.2} fill="#f39200" />
+      <text x={183} y={73} textAnchor="middle" fontSize={7.2} fontWeight={800} fill="#18181b" fontStyle="italic">
+        MiniKom
+      </text>
+      <text x={191} y={78.5} textAnchor="middle" fontSize={3.6} fontWeight={700} fill="#18181b">
+        Serie
+      </text>
+      <text x={94} y={91} fontSize={4} fontWeight={700} fill="#d4d4d8">
+        C. AMPLIF. F.I. / I.F. AMPLIFIER
+      </text>
+      <text x={94} y={96.5} fontSize={3.3} fill="#a1a1aa">
+        MEHRBEREICHSVERSTÄRKER · Ref. {shortRef(model.reference)}
+      </text>
+      {/* Test (-30 dB) i Output a baix dreta */}
+      <text x={172} y={110} textAnchor="middle" fontSize={3.6} fontWeight={700} fill="#e5e7eb">
+        Test
+      </text>
+      <text x={172} y={114} textAnchor="middle" fontSize={2.8} fill="#a1a1aa">
+        (-30 dB)
+      </text>
+      <g transform="translate(169.2 117)" fill="none" stroke="#f3f4f6" strokeWidth={0.85}>
+        <path d="M 0 5.6 V 0 H 5.6 V 5.6" />
+        <path d="M 2.8 1.2 V 5.8 M 1.4 4.4 L 2.8 5.8 L 4.2 4.4" />
+      </g>
+      <text x={196} y={113} textAnchor="middle" fontSize={3.8} fontWeight={700} fill="#e5e7eb">
+        Output
+      </text>
+      <g transform="translate(193.2 117)" fill="none" stroke="#f3f4f6" strokeWidth={0.85}>
+        <path d="M 0 5.6 V 0 H 5.6 V 5.6" />
+        <path d="M 2.8 1.2 V 5.8 M 1.4 4.4 L 2.8 5.8 L 4.2 4.4" />
+      </g>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Televés 562521 MiniKom EasyF, segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const Televes562521Box: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, powered, layout, ids }) => {
+  const frac = gainFraction(model, settings);
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* cos esculpit de zamak platejat */}
+      <path
+        d="M 20 16 H 156 C 164 16 168 38 170 76 V 88 H 160 V 104 H 166 V 134 C 168 156 164 168 156 168 H 20 C 12 168 8 156 10 134 V 104 H 16 V 88 H 6 V 76 C 8 38 12 16 20 16 Z"
+        fill={`url(#${ids.zamak})`}
+        stroke="#52525b"
+        strokeWidth={0.9}
+      />
+      {/* 3 canals EasyF superiors i inferiors amb cargols de subjecció */}
+      {[42, 78, 114].map((x) => (
+        <g key={x}>
+          <rect x={x} y={16} width={28} height={36} rx={2} fill="#d4d7dc" stroke="#6b7280" strokeWidth={0.6} />
+          <Screw cx={x + 14} cy={22} r={3.4} />
+          <rect x={x} y={132} width={28} height={36} rx={2} fill="#d4d7dc" stroke="#6b7280" strokeWidth={0.6} />
+          <Screw cx={x + 14} cy={162} r={3.4} />
+        </g>
+      ))}
+      {/* serigrafia sobre el zamak superior: FM, VHF, UHF, 562521 */}
+      <text x={48} y={39} textAnchor="middle" fontSize={5} fontWeight={800} fill="#111827">
+        FM
+      </text>
+      <PortGlyph x={48} y={46} />
+      <text x={68} y={39} textAnchor="middle" fontSize={5} fontWeight={800} fill="#111827">
+        VHF
+      </text>
+      <PortGlyph x={68} y={46} />
+      <text x={128} y={39} textAnchor="middle" fontSize={5} fontWeight={800} fill="#111827">
+        UHF
+      </text>
+      <PortGlyph x={128} y={46} />
+      <text x={152} y={42} textAnchor="middle" fontSize={4.8} fontWeight={700} fill="#1f2937" transform="rotate(-90 152 42)">
+        {shortRef(model.reference)}
+      </text>
+      {/* etiqueta negra central amb pestanya taronja Televes a l'esquerra */}
+      <rect x={22} y={54} width={132} height={74} rx={5} fill="#1b1c1e" stroke="#3f3f46" strokeWidth={0.8} />
+      <path d="M 22 59 Q 22 54 27 54 H 38 C 42 74 34 89 22 97 Z" fill="#f39200" />
+      <text x={32} y={76} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#18181b" transform="rotate(-90 32 76)">
+        Televes
+      </text>
+      {/* diagrama de blocs blanc al frontal negre */}
+      <g stroke="#e5e7eb" strokeWidth={0.75} fill="none">
+        <path d="M 48 54 V 96 H 64" />
+        <path d="M 64 54 V 118" />
+        <path d="M 128 54 V 96 H 74 V 104 H 64" />
+      </g>
+      {/* potenciòmetres de guany (FM, VHF, UHF) */}
+      <circle cx={48} cy={74} r={3.6} fill="#09090b" stroke="#6b7280" strokeWidth={0.5} />
+      <circle cx={64} cy={74} r={3.6} fill="#09090b" stroke="#6b7280" strokeWidth={0.5} />
+      <circle cx={128} cy={74} r={3.6} fill="#09090b" stroke="#6b7280" strokeWidth={0.5} />
+      <line
+        x1={128}
+        y1={71.4}
+        x2={128}
+        y2={76.6}
+        stroke="#f39200"
+        strokeWidth={1}
+        transform={`rotate(${-135 + 270 * frac} 128 74)`}
+      />
+      {/* bloc filtre 700 (fix LTE700 al 562522) i commutador 0/10 dB */}
+      <rect x={123} y={84} width={10} height={9} rx={1} fill="#1b1c1e" stroke="#e5e7eb" strokeWidth={0.7} />
+      <text x={115} y={90} textAnchor="middle" fontSize={3.6} fill="#d4d4d8">
+        700
+      </text>
+      <rect x={112} y={104} width={7} height={15} rx={3.5} fill="#09090b" stroke="#52525b" strokeWidth={0.5} />
+      <text x={122} y={109} fontSize={3.6} fill="#e5e7eb">
+        0 dB
+      </text>
+      <text x={122} y={117} fontSize={3.6} fill="#a1a1aa">
+        10 dB
+      </text>
+      <text x={144} y={62} textAnchor="middle" fontSize={3.2} fill="#e5e7eb">
+        +12V⎓
+      </text>
+      <text x={144} y={66} textAnchor="middle" fontSize={3} fill="#d4d4d8">
+        0,2 A
+      </text>
+      {/* logotip MiniKom easy i LED MATV OK */}
+      <text x={27} y={112} fontSize={7.8} fontWeight={800} fill="#ffffff" fontStyle="italic">
+        MiniKom
+      </text>
+      <rect x={27} y={114} width={30} height={6} fill="#f39200" />
+      <text x={48} y={118.6} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#18181b">
+        easy
+      </text>
+      <circle cx={64} cy={123} r={2} fill={powered ? '#22c55e' : '#3f3f46'} />
+      <text x={68} y={120} fontSize={3.4} fill="#e5e7eb">
+        MATV
+      </text>
+      <text x={68} y={124} fontSize={3.4} fill="#e5e7eb">
+        OK
+      </text>
+      {/* serigrafia inferior OUT i Test -30dB */}
+      <PortGlyph x={60} y={140} output />
+      <text x={60} y={150} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#111827">
+        OUT
+      </text>
+      <PortGlyph x={84} y={140} output />
+      <text x={92} y={150} textAnchor="middle" fontSize={4.2} fontWeight={700} fill="#1f2937">
+        Test -30dB
+      </text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Alcad CA-662 Serie Everest (9040132), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const AlcadCa662Box: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, powered, layout, ids }) => {
+  const frac = gainFraction(model, settings);
+  const potAngle = -135 + 270 * frac;
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connector F auxiliar TEST OUT (-30dB) i VDC IN */}
+      <FConnectorSide anchor={{ x: 136, y: 240, side: 'bottom', mount: 'edge' }} ids={ids} />
+      <FConnectorSide anchor={{ x: 46, y: 240, side: 'bottom', mount: 'edge' }} ids={ids} />
+      {/* orelles de fixació */}
+      <rect x={16} y={8} width={18} height={10} rx={2} fill="#71717a" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={176} y={8} width={18} height={10} rx={2} fill="#71717a" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={16} y={224} width={20} height={12} rx={2} fill="#71717a" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={174} y={224} width={20} height={12} rx={2} fill="#71717a" stroke="#3f3f46" strokeWidth={0.7} />
+      {/* xassís blanc/gris clar */}
+      <rect x={8} y={16} width={194} height={210} rx={4} fill="#e7e9e6" stroke="#71717a" strokeWidth={1} />
+      {/* gràfic monocrom de l'Everest al fons */}
+      <path
+        d="M 32 146 L 68 124 L 84 128 L 106 104 L 128 118 L 154 134 L 182 128 L 201 138 V 164 H 32 Z"
+        fill="#cbd5e1"
+        opacity={0.7}
+      />
+      <path
+        d="M 80 144 L 106 104 L 146 136 L 122 142 L 106 122 L 94 146 Z"
+        fill="#334155"
+        opacity={0.72}
+      />
+      <path d="M 106 104 L 112 114 L 102 118 L 96 112 Z" fill="#f8fafc" opacity={0.85} />
+      {/* càpsula vertical blanca «everest» a l'esquerra */}
+      <rect x={26} y={32} width={52} height={176} rx={6} fill="#eff1ee" stroke="#cbd5e1" strokeWidth={1} />
+      <circle cx={52} cy={58} r={2.6} fill={powered ? '#22c55e' : '#365314'} stroke="#1f2937" strokeWidth={0.5} />
+      <text
+        x={58}
+        y={132}
+        textAnchor="middle"
+        fontSize={22}
+        fontWeight={300}
+        fill="#1e293b"
+        letterSpacing={1}
+        transform="rotate(-90 58 132)"
+      >
+        everest
+      </text>
+      {/* serigrafia d'entrades superiors */}
+      {[
+        [46, 'BIII'],
+        [76, 'BI/FM'],
+        [134, 'UHF2'],
+        [164, 'UHF1'],
+      ].map(([x, lbl]) => (
+        <g key={String(lbl)}>
+          <PortGlyph x={Number(x)} y={22} />
+          <text x={Number(x)} y={32} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#111827">
+            {lbl}
+          </text>
+        </g>
+      ))}
+      {/* logotip ALCAD */}
+      <path d="M 110 56 L 114.5 61.5 L 110 67 Z M 119 56 L 114.5 61.5 L 119 67 Z" fill="#1e293b" />
+      <path d="M 110 67 L 114.5 62 L 119 67 Z" fill="#0072ce" />
+      <text x={122} y={66.5} fontSize={13} fontWeight={800} fill="#1e293b" letterSpacing={0.5}>
+        ALCAD
+      </text>
+      {/* 4 potenciòmetres d'atenuació */}
+      {[
+        [92, 92, 'BIII', '-20dB'],
+        [114, 92, 'BI/FM', '-20dB'],
+        [152, 92, 'UHF2', '-16dB'],
+        [176, 92, 'UHF1', '-16dB'],
+      ].map(([cx, cy, label, minL]) => (
+        <g key={String(label)}>
+          <text x={Number(cx)} y={Number(cy) - 10} textAnchor="middle" fontSize={4.4} fontWeight={800} fill="#111827">
+            {label}
+          </text>
+          <text x={Number(cx) - 4} y={Number(cy) - 5} textAnchor="middle" fontSize={2.8} fill="#374151">
+            {minL}
+          </text>
+          <circle cx={Number(cx)} cy={Number(cy)} r={4.2} fill="#1f2937" stroke="#6b7280" strokeWidth={0.5} />
+          <line
+            x1={Number(cx)}
+            y1={Number(cy) - 2.6}
+            x2={Number(cx)}
+            y2={Number(cy) + 2.6}
+            stroke="#e5e7eb"
+            strokeWidth={0.8}
+            transform={`rotate(${potAngle} ${cx} ${cy})`}
+          />
+        </g>
+      ))}
+      {/* commutadors 30/45 dB i badge Lte700 */}
+      {[152, 176].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy={112} r={3.8} fill="#1f2937" stroke="#6b7280" strokeWidth={0.5} />
+          <text x={cx - 8} y={108} textAnchor="middle" fontSize={2.8} fill="#111827">
+            30dB
+          </text>
+          <text x={cx + 8} y={117} textAnchor="middle" fontSize={2.8} fill="#111827">
+            45dB
+          </text>
+        </g>
+      ))}
+      <rect x={168} y={122} width={18} height={14} rx={1.6} fill="#374151" />
+      <text x={177} y={130} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#ffffff">
+        Lte<tspan fontSize={3}>700</tspan>
+      </text>
+      <text x={177} y={134.5} textAnchor="middle" fontSize={2.2} fill="#e5e7eb">
+        COMPATIBLE
+      </text>
+      {/* taula d'especificacions */}
+      <text x={122} y={176} fontSize={3.4} fontWeight={700} fill="#111827">
+        BI/FM · 40-108MHz · 30dB
+      </text>
+      <text x={122} y={182} fontSize={3.4} fontWeight={700} fill="#111827">
+        BIII · 160-260MHz · 30dB
+      </text>
+      <text x={122} y={188} fontSize={3.4} fontWeight={700} fill="#111827">
+        UHF1/2 · 470-694MHz · 45/30dB
+      </text>
+      <text x={122} y={196} fontSize={3.6} fontWeight={800} fill="#111827">
+        OUTPUT LEVEL  117dBµV
+      </text>
+      <text x={92} y={194} fontSize={8} fontWeight={600} fill="#1e293b">
+        CE
+      </text>
+      <text x={92} y={200} fontSize={3.2} fill="#374151">
+        Made in Spain
+      </text>
+      {/* franja blava inferior Alcad */}
+      <rect x={8} y={208} width={194} height={18} rx={2} fill="#0072ce" />
+      <text x={46} y={215} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#ffffff">
+        VDC IN
+      </text>
+      <text x={46} y={221} textAnchor="middle" fontSize={2.8} fill="#dbeafe">
+        +24V 400mA
+      </text>
+      <text x={102} y={217} textAnchor="middle" fontSize={8.2} fontWeight={800} fill="#ffffff">
+        {model.commercialName ?? 'CA-662'}
+      </text>
+      <text x={102} y={223.5} textAnchor="middle" fontSize={4.2} fill="#dbeafe">
+        {shortRef(model.reference)}
+      </text>
+      <text x={136} y={214.5} textAnchor="middle" fontSize={3.6} fontWeight={700} fill="#ffffff">
+        TEST OUT
+      </text>
+      <text x={166} y={214.5} textAnchor="middle" fontSize={4} fontWeight={800} fill="#ffffff">
+        OUT
+      </text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Alcad CA-360 (9040141), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const AlcadCa360Box: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, powered, layout, ids }) => {
+  const frac = gainFraction(model, settings);
+  const potAngle = -135 + 270 * frac;
+  const bottomLabels: [number, string, boolean][] = [
+    [92, 'OUT 1', true],
+    [114, 'OUT 2', true],
+    [136, 'TEST', true],
+    [158, 'VHF/FM', false],
+    [180, 'UHF2', false],
+    [202, 'UHF1', false],
+  ];
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connector decoratiu TEST -30dB */}
+      <FConnectorSide anchor={{ x: 136, y: 130, side: 'bottom', mount: 'edge' }} ids={ids} />
+      {/* cable d'alimentació negre a baix esquerra */}
+      <path d="M 30 116 V 126 C 30 129 28 131 26 132" stroke="#111827" strokeWidth={3.5} fill="none" strokeLinecap="round" />
+      {/* carcassa blanca/crema arrodonida */}
+      <rect x={4} y={6} width={216} height={110} rx={7} fill="#e8e8e2" stroke="#9ca3af" strokeWidth={1} />
+      <rect x={10} y={12} width={204} height={68} rx={4} fill="#efefea" stroke="#d4d4ce" strokeWidth={0.7} />
+      {/* ranures de ventilació a l'esquerra */}
+      {Array.from({ length: 10 }, (_, i) => (
+        <g key={i}>
+          <rect x={18 + i * 4.4} y={18} width={2} height={14} rx={0.8} fill="#374151" />
+          <rect x={18 + i * 4.4} y={54} width={2} height={14} rx={0.8} fill="#374151" />
+        </g>
+      ))}
+      <text x={38} y={40} textAnchor="middle" fontSize={3.4} fill="#6b7280">
+        230V~ ±10% 50/60Hz
+      </text>
+      <text x={38} y={49} textAnchor="middle" fontSize={6.5} fontWeight={600} fill="#6b7280">
+        CE
+      </text>
+      {/* logotip ALCAD i model CA-360 */}
+      <text x={96} y={28} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="#6b7280" letterSpacing={0.5}>
+        ALCAD
+      </text>
+      <text x={96} y={50} textAnchor="middle" fontSize={8} fontWeight={800} fill="#4b5563">
+        {model.commercialName ?? 'CA-360'}
+      </text>
+      <text x={96} y={57.5} textAnchor="middle" fontSize={3.8} fill="#6b7280">
+        cod. {shortRef(model.reference)}
+      </text>
+      {/* badge Lte700 dalt dreta */}
+      <rect x={188} y={16} width={18} height={13} rx={1.5} fill="#6b7280" />
+      <text x={197} y={24} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#ffffff">
+        Lte<tspan fontSize={2.8}>700</tspan>
+      </text>
+      {/* 3 potenciòmetres encastats (UHF1, VHF/FM, UHF2) */}
+      {[
+        [168, 28, 'UHF1'],
+        [142, 54, 'VHF/FM'],
+        [182, 54, 'UHF2'],
+      ].map(([cx, cy, lbl]) => (
+        <g key={String(lbl)}>
+          <circle cx={Number(cx)} cy={Number(cy)} r={4.2} fill="#d6d6cf" stroke="#9ca3af" strokeWidth={0.6} />
+          <circle cx={Number(cx)} cy={Number(cy)} r={2.2} fill="#374151" />
+          <line
+            x1={Number(cx)}
+            y1={Number(cy) - 1.8}
+            x2={Number(cx)}
+            y2={Number(cy) + 1.8}
+            stroke="#e5e7eb"
+            strokeWidth={0.7}
+            transform={`rotate(${potAngle} ${cx} ${cy})`}
+          />
+          <text x={Number(cx) - 8} y={Number(cy) + 1.5} textAnchor="end" fontSize={3.6} fontWeight={700} fill="#6b7280">
+            {lbl}
+          </text>
+        </g>
+      ))}
+      {/* LEDs ON i preamp */}
+      <circle cx={68} cy={96} r={2.4} fill={powered ? '#22c55e' : '#365314'} stroke="#4b5563" strokeWidth={0.5} />
+      <circle cx={202} cy={88} r={2} fill={powered ? '#22c55e' : '#365314'} stroke="#4b5563" strokeWidth={0.5} />
+      {/* franja inferior amb totes les serigrafies de connectors */}
+      {bottomLabels.map(([x, lbl, isOut]) => (
+        <g key={lbl}>
+          <text x={x} y={96} textAnchor="middle" fontSize={3.5} fontWeight={700} fill="#4b5563">
+            {lbl}
+          </text>
+          <PortGlyph x={x} y={104} output={isOut} />
+        </g>
+      ))}
+    </g>
+  );
+};
 
 function brandAccent(manufacturer: string): string {
   switch (manufacturer) {
@@ -1469,6 +2254,611 @@ const BroadbandAmpBox: React.FC<{
   );
 };
 
+// ---------------------------------------------------------------------------
+// Central programable Televés Avant 12 (532201) i Avant 12 SAT (532202), segons les fotos
+// ---------------------------------------------------------------------------
+const TelevesAvant12: React.FC<{
+  model: CatalogEquipmentModel;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ powered, layout, ids }) => {
+  const hasSat = Boolean(layout.ports.rf_in_sat);
+  const topUhf = [122, 144, 166, 188];
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connectors auxiliars decoratius del xassís (5è superior i TEST inferior en versió terrestre) */}
+      {!hasSat && (
+        <>
+          <FConnectorSide anchor={{ x: 210, y: 2, side: 'top', mount: 'edge' }} ids={ids} />
+          <FConnectorSide anchor={{ x: 210, y: 164, side: 'bottom', mount: 'edge' }} ids={ids} />
+        </>
+      )}
+      {/* 4 orelles rectangulars de fixació als extrems */}
+      {[
+        [4, 16, 12, 20, 10, 6],
+        [244, 16, 260, 20, 6, 10],
+        [4, 130, 10, 136, 6, 10],
+        [244, 130, 256, 138, 10, 6],
+      ].map(([rx, ry, hx, hy, hw, hh]) => (
+        <g key={`${rx}-${ry}`}>
+          <rect x={rx} y={ry} width={28} height={20} rx={2} fill={`url(#${ids.zamak})`} stroke="#71717a" strokeWidth={0.7} />
+          <rect x={hx} y={hy} width={hw} height={hh} rx={2.5} fill="#ffffff" stroke="#71717a" strokeWidth={0.5} />
+        </g>
+      ))}
+      {/* cos principal d'alumini injectat platejat */}
+      <rect x={16} y={24} width={244} height={118} rx={12} fill={`url(#${ids.plate})`} stroke="#71717a" strokeWidth={1} />
+      <rect x={21} y={28} width={234} height={110} rx={9} fill="none" stroke="#9ca3af" strokeWidth={0.8} />
+      {/* 13 aletes verticals del dissipador central */}
+      <rect x={48} y={38} width={174} height={90} rx={2} fill="#cbd5e1" stroke="#94a3b8" strokeWidth={0.6} />
+      {Array.from({ length: 13 }, (_, i) => (
+        <g key={i}>
+          <rect x={50 + i * 13.2} y={39} width={11.2} height={88} rx={2} fill={`url(#${ids.cyl})`} opacity={0.75} />
+          <line x1={53 + i * 13.2} y1={40} x2={53 + i * 13.2} y2={126} stroke="#ffffff" strokeWidth={0.8} opacity={0.7} />
+        </g>
+      ))}
+      {/* cúpula circular taronja Televés (Bluetooth) al centre-esquerra */}
+      <circle cx={102} cy={83} r={14} fill="#f39200" stroke="#b45309" strokeWidth={0.9} />
+      <circle cx={100} cy={80} r={10} fill="#fb923c" opacity={0.45} />
+      {/* text vertical AVANT 12 / SAT a l'esquerra */}
+      <text x={35} y={83} textAnchor="middle" fontSize={7.8} fontWeight={800} fill="#374151" transform="rotate(-90 35 83)">
+        AVANT 12
+      </text>
+      {hasSat && (
+        <text x={42} y={83} textAnchor="middle" fontSize={4.8} fontWeight={700} fill="#4b5563" transform="rotate(-90 42 83)">
+          SAT
+        </text>
+      )}
+      {/* Televes en relleu vertical i cargol de massa a la dreta */}
+      <text x={238} y={83} textAnchor="middle" fontSize={12} fontWeight={800} fill="#d1d5db" stroke="#9ca3af" strokeWidth={0.3} transform="rotate(-90 238 83)">
+        Televes
+      </text>
+      <rect x={256} y={77} width={14} height={12} rx={1.5} fill={`url(#${ids.zamak})`} stroke="#6b7280" strokeWidth={0.6} />
+      <Screw cx={263} cy={83} r={3.2} />
+      {/* serigrafia d'entrades superiors */}
+      {topUhf.map((x) => (
+        <g key={x}>
+          <text x={x} y={32} textAnchor="middle" fontSize={2.6} fontWeight={700} fill="#4b5563">
+            VHF+UHF
+          </text>
+          <text x={x} y={36} textAnchor="middle" fontSize={2.3} fill="#6b7280">
+            12V 70mA
+          </text>
+        </g>
+      ))}
+      {hasSat && (
+        <g>
+          <text x={210} y={32} textAnchor="middle" fontSize={2.8} fontWeight={800} fill="#374151">
+            SAT
+          </text>
+          <text x={210} y={36} textAnchor="middle" fontSize={2.2} fill="#6b7280">
+            13/17V
+          </text>
+        </g>
+      )}
+      {/* peu: POWER, LEDs ON/ADJUST, FM, TV, TEST / TV+SAT */}
+      <text x={68} y={135} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#6b7280">
+        POWER
+      </text>
+      <text x={122} y={133} textAnchor="middle" fontSize={2.8} fill="#6b7280">
+        ON / ADJUSTING
+      </text>
+      <circle cx={142} cy={135} r={1.8} fill={powered ? '#22c55e' : '#6b7280'} />
+      <text x={166} y={135} textAnchor="middle" fontSize={3.4} fontWeight={800} fill="#374151">
+        FM
+      </text>
+      <text x={188} y={135} textAnchor="middle" fontSize={3.4} fontWeight={800} fill="#374151">
+        TV
+      </text>
+      <text x={210} y={135} textAnchor="middle" fontSize={3.2} fontWeight={800} fill="#374151">
+        {hasSat ? 'TV+SAT' : 'TEST'}
+      </text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Central programable Alcad CAD-824 Mont Blanc (9040258), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const ALCAD_SKY = '#008fd5';
+const AVANT_QR_DOTS: [number, number][] = [
+  [0, 3], [2, 3], [3, 0], [3, 2], [3, 3], [3, 4], [4, 1], [4, 3],
+  [5, 3], [5, 5], [6, 4], [3, 6], [4, 5], [5, 6], [6, 6], [2, 5],
+];
+
+const AlcadCad824: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, powered, layout, ids }) => {
+  const clipId = `${ids.body}-cad824-clip`;
+  const topInputs: [number, string, boolean][] = [
+    [84, '1', true],
+    [107, '2', true],
+    [130, '3', true],
+    [153, '4', true],
+    [176, 'FM', false],
+  ];
+  const lcdLine1 = settings?.targetOutputDbuv !== undefined ? 'ALCAD CAD-824' : 'ALCAD';
+  const lcdLine2 =
+    settings?.targetOutputDbuv !== undefined
+      ? `CAG ${settings.targetOutputDbuv.toFixed(1)} dBuV`
+      : 'CAD-824';
+  return (
+    <g>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={8} y={20} width={220} height={226} rx={16} />
+        </clipPath>
+      </defs>
+      {/* connectors F reals */}
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connector F decoratiu de TV TEST −30 dB a l'esquerra de TV OUT */}
+      <FConnectorSide anchor={{ x: 64, y: 264, side: 'bottom', mount: 'edge' }} ids={ids} />
+      {/* pestanyes de fixació superiors i inferiors */}
+      <rect x={42} y={7} width={20} height={10} rx={3} fill={`url(#${ids.zamak})`} stroke="#6b7280" strokeWidth={0.7} />
+      <rect x={182} y={7} width={20} height={10} rx={3} fill={`url(#${ids.zamak})`} stroke="#6b7280" strokeWidth={0.7} />
+      <rect x={42} y={248} width={16} height={8} rx={3} fill={`url(#${ids.zamak})`} stroke="#6b7280" strokeWidth={0.7} />
+      <rect x={182} y={248} width={16} height={8} rx={3} fill={`url(#${ids.zamak})`} stroke="#6b7280" strokeWidth={0.7} />
+      {/* taps blancs de protecció d'orificis auxiliars */}
+      <rect x={64} y={6} width={12} height={11} rx={2.5} fill="#e5e7eb" stroke="#9ca3af" strokeWidth={0.6} />
+      <rect x={102} y={248} width={12} height={11} rx={2.5} fill="#e5e7eb" stroke="#9ca3af" strokeWidth={0.6} />
+      <rect x={124} y={248} width={12} height={11} rx={2.5} fill="#e5e7eb" stroke="#9ca3af" strokeWidth={0.6} />
+      {/* cargol de massa inferior dret */}
+      <rect x={172} y={248} width={6} height={11} rx={1} fill={`url(#${ids.cyl})`} stroke="#4b5563" strokeWidth={0.6} />
+      <circle cx={175} cy={260} r={3.2} fill={`url(#${ids.metal})`} stroke="#4b5563" strokeWidth={0.6} />
+      {/* marc d'alumini exterior arrodonit */}
+      <rect x={4} y={16} width={228} height={234} rx={19} fill={`url(#${ids.zamak})`} stroke="#52525b" strokeWidth={1} />
+      {/* panell frontal retallat: blanc base + cel blau + silueta del Mont Blanc */}
+      <g clipPath={`url(#${clipId})`}>
+        <rect x={8} y={20} width={220} height={226} fill="#f8fafc" />
+        <path
+          d="M 8 20 H 228 V 126 L 218 122 L 208 126 L 194 114 L 180 118 L 166 106 L 152 103 L 138 97 L 126 105 L 114 104 L 100 112 L 88 120 L 76 116 L 64 126 L 54 121 L 42 132 L 30 138 L 18 134 L 12 138 L 8 135 Z"
+          fill={ALCAD_SKY}
+        />
+      </g>
+      <rect x={8} y={20} width={220} height={226} rx={16} fill="none" stroke="#1e293b" strokeWidth={0.8} />
+      {/* serigrafia de les 5 entrades superiors */}
+      {topInputs.map(([x, label, isUhf]) => (
+        <g key={x}>
+          <g transform={`translate(${x - 3.6} 26)`} fill="none" stroke="#ffffff" strokeWidth={0.9}>
+            <path d="M 0 0 V 6.6 H 7.2 V 0" />
+            <path d="M 3.6 -1 V 4.8 M 1.8 3 L 3.6 4.8 L 5.4 3" />
+          </g>
+          {isUhf ? (
+            <>
+              <text x={x} y={32} textAnchor="middle" fontSize={3.6} fontWeight={800} fill="#ffffff">
+                {label}
+              </text>
+              <text x={x} y={37.5} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#ffffff">
+                BIII
+              </text>
+              <text x={x} y={41} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#ffffff">
+                DAB
+              </text>
+              <text x={x} y={44.5} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#ffffff">
+                UHF
+              </text>
+              <path d={`M ${x - 2.6} 47.6 H ${x - 1} V 45.6 H ${x + 1} V 47.6 H ${x + 2.6}`} fill="none" stroke="#ffffff" strokeWidth={0.6} />
+            </>
+          ) : (
+            <>
+              <text x={x} y={37.5} textAnchor="middle" fontSize={3.4} fontWeight={800} fill="#ffffff">
+                FM
+              </text>
+              <text x={x} y={41.2} textAnchor="middle" fontSize={3.4} fontWeight={800} fill="#ffffff">
+                BI
+              </text>
+            </>
+          )}
+        </g>
+      ))}
+      {/* pont de telealimentació 0/12/24V 200mA max sota les entrades 1..4 (CAD-824) */}
+      <path d="M 84 49 V 52 H 153 V 49 M 107 49 V 52 M 130 49 V 52" fill="none" stroke="#ffffff" strokeWidth={0.65} />
+      <text x={118.5} y={56.5} textAnchor="middle" fontSize={3} fontWeight={700} fill="#ffffff">
+        ↑ 0/12/24V⎓ 200mA max
+      </text>
+      {/* model CAD-824 / 9040258 a l'esquerra */}
+      <text x={22} y={72} fontSize={12.5} fontWeight={800} fill="#ffffff" letterSpacing={-0.3}>
+        {model.commercialName ?? 'CAD-824'}
+      </text>
+      <text x={22} y={82} fontSize={7.8} fill="#e0f2fe">
+        {shortRef(model.reference)}
+      </text>
+      {/* logotip ALCAD Mont Blanc a la dreta */}
+      <path d="M 140 60 L 145.5 67 L 140 74 Z M 151 60 L 145.5 67 L 151 74 Z" fill="#ffffff" />
+      <path d="M 140 74 L 145.5 68 L 151 74 Z" fill="#bae6fd" />
+      <text x={155} y={73} fontSize={14} fontWeight={800} fill="#ffffff" letterSpacing={0.6}>
+        ALCAD
+      </text>
+      <text x={182} y={88} textAnchor="middle" fontSize={11.5} fontWeight={800} fill="#ffffff">
+        Mont Blanc
+      </text>
+      {/* etiqueta Lte700 COMPATIBLE + QR */}
+      <rect x={22} y={92} width={45} height={21} rx={3} fill="#ffffff" />
+      <rect x={24} y={94} width={18} height={17} rx={1.6} fill={ALCAD_SKY} />
+      <text x={33} y={103} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#ffffff">
+        Lte<tspan fontSize={3.6}>700</tspan>
+      </text>
+      <text x={33} y={108.5} textAnchor="middle" fontSize={2.7} fontWeight={700} fill="#ffffff">
+        COMPATIBLE
+      </text>
+      {/* QR blau */}
+      <rect x={44.5} y={94.5} width={15} height={15} fill="#ffffff" stroke={ALCAD_SKY} strokeWidth={0.4} />
+      {[
+        [45.5, 95.5],
+        [54.5, 95.5],
+        [45.5, 104.5],
+      ].map(([qx, qy]) => (
+        <rect key={`${qx}-${qy}`} x={qx} y={qy} width={3.6} height={3.6} fill="none" stroke={ALCAD_SKY} strokeWidth={0.8} />
+      ))}
+      {AVANT_QR_DOTS.slice(0, 10).map(([c, r]) => (
+        <rect key={`${c}-${r}`} x={46 + c * 1.7} y={96 + r * 1.7} width={1.1} height={1.1} fill={ALCAD_SKY} />
+      ))}
+      <text x={63.5} y={103} textAnchor="middle" fontSize={2.8} fontWeight={800} fill={ALCAD_SKY} transform="rotate(-90 63.5 103)">
+        INFO
+      </text>
+      {/* LED POWER i VDC IN */}
+      <circle cx={24} cy={126} r={2.3} fill={powered ? '#a3e635' : '#365314'} stroke="#e0f2fe" strokeWidth={0.5} />
+      <text x={24} y={132.5} textAnchor="middle" fontSize={2.9} fontWeight={700} fill="#ffffff">
+        POWER
+      </text>
+      <text x={22} y={147} fontSize={3.1} fontWeight={700} fill={ALCAD_SKY}>
+        VDC IN
+      </text>
+      <text x={22} y={151} fontSize={3.1} fill={ALCAD_SKY}>
+        +9V⎓
+      </text>
+      {/* pantalla LCD blava retroil·luminada */}
+      <rect x={140} y={118} width={68} height={19} rx={2.5} fill="#3147e6" stroke="#1e3a8a" strokeWidth={0.8} />
+      <rect x={143} y={120.5} width={62} height={14} rx={1} fill="#3b52f5" />
+      <text x={174} y={126.5} textAnchor="middle" fontSize={5.5} fontWeight={700} fill="#dbeafe" fontFamily="monospace">
+        {lcdLine1}
+      </text>
+      <text x={174} y={133} textAnchor="middle" fontSize={5.5} fontWeight={700} fill="#dbeafe" fontFamily="monospace">
+        {lcdLine2}
+      </text>
+      {/* teclat de 5 botons circulars blaus */}
+      {[
+        { cx: 174, cy: 158, d: 'M 174 155.2 L 176.6 159.6 H 171.4 Z' },
+        { cx: 174, cy: 186, d: 'M 174 188.8 L 176.6 184.4 H 171.4 Z' },
+        { cx: 160, cy: 172, d: 'M 157.2 172 L 161.6 169.4 V 174.6 Z' },
+        { cx: 188, cy: 172, d: 'M 190.8 172 L 186.4 169.4 V 174.6 Z' },
+      ].map((btn) => (
+        <g key={`${btn.cx}-${btn.cy}`}>
+          <circle cx={btn.cx} cy={btn.cy} r={5.4} fill={ALCAD_SKY} stroke="#0369a1" strokeWidth={0.4} />
+          <path d={btn.d} fill="#ffffff" />
+        </g>
+      ))}
+      <circle cx={174} cy={172} r={5.4} fill={ALCAD_SKY} stroke="#0369a1" strokeWidth={0.4} />
+      <path d="M 176.4 169.8 V 173 H 172.2 M 173.6 171.4 L 171.8 173 L 173.6 174.6" fill="none" stroke="#ffffff" strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" />
+      <text x={222} y={172} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#475569" transform="rotate(-90 222 172)">
+        UART
+      </text>
+      {/* CE + Made in Spain */}
+      <text x={26} y={190} fontSize={10} fontWeight={600} fill={ALCAD_SKY}>
+        CE
+      </text>
+      <path d="M 42 182 L 48 190 M 48 182 L 42 190 M 43 182 H 47 L 46.4 190 H 43.6 Z" fill="none" stroke={ALCAD_SKY} strokeWidth={0.55} />
+      <text x={26} y={196} fontSize={3.8} fill={ALCAD_SKY}>
+        Made in Spain
+      </text>
+      {/* taula d'especificacions amb barres blaves */}
+      <rect x={64} y={154} width={72} height={5.2} rx={1.2} fill={ALCAD_SKY} />
+      <text x={66} y={157.8} fontSize={3.3} fontWeight={700} fill="#ffffff">
+        32 TV Programmable Digital Filters
+      </text>
+      <text x={66} y={163} fontSize={3} fill="#64748b">
+        Inputs:
+      </text>
+      <rect x={64} y={164.4} width={72} height={5.2} rx={1.2} fill={ALCAD_SKY} />
+      <text x={66} y={168.2} fontSize={3.2} fontWeight={700} fill="#ffffff">
+        1xFM/BI - 4xUHF/BIII/DAB
+      </text>
+      <text x={66} y={173.4} fontSize={3} fill="#64748b">
+        LTE:
+      </text>
+      <rect x={64} y={174.8} width={72} height={5.2} rx={1.2} fill={ALCAD_SKY} />
+      <text x={66} y={178.6} fontSize={3.2} fontWeight={700} fill="#ffffff">
+        700 - OFF
+      </text>
+      <text x={66} y={183.8} fontSize={3} fill="#64748b">
+        Gain:
+      </text>
+      <rect x={64} y={185.2} width={72} height={5.2} rx={1.2} fill={ALCAD_SKY} />
+      <text x={66} y={189} fontSize={3.1} fontWeight={700} fill="#ffffff">
+        FM/BI 30dB - UHF/BIII/DAB AGC
+      </text>
+      <text x={66} y={194.2} fontSize={2.8} fill="#64748b">
+        Output Level (IM3 DIN 45004B -60dBc)
+      </text>
+      <rect x={64} y={195.6} width={72} height={5.2} rx={1.2} fill={ALCAD_SKY} />
+      <text x={66} y={199.4} fontSize={3.2} fontWeight={700} fill="#ffffff">
+        120dBµV
+      </text>
+      {/* serigrafia inferior TV TEST −30 dB, TV OUT i terra */}
+      <text x={64} y={222} textAnchor="middle" fontSize={3.2} fontWeight={700} fill={ALCAD_SKY}>
+        TV
+      </text>
+      <text x={64} y={225.5} textAnchor="middle" fontSize={3.2} fontWeight={700} fill={ALCAD_SKY}>
+        TEST
+      </text>
+      <text x={64} y={229} textAnchor="middle" fontSize={3} fill={ALCAD_SKY}>
+        -30dB
+      </text>
+      <g transform="translate(60.5 231.5)" fill="none" stroke={ALCAD_SKY} strokeWidth={0.9}>
+        <path d="M 0 7 V 0 H 7 V 7" />
+        <path d="M 3.5 2 V 8.2 M 1.8 6.4 L 3.5 8.2 L 5.2 6.4" />
+      </g>
+      <text x={87} y={225.5} textAnchor="middle" fontSize={3.3} fontWeight={700} fill={ALCAD_SKY}>
+        TV
+      </text>
+      <text x={87} y={229} textAnchor="middle" fontSize={3.3} fontWeight={700} fill={ALCAD_SKY}>
+        OUT
+      </text>
+      <g transform="translate(83.5 231.5)" fill="none" stroke={ALCAD_SKY} strokeWidth={0.9}>
+        <path d="M 0 7 V 0 H 7 V 7" />
+        <path d="M 3.5 2 V 8.2 M 1.8 6.4 L 3.5 8.2 L 5.2 6.4" />
+      </g>
+      {/* símbol de terra */}
+      <circle cx={175} cy={236} r={3.6} fill="none" stroke={ALCAD_SKY} strokeWidth={0.7} />
+      <path d="M 175 233.4 V 236.4 M 172.8 236.4 H 177.2 M 173.6 237.6 H 176.4 M 174.4 238.8 H 175.6" stroke={ALCAD_SKY} strokeWidth={0.65} />
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Central programable Satélite Rover POLAR (85140), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const RoverPolarBox: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  powered: boolean;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, powered, layout, ids }) => {
+  const lcd1 = settings?.targetOutputDbuv !== undefined ? 'POLAR 85140' : 'IN-BIII';
+  const lcd2 =
+    settings?.targetOutputDbuv !== undefined
+      ? `CAG ${settings.targetOutputDbuv.toFixed(1)} dBuV`
+      : 'Pre-Ampli';
+  const topInputs: [number, string, string][] = [
+    [102, 'FM', ''],
+    [124, 'VHF', '0/12V'],
+    [146, 'UHF 1', '0/12V'],
+    [168, 'UHF 2', '0/12V'],
+    [190, 'SAT', '13/18V'],
+  ];
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* orelles de fixació negres */}
+      <rect x={16} y={7} width={18} height={11} rx={2} fill="#18181b" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={200} y={7} width={18} height={11} rx={2} fill="#18181b" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={16} y={178} width={18} height={11} rx={2} fill="#18181b" stroke="#3f3f46" strokeWidth={0.7} />
+      <rect x={200} y={178} width={18} height={11} rx={2} fill="#18181b" stroke="#3f3f46" strokeWidth={0.7} />
+      {/* carcassa negra principal */}
+      <rect x={6} y={16} width={236} height={164} rx={8} fill="#141517" stroke="#09090b" strokeWidth={1} />
+      {/* panell frontal blau reial (dreta) */}
+      <rect x={82} y={36} width={156} height={116} rx={3} fill="#3152a8" />
+      {/* línies diagonals decoratives */}
+      {Array.from({ length: 7 }, (_, i) => (
+        <path
+          key={i}
+          d={`M 82 ${114 + i * 5} L 138 ${128 + i * 5} L 238 ${74 + i * 5}`}
+          fill="none"
+          stroke="#93c5fd"
+          strokeWidth={0.55}
+          opacity={0.45}
+        />
+      ))}
+      {/* bloc d'alimentació elevat a l'esquerra */}
+      <rect x={10} y={14} width={68} height={168} rx={7} fill="#1b1c1f" stroke="#3f3f46" strokeWidth={0.9} />
+      {/* forats de ventilació superior i inferior */}
+      {Array.from({ length: 6 }, (_, i) => (
+        <g key={i}>
+          <circle cx={20 + i * 9.5} cy={24} r={1.2} fill="#09090b" />
+          <circle cx={20 + i * 9.5} cy={30} r={1.2} fill="#09090b" />
+          <circle cx={20 + i * 9.5} cy={166} r={1.2} fill="#09090b" />
+          <circle cx={20 + i * 9.5} cy={172} r={1.2} fill="#09090b" />
+        </g>
+      ))}
+      {/* panell blau del bloc esquerre amb QR Manual i SATELITE ROVER */}
+      <rect x={16} y={36} width={56} height={122} rx={3} fill="#3152a8" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <line key={i} x1={16} y1={72 + i * 5} x2={72} y2={92 + i * 5} stroke="#93c5fd" strokeWidth={0.5} opacity={0.4} />
+      ))}
+      <text x={28} y={48} textAnchor="middle" fontSize={3.2} fill="#ffffff">
+        Manual
+      </text>
+      <rect x={42} y={42} width={18} height={18} rx={0.8} fill="#ffffff" />
+      {AVANT_QR_DOTS.slice(0, 10).map(([c, r]) => (
+        <rect key={`${c}-${r}`} x={44 + c * 2} y={44 + r * 2} width={1.3} height={1.3} fill="#111827" />
+      ))}
+      <text x={44} y={96} textAnchor="middle" fontSize={6.4} fontWeight={700} fill="#e0f2fe" letterSpacing={0.6}>
+        SATELITE
+      </text>
+      <text x={44} y={106} textAnchor="middle" fontSize={9.4} fontWeight={800} fill="#ffffff" letterSpacing={0.5}>
+        ROVER
+      </text>
+      <text x={44} y={113.5} textAnchor="middle" fontSize={3.6} fill="#dbeafe">
+        Digital Signal Processor
+      </text>
+      {/* serigrafia de les 5 entrades superiors */}
+      {topInputs.map(([x, lbl, dc]) => (
+        <g key={lbl}>
+          <path d={`M ${x - 2.6} 40 L ${x + 2.6} 40 L ${x} 45 Z`} fill="#ffffff" />
+          <text x={x} y={50.5} textAnchor="middle" fontSize={3.8} fontWeight={700} fill="#ffffff">
+            {lbl}
+          </text>
+          {dc && (
+            <text x={x - 6} y={44.5} textAnchor="end" fontSize={2.4} fill="#dbeafe">
+              {dc}
+            </text>
+          )}
+        </g>
+      ))}
+      {/* logotip POLAR amb òrbita */}
+      <ellipse cx={166} cy={70} rx={7} ry={14} fill="none" stroke="#ffffff" strokeWidth={1.1} transform="rotate(14 166 70)" />
+      <text x={150} y={74} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="#ffffff" letterSpacing={0.8}>
+        POLAR
+      </text>
+      {/* LED POWER blau */}
+      <circle cx={96} cy={98} r={3.6} fill={powered ? '#38bdf8' : '#1e3a8a'} stroke="#e0f2fe" strokeWidth={0.8} />
+      <text x={96} y={107} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#ffffff">
+        POWER
+      </text>
+      {/* pantalla LCD verd-llima retroil·luminada */}
+      <rect x={112} y={88} width={72} height={27} rx={2.5} fill="#09090b" stroke="#1e293b" strokeWidth={0.8} />
+      <rect x={115} y={91} width={66} height={21} rx={1.5} fill={powered ? '#a3e635' : '#4d7c0f'} />
+      <text x={119} y={100} fontSize={6.2} fontWeight={700} fill="#14532d" fontFamily="monospace">
+        {lcd1}
+      </text>
+      <text x={119} y={108.5} fontSize={6.2} fontWeight={700} fill="#14532d" fontFamily="monospace">
+        {lcd2}
+      </text>
+      {/* creueta direccional negra de 4 botons */}
+      <path
+        d="M 204 78 H 216 V 92 H 230 V 104 H 216 V 118 H 204 V 104 H 190 V 92 H 204 Z"
+        fill="#111214"
+        stroke="#27272a"
+        strokeWidth={0.6}
+      />
+      <circle cx={210} cy={85} r={4} fill="#1f2937" />
+      <circle cx={210} cy={111} r={4} fill="#1f2937" />
+      <circle cx={197} cy={98} r={4} fill="#1f2937" />
+      <circle cx={223} cy={98} r={4} fill="#1f2937" />
+      {/* peu: USB, TV, TV+SAT, 5G CE Ref. 85140 */}
+      <rect x={120} y={139} width={12} height={7} rx={1.2} fill="none" stroke="#ffffff" strokeWidth={0.6} />
+      <text x={126} y={144} textAnchor="middle" fontSize={3.4} fontWeight={700} fill="#ffffff">
+        USB
+      </text>
+      <text x={178} y={138} textAnchor="middle" fontSize={3.8} fontWeight={700} fill="#ffffff">
+        TV
+      </text>
+      <path d="M 175.4 140.5 H 180.6 L 178 145.5 Z" fill="#ffffff" />
+      <text x={202} y={138} textAnchor="middle" fontSize={3.6} fontWeight={700} fill="#ffffff">
+        TV+SAT
+      </text>
+      <path d="M 199.4 140.5 H 204.6 L 202 145.5 Z" fill="#ffffff" />
+      <text x={226} y={142} textAnchor="middle" fontSize={4.2} fontWeight={700} fill="#ffffff">
+        5G CE
+      </text>
+      <text x={226} y={147.5} textAnchor="middle" fontSize={3} fill="#dbeafe">
+        Ref. {shortRef(model.reference)}
+      </text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Central programable Ikusi ONE 118 (Ref. 2845), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const IkusiOne118Box: React.FC<{
+  model: CatalogEquipmentModel;
+  settings?: NodeSettings;
+  layout: PhysicalLayout;
+  ids: Ids;
+}> = ({ model, settings, layout, ids }) => {
+  const lcdText =
+    settings?.targetOutputDbuv !== undefined
+      ? `OUT ${settings.targetOutputDbuv.toFixed(0)} dBuV`
+      : 'ONE 118  C48';
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* connector F auxiliar TEST -30 dB a l'esquerra de TV */}
+      <FConnectorSide anchor={{ x: 138, y: 210, side: 'bottom', mount: 'edge' }} ids={ids} />
+      {/* orelles de fixació */}
+      <rect x={18} y={8} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
+      <rect x={188} y={8} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
+      <rect x={188} y={195} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
+      {/* cos principal gris plata (78% esquerra) */}
+      <rect x={6} y={16} width={190} height={180} rx={5} fill="#d6dadd" stroke="#6b7280" strokeWidth={0.9} />
+      {/* línies de relleu corbes del frontal platejat */}
+      <path d="M 6 92 C 74 78 144 106 196 154" fill="none" stroke="#9ca3af" strokeWidth={2.4} opacity={0.55} />
+      <path d="M 74 16 C 102 58 146 88 196 106" fill="none" stroke="#ffffff" strokeWidth={1.2} opacity={0.65} />
+      {/* mòdul de font d'alimentació extraïble gris fosc a la dreta */}
+      <path
+        d="M 196 16 H 236 C 248 48 250 144 236 196 H 196 Z"
+        fill="#8e949b"
+        stroke="#52525b"
+        strokeWidth={0.9}
+      />
+      {/* reixeta de ventilació horitzontal superior de la font */}
+      {Array.from({ length: 14 }, (_, i) => (
+        <rect key={i} x={210} y={28 + i * 5.2} width={28} height={2.4} rx={1} fill="#4b5563" />
+      ))}
+      {/* 3 ranures diagonals inferiors de la font */}
+      {[0, 1, 2].map((i) => (
+        <line key={i} x1={212 + i * 6} y1={164 + i * 6} x2={224 + i * 6} y2={192} stroke="#27272a" strokeWidth={1.6} strokeLinecap="round" />
+      ))}
+      {/* panell de control negre corbat a la meitat inferior */}
+      <path
+        d="M 18 186 C 14 156 26 118 46 100 C 108 100 156 126 184 164 C 190 174 186 188 174 188 H 24 Q 18 188 18 186 Z"
+        fill="#0d0e10"
+        stroke="#3f3f46"
+        strokeWidth={0.8}
+      />
+      {/* títol ONE 118 Ref.2845 */}
+      <text x={48} y={118} fontSize={10.5} fontWeight={800} fill="#ffffff" letterSpacing={-0.3}>
+        ONE<tspan fontWeight={400}>118</tspan>
+      </text>
+      <text x={87} y={118} fontSize={4.4} fill="#d1d5db">
+        Ref.{shortRef(model.reference)}
+      </text>
+      {/* diagrama de blocs gris clar a l'esquerra */}
+      <text x={36} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        BI-FM
+      </text>
+      <text x={49} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        BIII-DAB
+      </text>
+      <text x={66} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        UHF1
+      </text>
+      <text x={76} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        UHF2
+      </text>
+      <text x={86} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        UHF3
+      </text>
+      <rect x={30} y={133} width={62} height={41} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.5} />
+      {/* barres de filtres de colors al diagrama */}
+      <rect x={58} y={137} width={28} height={6} rx={1} fill="#38bdf8" opacity={0.75} />
+      <rect x={58} y={145} width={28} height={6} rx={1} fill="#a855f7" opacity={0.65} />
+      <rect x={34} y={155} width={52} height={6} rx={1} fill="#22c55e" opacity={0.65} />
+      <path d="M 36 133 V 168 H 80 V 174" fill="none" stroke="#334155" strokeWidth={0.7} />
+      <text x={70} y={180} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        TEST
+      </text>
+      <text x={81} y={180} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
+        TV
+      </text>
+      {/* pantalla LCD verd-gris */}
+      <rect x={100} y={142} width={44} height={14} rx={1.2} fill="#9caea0" stroke="#4b5563" strokeWidth={0.6} />
+      <text x={122} y={151.2} textAnchor="middle" fontSize={4.8} fontWeight={700} fill="#1f2937" fontFamily="monospace">
+        {lcdText}
+      </text>
+      {/* logotip IKUSI sota la pantalla */}
+      <IkusiLogo cx={112} cy={170} r={4.2} />
+      <text x={119} y={172} fontSize={5.8} fontWeight={800} fill="#e5e7eb" letterSpacing={0.3}>
+        IKUSI
+      </text>
+      {/* roda direccional platejada a baix dreta */}
+      <circle cx={162} cy={168} r={14} fill={`url(#${ids.metal})`} stroke="#3f3f46" strokeWidth={0.7} />
+      <circle cx={162} cy={168} r={4.2} fill="#374151" stroke="#e5e7eb" strokeWidth={0.5} />
+      <path d="M 162 157 L 164.5 161 H 159.5 Z" fill="#1f2937" />
+      <path d="M 162 179 L 164.5 175 H 159.5 Z" fill="#1f2937" />
+      <path d="M 151 168 L 155 165.5 V 170.5 Z" fill="#1f2937" />
+      <path d="M 173 168 L 169 165.5 V 170.5 Z" fill="#1f2937" />
+    </g>
+  );
+};
+
 const ProgrammableHeadendBox: React.FC<{
   model: CatalogEquipmentModel;
   settings?: NodeSettings;
@@ -1531,6 +2921,100 @@ const ProgrammableHeadendBox: React.FC<{
   );
 };
 
+// ---------------------------------------------------------------------------
+// Atenuador variable Televés 4005 (0–20 dB), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const Televes4005Box: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  settings,
+  layout,
+  ids,
+}) => {
+  const att = settings?.attenuationDb ?? 0;
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* carcassa compacta de zamak arrodonida */}
+      <rect x={EDGE_BODY_INSET} y={4} width={layout.width - 2 * EDGE_BODY_INSET} height={44} rx={6} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.9} />
+      {/* cargol d'ajust blau al cantell inferior */}
+      <rect x={47} y={46} width={14} height={4} rx={2} fill="#2563eb" stroke="#1e40af" strokeWidth={0.5} />
+      <line x1={54} y1={46} x2={54} y2={50} stroke="#1e3a8a" strokeWidth={0.8} />
+      {/* etiqueta blanca */}
+      <rect x={EDGE_BODY_INSET + 4} y={8} width={layout.width - 2 * EDGE_BODY_INSET - 8} height={36} rx={2.5} fill="#f8fafc" stroke="#cbd5e1" strokeWidth={0.5} />
+      <text x={24} y={17} fontSize={7.2} fontWeight={800} fill="#111827" letterSpacing={-0.3}>
+        Televes
+      </text>
+      <text x={55} y={18} fontSize={8.5} fontWeight={600} fill="#111827">
+        CE
+      </text>
+      {/* símbol d'atenuador regulable [T↗] */}
+      <rect x={71} y={10.5} width={14} height={13} fill="none" stroke="#111827" strokeWidth={1.1} />
+      <path d="M 74 13.5 H 82 M 78 13.5 V 21 M 75 20.5 L 81 14.5" stroke="#111827" strokeWidth={1} />
+      <text x={24} y={24} fontSize={5.4} fontWeight={800} fill="#111827">
+        {shortRef(model.reference)}
+      </text>
+      <text x={24} y={30.5} fontSize={4.2} fontWeight={700} fill="#111827">
+        5 - 2200 MHz + DC
+      </text>
+      <text x={78} y={30.5} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#111827">
+        −{att.toLocaleString('ca-ES')} dB
+      </text>
+      <rect x={24} y={33} width={7} height={7} fill="#111827" />
+      <rect x={25.5} y={34.5} width={1.8} height={1.8} fill="#ffffff" />
+      <text x={35} y={39} fontSize={3.6} fill="#374151">
+        0–20 dB
+      </text>
+    </g>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Atenuador variable Alcad AV-315 (9090033), segons la foto del fabricant
+// ---------------------------------------------------------------------------
+const AlcadAv315Box: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; layout: PhysicalLayout; ids: Ids }> = ({
+  model,
+  settings,
+  layout,
+  ids,
+}) => {
+  const range = model.rfSpecs.variableAttenuationRangeDb ?? [3, 18];
+  const att = settings?.attenuationDb ?? range[0];
+  const frac = range[1] === range[0] ? 0 : (att - range[0]) / (range[1] - range[0]);
+  return (
+    <g>
+      <EdgeConnectors layout={layout} ids={ids} />
+      {/* cub metàl·lic compacte */}
+      <rect x={EDGE_BODY_INSET} y={4} width={layout.width - 2 * EDGE_BODY_INSET} height={48} rx={3.5} fill={`url(#${ids.plate})`} stroke="#4b5563" strokeWidth={0.9} />
+      {/* logotip ALCAD dalt esquerra */}
+      <path d="M 21 8 L 25 12.5 L 21 17 Z M 29 8 L 25 12.5 L 29 17 Z" fill="#111827" />
+      <text x={25} y={22} textAnchor="middle" fontSize={4} fontWeight={800} fill="#111827">
+        ALCAD
+      </text>
+      {/* forat circular d'ajust i arc negre */}
+      <path d="M 55 11 A 8 8 0 0 1 56 23" fill="none" stroke="#111827" strokeWidth={1.8} />
+      <circle cx={48} cy={17} r={4.2} fill="#374151" stroke="#6b7280" strokeWidth={0.5} />
+      <line
+        x1={48}
+        y1={14}
+        x2={48}
+        y2={20}
+        stroke="#e5e7eb"
+        strokeWidth={0.9}
+        transform={`rotate(${-120 + 240 * frac} 48 17)`}
+      />
+      <text x={50} y={33} textAnchor="middle" fontSize={8} fontWeight={800} fill="#111827">
+        AV-315
+      </text>
+      <text x={50} y={39.5} textAnchor="middle" fontSize={3.8} fill="#374151">
+        cod. {shortRef(model.reference)}
+      </text>
+      <text x={50} y={47} textAnchor="middle" fontSize={4.4} fontWeight={700} fill="#1f2937">
+        −{att.toLocaleString('ca-ES')} dB · 5–2400 MHz
+      </text>
+    </g>
+  );
+};
+
 const AttenuatorVariable: React.FC<{ model: CatalogEquipmentModel; settings?: NodeSettings; ids: Ids }> = ({
   model,
   settings,
@@ -1554,20 +3038,44 @@ const AttenuatorVariable: React.FC<{ model: CatalogEquipmentModel; settings?: No
   );
 };
 
-const AttenuatorFixed: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => (
-  <g>
-    <FConnectorSide anchor={getPhysicalLayout(model).ports.rf_in} ids={ids} />
-    <rect x={EDGE_BODY_INSET} y={4} width={86 - 2 * EDGE_BODY_INSET} height={20} rx={4} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
-    {/* extrem mascle: femella hexagonal giratòria vista de perfil */}
-    <rect x={86 - EDGE_BODY_INSET} y={6.5} width={12} height={15} rx={0.8} fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
-    <line x1={86 - EDGE_BODY_INSET} y1={11.5} x2={86 - EDGE_BODY_INSET + 12} y2={11.5} stroke="#6b7280" strokeWidth={0.45} />
-    <line x1={86 - EDGE_BODY_INSET} y1={16.5} x2={86 - EDGE_BODY_INSET + 12} y2={16.5} stroke="#6b7280" strokeWidth={0.45} />
-    <line x1={86 - EDGE_BODY_INSET + 12} y1={14} x2={85} y2={14} stroke="#b07a12" strokeWidth={0.9} />
-    <text x={43} y={17} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937">
-      −{model.rfSpecs.fixedAttenuationDb ?? 0} dB
-    </text>
-  </g>
-);
+const AttenuatorFixed: React.FC<{ model: CatalogEquipmentModel; ids: Ids }> = ({ model, ids }) => {
+  const isFagor = model.id === 'fagor-fat-010';
+  return (
+    <g>
+      <FConnectorSide anchor={getPhysicalLayout(model).ports.rf_in} ids={ids} />
+      <rect x={EDGE_BODY_INSET} y={4} width={86 - 2 * EDGE_BODY_INSET} height={20} rx={3} fill={`url(#${ids.zamak})`} stroke="#4b5563" strokeWidth={0.8} />
+      {/* extrem mascle: femella hexagonal giratòria vista de perfil */}
+      <rect x={86 - EDGE_BODY_INSET} y={5.5} width={12} height={17} rx={0.8} fill={`url(#${ids.nut})`} stroke="#3f454d" strokeWidth={0.6} />
+      <line x1={86 - EDGE_BODY_INSET} y1={11} x2={86 - EDGE_BODY_INSET + 12} y2={11} stroke="#6b7280" strokeWidth={0.45} />
+      <line x1={86 - EDGE_BODY_INSET} y1={17} x2={86 - EDGE_BODY_INSET + 12} y2={17} stroke="#6b7280" strokeWidth={0.45} />
+      <line x1={86 - EDGE_BODY_INSET + 12} y1={14} x2={85} y2={14} stroke="#b07a12" strokeWidth={0.9} />
+      {isFagor ? (
+        /* Fagor FAT 010 (85041): cos cilíndric niquelat amb etiqueta blanca envoltant */
+        <>
+          <rect x={22} y={4.8} width={42} height={18.4} rx={1} fill="#f8fafc" stroke="#cbd5e1" strokeWidth={0.45} />
+          <text x={25} y={11.5} fontSize={4.2} fontWeight={800} fill="#111827">
+            FAGOR
+          </text>
+          <circle cx={30} cy={17.2} r={3.2} fill="#111827" />
+          <path d="M 28.2 16 H 32 M 28.2 17.5 H 31.3 M 28.2 19 H 30.5" stroke="#ffffff" strokeWidth={0.7} />
+          <text x={49} y={11.8} textAnchor="middle" fontSize={5.2} fontWeight={800} fill="#111827">
+            FAT 010
+          </text>
+          <text x={49} y={17.2} textAnchor="middle" fontSize={4.2} fontWeight={700} fill="#1f2937">
+            85041
+          </text>
+          <text x={49} y={21.6} textAnchor="middle" fontSize={2.8} fill="#4b5563">
+            DC Block · −10 dB
+          </text>
+        </>
+      ) : (
+        <text x={43} y={17} textAnchor="middle" fontSize={7} fontWeight={800} fill="#1f2937">
+          −{model.rfSpecs.fixedAttenuationDb ?? 0} dB
+        </text>
+      )}
+    </g>
+  );
+};
 
 /**
  * Sortida cap a la xarxa de distribució: tub corrugat que baixa des del RITS per la
@@ -1727,7 +3235,28 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       content = <AntennaDish model={model} ids={ids} />;
       break;
     case 'load_75':
-      content = <Load75 ids={ids} iec={model.ports[0]?.connector === 'IEC_male'} />;
+      content = (
+        <Load75
+          ids={ids}
+          iec={model.ports[0]?.connector === 'IEC_male'}
+          variant={
+            model.id === 'alcad-rc-110'
+              ? 'alcad_rc110'
+              : model.id === 'televes-4061' || model.id === 'fagor-cx-75f'
+                ? 'metallic'
+                : 'default'
+          }
+        />
+      );
+      break;
+    case 'televes_easyf_splitter':
+      content = <TelevesEasyFSplitter model={model} layout={layout} ids={ids} />;
+      break;
+    case 'ikusi_v2t_splitter':
+      content = <IkusiV2tSplitter model={model} layout={layout} ids={ids} />;
+      break;
+    case 'televes_filter_lte':
+      content = <TelevesFilterLte model={model} layout={layout} ids={ids} />;
       break;
     case 'splitter':
       content = <SplitterBox model={model} layout={layout} ids={ids} />;
@@ -1736,13 +3265,40 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       content = <MixerMatvSat model={model} layout={layout} ids={ids} />;
       break;
     case 'televes_5363':
-      content = <Televes5363Box model={model} settings={settings} layout={layout} ids={ids} />;
+      content = <Televes5363Box model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'televes_562522':
+      content = <Televes562521Box model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'alcad_ca_662':
+      content = <AlcadCa662Box model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'alcad_ca_360':
+      content = <AlcadCa360Box model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
       break;
     case 'broadband_amp':
       content = <BroadbandAmpBox model={model} settings={settings} layout={layout} ids={ids} />;
       break;
+    case 'televes_avant_12':
+      content = <TelevesAvant12 model={model} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'alcad_cad_824':
+      content = <AlcadCad824 model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'rover_polar':
+      content = <RoverPolarBox model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
+      break;
+    case 'ikusi_one_118':
+      content = <IkusiOne118Box model={model} settings={settings} layout={layout} ids={ids} />;
+      break;
     case 'programmable_headend':
       content = <ProgrammableHeadendBox model={model} settings={settings} layout={layout} ids={ids} />;
+      break;
+    case 'televes_4005':
+      content = <Televes4005Box model={model} settings={settings} layout={layout} ids={ids} />;
+      break;
+    case 'alcad_av_315':
+      content = <AlcadAv315Box model={model} settings={settings} layout={layout} ids={ids} />;
       break;
     case 'attenuator_variable':
       content = <AttenuatorVariable model={model} settings={settings} ids={ids} />;

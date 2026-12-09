@@ -367,7 +367,7 @@ describe('Recinte RITS de mida fixa i nous equips comercials ICT2', () => {
     const avantProject = makeProject(
       [
         { id: 'ant-1', modelId: 'televes-149221', position: { x: 40, y: -330 }, settings: {} },
-        { id: 'prog-1', modelId: 'televes-532101', position: { x: 300, y: 120 }, settings: { targetOutputDbuv: 96.5 } },
+        { id: 'prog-1', modelId: 'televes-532201', position: { x: 300, y: 120 }, settings: { targetOutputDbuv: 96.5 } },
         { id: 'rep-1', modelId: 'televes-543503', position: { x: 380, y: 540 }, settings: {} },
         { id: 'rits-out', modelId: 'rits-dist-out', position: { x: 380, y: RITS_FIXED_OUTPUT_Y }, settings: {} },
       ],

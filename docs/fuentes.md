@@ -2,7 +2,7 @@
 
 - **Versió del catàleg:** `1.5.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 65 (51 comercials, 14 didàctics)
+- **Total d'equips actius en Fase 1:** 61 (47 comercials, 14 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -20,21 +20,17 @@
 | `iskra-dab-fm-f` | `antenna (antenna_fm_dab)` | Iskra DAB+FM F | — | 45.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://iskra.eu/en/Radio-Antennas/radio_antenna_dabfm_f) |
 | `televes-7903-7475` | `antenna (dish_sat)` | Televés 7903 | — | 78.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/me/7903xx-qsd85-qsd85-aluminium-offset-dishes-85x95cm.html) |
 | `televes-5363` | `broadband (sat_if_amplifier)` | Televés 5363 | 122 dBµV `EN50083_DIN45004B_3T` | 125.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/global/5363-minikom-f-broadband-multiband-amplifier-2-inputs-vhf-uhf-sat.html) |
-| `televes-562521` | `broadband` | Televés 562521 | 116 dBµV `EN50083_DIN45004B_3T` | 74.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
+| `televes-562522` | `broadband` | Televés 562522 | 116 dBµV `EN50083_DIN45004B_3T` | 76.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
 | `alcad-ca-662` | `broadband` | Alcad 9040132 | 117 dBµV `EN50083_DIN45004B_3T` | 89.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://alcadelectronics.com/uploads/archivos/9040132i.pdf) |
 | `alcad-ca-360` | `broadband` | Alcad 9040141 | 110 dBµV `EN50083_DIN45004B_3T` | 79.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://alcadelectronics.com/uploads/archivos/9040141i.pdf) |
-| `ikusi-nbs-604-c48` | `broadband` | Ikusi NBS-604-C48 | 112 dBµV `EN50083_DIN45004B_3T` | 82.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/) |
-| `televes-532101` | `programmable` | Televés 532101 | 122 dBµV `EN50083_DIN45004B_3T` | 315.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
-| `alcad-cad-804` | `programmable` | Alcad 9040256 | 120 dBµV `EN50083_DIN45004B_3T` | 330.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://alcadelectronics.com/uploads/archivos/9040256i.pdf) |
+| `televes-532201` | `programmable` | Televés 532201 | 128 dBµV `EN50083_DIN45004B_3T` | 335.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
+| `televes-532202` | `programmable` | Televés 532202 | 128 dBµV `EN50083_DIN45004B_3T` | 365.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+| `alcad-cad-824` | `programmable` | Alcad 9040258 | 122 dBµV `EN50083_DIN45004B_3T` | 345.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
 | `rover-polar-85140` | `programmable` | Satélite Rover 85140 | 109 dBµV `EN50083_DIN45004B_3T` | 295.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.sateliterover.com/) |
-| `fagor-mmtv-evo-100c-d2` | `programmable` | Fagor 35586 | 123 dBµV `EN50083_DIN45004B_3T` | 280.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.fagorelectronica.com/) |
-| `ikusi-one-118` | `programmable` | Ikusi 2845 | 118 dBµV `EN50083_DIN45004B_3T` | 265.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/) |
+| `ikusi-one-118` | `programmable` | Ikusi 2855 | 118 dBµV `EN50083_DIN45004B_3T` | 265.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/) |
 | `televes-509812` | `monocanal` | Televés 509812 | 118 dBµV `EN50083_DIN45004B_3T` | 98.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
-| `ikusi-szb-148` | `monocanal` | Ikusi 2246 | 113 dBµV `EN50083_3_IMD3_35dB_2x` | 112.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
 | `ikusi-szb-550` | `monocanal` | Ikusi 2260 | 121 dBµV `DIDACTIC_MODEL` | 81.68 € (Didàctic — orbitadigital.com, ref. ikusi-2260 (PVP IVA incl., preu de distribuïdor no verificat)) | [Enllaç](https://www.kosmosat.gr/pdf/TRIAX®_SZB+550_Data_Sheet_EN.pdf) |
 | `alcad-zg-421` | `monocanal` | Alcad 9050039 | 115 dBµV `DIDACTIC_MODEL` | 112.15 € (Oficial — Orbita Digital (PVP IVA incl., preu rebaixat; PVP de referència 172,55 €)) | [Enllaç](https://www.alcadelectronics.com/en/product/sheet/858) |
-| `fagor-nex-645` | `monocanal` | Fagor 34121xx | 118 dBµV `EN50083_3_IMD3_35dB_2x` | 95.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `fagor-pmd-ffn` | `interconnect (bridge_z)` | Fagor 84034 | — | 4.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.fagorelectronica.com/site/assets/files/16297/accesorios.pdf) |
 | `ikusi-2250` | `accessory_power (power_supply)` | Ikusi 2250 | — | 72.27 € (Didàctic — tdtprofesional.com, SKU IKU2250 (PVP IVA incl., preu de distribuïdor no verificat)) | [Enllaç](https://www.kosmosat.gr/pdf/TRIAX®_SZB-214_Installation_Guide_EN.pdf) |
 | `fagor-sps-523` | `accessory_power (power_supply)` | Fagor 69523 | — | 120.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://fagorelectronica.com/site/assets/files/15845/sps523-37.pdf) |
 | `televes-509012` | `monocanal (band_amplifier)` | Televés 509012 | 120 dBµV `EN50083_DIN45004B_3T` | No declarat | [Enllaç](https://www.televes.com/en/509012-t12-single-channel-amplifier-fm-dab-88-108-174-230mhz.html) |
@@ -102,25 +98,21 @@
 | `televes-7903-7475` | Televés 7903 | `dimensionsMm.depth` | 600 | mm | La fitxa no indica la profunditat del conjunt plat + braç de l’LNB; valor orientatiu. |
 | `televes-5363` | Televés 5363 | `noiseFigureDb` | 8 | dB | La fitxa consultada de Televés 5363 no detalla la figura de soroll FI en dB; es consigna valor didàctic orientatiu de 8 dB (no emprat al càlcul escalar de Fase 1). |
 | `televes-5363` | Televés 5363 | `maxInputDbuv` | 95 | dBµV | El resum tècnic de Televés 5363 no publica el límit d’entrada màxim; s’assigna llindar didàctic orientatiu de 95 dBµV. |
-| `televes-562521` | Televés 562521 | `maxInputDbuv` | 85 | dBµV | La fitxa comercial de Televés 562521 no publica un nivell màxim d’entrada explícit en dBµV; s’aplica llindar didàctic orientatiu de 85 dBµV. |
+| `televes-562522` | Televés 562522 | `maxInputDbuv` | 85 | dBµV | La fitxa comercial de Televés 562522 no publica un nivell màxim d’entrada explícit en dBµV; s’aplica llindar didàctic orientatiu de 85 dBµV. |
 | `alcad-ca-662` | Alcad 9040132 | `maxInputDbuv` | 85 | dBµV | El resum de fitxa d’Alcad CA-662 no publica el nivell màxim d’entrada en dBµV; es fixa llindar didàctic orientatiu de 85 dBµV. |
 | `alcad-ca-360` | Alcad 9040141 | `dimensionsMm` | — | mm | La documentació Alcad consultada no indica les dimensions de l’amplificador. |
 | `alcad-ca-360` | Alcad 9040141 | `maxInputDbuv` | 85 | dBµV | El resum de fitxa d’Alcad CA-360 no publica el nivell màxim d’entrada; es declara llindar didàctic orientatiu de 85 dBµV. |
-| `ikusi-nbs-604-c48` | Ikusi NBS-604-C48 | `maxInputDbuv` | 85 | dBµV | La fitxa d’Ikusi NBS-604-C48 no especifica el nivell màxim d’entrada; es declara valor didàctic orientatiu de 85 dBµV. |
-| `televes-532101` | Televés 532101 | `maxInputDbuv` | 100 | dBµV | El resum tècnic de Televés 532101 no indica explícitament el màxim absolut d’entrada; es declara límit didàctic orientatiu de 100 dBµV. |
-| `alcad-cad-804` | Alcad 9040256 | `gainRegulationRangeDb` | 30–80 | dB | Alcad CAD-804 regula automàticament per CAG (entrada 35–95 dBµV → sortida 95–115 dBµV); s’indica finestra dinàmica 30–80 dB. |
+| `televes-532201` | Televés 532201 | `maxInputDbuv` | 100 | dBµV | El resum tècnic de Televés 532201 no indica explícitament el màxim absolut d’entrada; es declara límit didàctic orientatiu de 100 dBµV. |
+| `televes-532202` | Televés 532202 | `maxInputDbuv` | 100 | dBµV | El resum tècnic de Televés 532202 no indica explícitament el màxim absolut d’entrada; es declara límit didàctic orientatiu de 100 dBµV. |
+| `alcad-cad-824` | Alcad 9040258 | `gainRegulationRangeDb` | 30–80 | dB | Alcad CAD-824 regula automàticament per CAG (entrada 35–95 dBµV → sortida 95–115 dBµV); s’indica finestra dinàmica 30–80 dB. |
 | `rover-polar-85140` | Satélite Rover 85140 | `nominalGainDb` | 60 (finestra 15–60) | dB | La fitxa de POLAR 85140 especifica nivells d’entrada (40–108 dBµV) i de sortida (89–109 dBµV) per CAG; s’adopta sostre de guany didàctic de 60 dB. |
 | `rover-polar-85140` | Satélite Rover 85140 | `noiseFigureDb` | 7 | dB | Figura de soroll UHF no publicada al resum de POLAR 85140; valor didàctic orientatiu de 7 dB. |
-| `fagor-mmtv-evo-100c-d2` | Fagor 35586 | `dimensionsMm` | — | mm | La documentació Fagor consultada no indica les dimensions de la central. |
-| `fagor-mmtv-evo-100c-d2` | Fagor 35586 | `maxInputDbuv` | 95 | dBµV | El resum tècnic de Fagor MicroMATV EVO 100 C D2 no indica el nivell màxim absolut d’entrada; es declara valor didàctic de 95 dBµV. |
-| `ikusi-one-118` | Ikusi 2845 | `gainRegulationRangeDb` | 25–55 | dB | La fitxa resumida d’Ikusi ONE 118 publica guany commutat 35/55 dB; s’assumeix finestra didàctica d’atenuació de 25–55 dB. |
-| `ikusi-one-118` | Ikusi 2845 | `maxInputDbuv` | 95 | dBµV | Nivell màxim d’entrada no detallat al resum d’Ikusi ONE 118; valor didàctic orientatiu de 95 dBµV. |
+| `ikusi-one-118` | Ikusi 2855 | `gainRegulationRangeDb` | 25–55 | dB | La fitxa resumida d’Ikusi ONE 118 publica guany commutat 35/55 dB; s’assumeix finestra didàctica d’atenuació de 25–55 dB. |
+| `ikusi-one-118` | Ikusi 2855 | `maxInputDbuv` | 95 | dBµV | Nivell màxim d’entrada no detallat al resum d’Ikusi ONE 118; valor didàctic orientatiu de 95 dBµV. |
 | `televes-509812` | Televés 509812 | `inputLoopLossDb` | 1.2 | dB | La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas de desmescla en el bus d’entrada Z; s’aplica valor didàctic explícit. Revisat el 2026-12-07: la taula d’especificacions continua sense aquesta dada. |
 | `televes-509812` | Televés 509812 | `outputThroughLossDb` | 0.6 | dB | La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas en el bus d’autòmescla de sortida Z; s’aplica valor didàctic explícit. Revisat el 2026-12-07: la taula d’especificacions continua sense aquesta dada. |
 | `televes-509812` | Televés 509812 | `maxInputDbuv` | 85 | dBµV | La fitxa declara únicament el nivell màxim de sortida (118 dBµV EN 50083) i no especifica el límit màxim d’entrada per canal. Revisat el 2026-12-07: només afegeix «Corriente max entrada 100 mA» (telealimentació), no el nivell. |
 | `televes-509812` | Televés 509812 | `gainStepDb` | 0.5 | dB | Pas d’ajust didàctic de la interfície per a la regulació continua de 0..30 dB. |
-| `ikusi-szb-148` | Ikusi 2246 | `outputThroughLossDb` | 0.8 | dB | El catàleg Ikusi Multimedia 2017 (p. 32) no detalla la pèrdua de pas de sortida Z; s’aplica valor didàctic de 0,8 dB. |
-| `ikusi-szb-148` | Ikusi 2246 | `maxInputDbuv` | 85 | dBµV | El catàleg només declara el nivell màxim de sortida (EN 50083-3 / IMD) i no el límit màxim d’entrada per canal. |
 | `ikusi-szb-550` | Ikusi 2260 | `noiseFigureDb` | 9 | dB | Les fitxes consultades només diuen «baixa figura de soroll»; s’usa el valor del SZB-148 (9 dB). |
 | `ikusi-szb-550` | Ikusi 2260 | `inputLoopLossDb` | 3.5 | dB | Les fitxes no donen la pèrdua de desmescla Z d’entrada; s’usa la del SZB-148 (3,5 dB). |
 | `ikusi-szb-550` | Ikusi 2260 | `dimensionsMm` | 190 x 38 x 87 | mm | Sense mides oficials; mateix format SZB que el SZB-148 (les fotos ho confirmen). |
@@ -134,13 +126,6 @@
 | `alcad-zg-421` | Alcad 9050039 | `powerSpecs` | 24 Vcc / 150 mA | Vdc / mA | El frontal indica +24 V però la fitxa no publica el consum; s’aplica 150 mA didàctic. |
 | `alcad-zg-421` | Alcad 9050039 | `dimensionsMm` | — | mm | La fitxa de producte Alcad no inclou les dimensions del mòdul. |
 | `alcad-zg-421` | Alcad 9050039 | `ports` | IEC femella 9,5 mm | — | La fitxa no indica el tipus de connector; a la foto del frontal 905-ZG les entrades i sortides són preses IEC (anella moletejada, sense rosca), no F. Els ponts de mescla són tubs en U amb clavilla IEC. |
-| `fagor-nex-645` | Fagor 34121xx | `inputLoopLossDb` | 1.5 | dB | El catàleg Fagor (p. 41) no quantifica la pèrdua del pas de desmescla d’entrada. |
-| `fagor-nex-645` | Fagor 34121xx | `outputThroughLossDb` | 1 | dB | El catàleg Fagor (p. 41) no quantifica la pèrdua del pas d’automescla de sortida. |
-| `fagor-nex-645` | Fagor 34121xx | `dimensionsMm` | 195 x 70 x 32 (embalatge) | mm | El catàleg només dona les dimensions de l’embalatge (195 × 70 × 32 mm), no les del mòdul. |
-| `fagor-nex-645` | Fagor 34121xx | `price` | 95 | € | El catàleg Fagor no inclou tarifa; s’aplica una estimació didàctica. |
-| `fagor-pmd-ffn` | Fagor 84034 | `bridgeInsertionLossDb` | 0.2 | dB | El catàleg de Fagor no publica la pèrdua del pont; es modela 0,2 dB per salt com els altres ponts. |
-| `fagor-pmd-ffn` | Fagor 84034 | `dimensionsMm` | — | mm | El catàleg d’accessoris de Fagor (p. 101) només indica el pas del pont (40 mm). |
-| `fagor-pmd-ffn` | Fagor 84034 | `freqRangeMhz` | 5–862 | MHz | El catàleg no indica la banda del pont; s’assumeix la banda terrestre dels mòduls NEXUM. |
 | `ikusi-2250` | Ikusi 2250 | `dimensionsMm` | — | mm | La fitxa del distribuïdor dona mides sense unitats; no es consignen fins a tenir la fitxa oficial d’Ikusi. |
 | `fagor-sps-523` | Fagor 69523 | `dimensionsMm` | — | mm | El manual de la SPS 523 no inclou les dimensions. |
 | `fagor-sps-523` | Fagor 69523 | `price` | 120 | € | No s’ha trobat tarifa oficial de Fagor; s’aplica una estimació didàctica. |
@@ -281,18 +266,18 @@
 | `maxOutputDbuv` | >122 (DIN VDE0855/12) | dBµV | `EV45 · 5363` | MiniKom F | Nivell de sortida FI SAT | 2026-12-06 | [Font](https://www.televes.com/global/5363-minikom-f-broadband-multiband-amplifier-2-inputs-vhf-uhf-sat.html) |
 | `dimensionsMm` | 185 x 114 x 64 | mm · 196–254 V~ integrada · LNB 12 V 300/500 mA | `EV45 · 5363` | MiniKom F | Especificacions mecàniques i alimentació | 2026-12-06 | [Font](https://www.televes.com/global/5363-minikom-f-broadband-multiband-amplifier-2-inputs-vhf-uhf-sat.html) |
 
-### `televes-562521` — Televés 562521
+### `televes-562522` — Televés 562522
 
-- **Fitxa / catàleg PDF:** https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html
+- **Fitxa / catàleg PDF:** https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html
 - **Dimensions:** 103 × 103 × 50 mm
 
 | Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `freqRangeMhz` | 470–694 (UHF LTE700) / 88–108 (FM) / 174–400 (VHF) | MHz | `MiniKom 562521` | LTE700/5G | Fitxa tècnica Televés 562521 | 2026-12-06 | [Font](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
-| `nominalGainDb` | 36 alta / 26 baixa (reg. 0–20 dB → 6–36 dB UHF) | dB | `MiniKom 562521` | LTE700/5G | Amplificació separada UHF | 2026-12-06 | [Font](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
-| `maxOutputDbuv` | 116 (DIN45004B UHF) | dBµV | `MiniKom 562521` | LTE700/5G | Nivell de sortida UHF | 2026-12-06 | [Font](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
-| `noiseFigureDb` | 7 | dB (UHF) | `MiniKom 562521` | LTE700/5G | Figura de soroll UHF | 2026-12-06 | [Font](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
-| `dimensionsMm` | 103 x 103 x 50 | mm · previs 12 Vdc / 200 mA | `MiniKom 562521` | LTE700/5G | Característiques mecàniques | 2026-12-06 | [Font](https://www.televes.com/uk/562521-minikom-easyf-broadband-multiband-amplifier.html) |
+| `freqRangeMhz` | 470–694 (UHF LTE700) / 88–108 (FM) / 174–400 (VHF) | MHz | `MiniKom 562522` | LTE700/5G | Fitxa tècnica oficial Televés 562522 | 2026-12-06 | [Font](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
+| `nominalGainDb` | 36 alta / 26 baixa (reg. 0–20 dB → 6–36 dB UHF) | dB | `MiniKom 562522` | LTE700/5G | Amplificació separada UHF | 2026-12-06 | [Font](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
+| `maxOutputDbuv` | 116 (DIN45004B UHF) | dBµV | `MiniKom 562522` | LTE700/5G | Nivell de sortida UHF | 2026-12-06 | [Font](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
+| `noiseFigureDb` | 7 | dB (UHF) | `MiniKom 562522` | LTE700/5G | Figura de soroll UHF | 2026-12-06 | [Font](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
+| `dimensionsMm` | 103 x 103 x 50 | mm · previs 12 Vdc / 200 mA | `MiniKom 562522` | LTE700/5G | Característiques mecàniques | 2026-12-06 | [Font](https://www.televes.com/es/562522-central-amplificadora-minikom-easyf-3-entradas-fm-vhf-uhf.html) |
 
 ### `alcad-ca-662` — Alcad 9040132
 
@@ -318,43 +303,44 @@
 | `maxOutputDbuv` | 2 x 110 (DIN 45004B) | dBµV | `9040141i · CA-360` | Serie 904 | Manual tècnic 9040141i.pdf | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040141i.pdf) |
 | `noiseFigureDb` | 6 ±1.5 (UHF) | dB | `9040141i · CA-360` | Serie 904 | Manual tècnic 9040141i.pdf | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040141i.pdf) |
 
-### `ikusi-nbs-604-c48` — Ikusi NBS-604-C48
+### `televes-532201` — Televés 532201
 
-- **Fitxa / catàleg PDF:** https://www.ikusi.tv/
-- **Dimensions:** 230 × 145 × 45 mm
-
-| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `freqRangeMhz` | 470–694 (C48 UHF) / 45–112 (BI-FM) / 174–240 (BIII-DAB) | MHz | `NBS-604-C48` | C48 LTE700 | Fitxa tècnica Ikusi NBS-604-C48 | 2026-12-06 | [Font](https://www.ikusi.tv/) |
-| `nominalGainDb` | 39 (reg. 0–18 dB → 21–39 dB UHF) | dB | `NBS-604-C48` | C48 LTE700 | Característiques RF UHF | 2026-12-06 | [Font](https://www.ikusi.tv/) |
-| `maxOutputDbuv` | 112 (DIN 45004B IMD −60 dB) | dBµV | `NBS-604-C48` | C48 LTE700 | Nivell màxim de sortida | 2026-12-06 | [Font](https://www.ikusi.tv/) |
-| `noiseFigureDb` | 8 | dB (UHF) | `NBS-604-C48` | C48 LTE700 | Figura de soroll UHF · dimensions 230 × 145 × 45 mm | 2026-12-06 | [Font](https://www.ikusi.tv/) |
-
-### `televes-532101` — Televés 532101
-
-- **Fitxa / catàleg PDF:** https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html
+- **Fitxa / catàleg PDF:** https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html
 - **Dimensions:** 225 × 120 × 55 mm
 
 | Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `filterCount` | 32 filtres digitals (selectivitat >65 dB) | filtres | `Avant X Basic · 532101` | AutoLTE | Fitxa tècnica oficial Televés Ref. 532101 | 2026-12-06 | [Font](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
-| `nominalGainDb` | 75 (reg. 0–25 dB + CAG) | dB (UHF) | `Avant X Basic · 532101` | AutoLTE | Guany i regulació UHF | 2026-12-06 | [Font](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
-| `targetOutputRangeDbuv` | 90–115 (pendent 0–5 dB) | dBµV | `Avant X Basic · 532101` | AutoLTE | Nivell de sortida programable UHF | 2026-12-06 | [Font](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
-| `maxOutputDbuv` | 122 (DIN 45004B) | dBµV | `Avant X Basic · 532101` | AutoLTE | Sortida màxima UHF | 2026-12-06 | [Font](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
-| `noiseFigureDb` | 6 (UHF) | dB | `Avant X Basic · 532101` | AutoLTE | Figura de soroll UHF · dimensions 225 × 120 × 55 mm | 2026-12-06 | [Font](https://www.televes.com/en/532101-avant-x-basic-programmable-multiband-amplifier-for-terrestrial-signals.html) |
+| `filterCount` | 32 filtres digitals LTE700/5G + Bluetooth ASuite | filtres | `Avant 12 · 532201` | LTE700/5G | Fitxa tècnica oficial Televés Ref. 532201 | 2026-12-06 | [Font](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
+| `nominalGainDb` | 75 (reg. 0–25 dB + CAG) | dB (UHF) | `Avant 12 · 532201` | LTE700/5G | Guany i regulació UHF | 2026-12-06 | [Font](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
+| `targetOutputRangeDbuv` | 90–115 (pendent 0–5 dB) | dBµV | `Avant 12 · 532201` | LTE700/5G | Nivell de sortida programable UHF | 2026-12-06 | [Font](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
+| `maxOutputDbuv` | 128 (DIN 45004B) | dBµV | `Avant 12 · 532201` | LTE700/5G | Sortida màxima UHF | 2026-12-06 | [Font](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
+| `noiseFigureDb` | 6 (UHF) | dB | `Avant 12 · 532201` | LTE700/5G | Figura de soroll UHF · xassís zamak | 2026-12-06 | [Font](https://www.televes.com/es/532201-central-amplificadora-programable-avant-12.html) |
 
-### `alcad-cad-804` — Alcad 9040256
+### `televes-532202` — Televés 532202
 
-- **Fitxa / catàleg PDF:** https://alcadelectronics.com/uploads/archivos/9040256i.pdf
+- **Fitxa / catàleg PDF:** https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html
+- **Dimensions:** 225 × 120 × 55 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `filterCount` | 32 filtres digitals LTE700/5G + SAT FI + Bluetooth ASuite | filtres | `Avant 12 SAT · 532202` | LTE700/5G | Fitxa tècnica oficial Televés Ref. 532202 | 2026-12-06 | [Font](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+| `nominalGainDb` | 75 (reg. 0–25 dB + CAG) | dB (UHF) | `Avant 12 SAT · 532202` | LTE700/5G | Guany i regulació UHF | 2026-12-06 | [Font](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+| `targetOutputRangeDbuv` | 90–115 (pendent 0–5 dB) | dBµV | `Avant 12 SAT · 532202` | LTE700/5G | Nivell de sortida programable UHF | 2026-12-06 | [Font](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+| `maxOutputDbuv` | 128 (DIN 45004B) | dBµV | `Avant 12 SAT · 532202` | LTE700/5G | Sortida màxima UHF | 2026-12-06 | [Font](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+| `noiseFigureDb` | 6 (UHF) | dB | `Avant 12 SAT · 532202` | LTE700/5G | Figura de soroll UHF · xassís zamak | 2026-12-06 | [Font](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
+
+### `alcad-cad-824` — Alcad 9040258
+
+- **Fitxa / catàleg PDF:** https://alcadelectronics.com/uploads/archivos/9040258i.pdf
 - **Dimensions:** 215 × 218 × 45 mm
 
 | Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `filterCount` | 32 filtres digitals LTE700 (470–694 MHz) | filtres | `9040256i · CAD-804` | Mont Blanc | Fitxa tècnica Alcad CAD-804 | 2026-12-06 | [Font](https://alcadelectronics.com/en/product/dig-prog-amp-4xuhf-biii-bi-fm-mont-blanc-9040256) |
-| `maxInputDbuv` | 35–95 (UHF / BIII / DAB) | dBµV | `9040256i · CAD-804` | Mont Blanc | Manual tècnic 9040256i.pdf | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040256i.pdf) |
-| `nominalGainDb` | 80 | dB (UHF / BIII / DAB) | `9040256i · CAD-804` | Mont Blanc | Manual tècnic 9040256i.pdf | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040256i.pdf) |
-| `targetOutputRangeDbuv` | 95–115 (pendent 0–10 dB) | dBµV | `9040256i · CAD-804` | Mont Blanc | Manual tècnic 9040256i.pdf | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040256i.pdf) |
-| `maxOutputDbuv` | 120 (IM3 DIN 45004B −60 dBc) · NF < 6 dB | dBµV | `9040256i · CAD-804` | Mont Blanc | Manual tècnic 9040256i.pdf · 215 × 218,4 × 45 mm | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040256i.pdf) |
+| `filterCount` | 32 filtres digitals LTE700 amb conversió de canal (470–694 MHz) | filtres | `9040258 · CAD-824` | Mont Blanc | Fitxa tècnica Alcad CAD-824 | 2026-12-06 | [Font](https://alcadelectronics.com/en/product/dig-prog-amp-4xuhf-biii-bi-fm-mont-blanc-9040258) |
+| `maxInputDbuv` | 35–95 (UHF / BIII / DAB) | dBµV | `9040258 · CAD-824` | Mont Blanc | Fitxa tècnica Alcad CAD-824 | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
+| `nominalGainDb` | 80 | dB (UHF / BIII / DAB) | `9040258 · CAD-824` | Mont Blanc | Fitxa tècnica Alcad CAD-824 | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
+| `targetOutputRangeDbuv` | 95–115 (pendent 0–10 dB) | dBµV | `9040258 · CAD-824` | Mont Blanc | Fitxa tècnica Alcad CAD-824 | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
+| `maxOutputDbuv` | 122 (DIN 45004B) · NF < 6 dB · 12/24 V 200 mA | dBµV | `9040258 · CAD-824` | Mont Blanc | Fitxa tècnica Alcad CAD-824 | 2026-12-06 | [Font](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
 
 ### `rover-polar-85140` — Satélite Rover 85140
 
@@ -368,18 +354,7 @@
 | `targetOutputRangeDbuv` | 89–109 (màx. 2×109 dBµV 6 MUX · pendent 0..−9 dB) | dBµV | `POLAR · 85140` | Digital 5G | Sortides TV / TV+SAT | 2026-12-06 | [Font](https://www.sateliterover.com/) |
 | `dimensionsMm` | 210 x 150 x 45 | mm · telealimentació 0/12/24 Vcc 100 mA | `POLAR · 85140` | Digital 5G | Especificacions mecàniques | 2026-12-06 | [Font](https://www.sateliterover.com/) |
 
-### `fagor-mmtv-evo-100c-d2` — Fagor 35586
-
-- **Fitxa / catàleg PDF:** https://www.fagorelectronica.com/
-
-| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `filterCount` | 10 filtres UHF (3 entrades UHF 470–694 MHz D2 + CAG) | filtres | `MMTV EVO 100 C D2 · 35586` | D2 | Catàleg i fitxa tècnica Fagor Electrónica | 2026-12-06 | [Font](https://www.fagorelectronica.com/) |
-| `nominalGainDb` | 53 (reg. 30 dB → 23–53 dB UHF) | dB | `MMTV EVO 100 C D2 · 35586` | D2 | Taula d’especificacions RF | 2026-12-06 | [Font](https://www.fagorelectronica.com/) |
-| `maxOutputDbuv` | 123 | dBµV | `MMTV EVO 100 C D2 · 35586` | D2 | Nivell màxim de sortida | 2026-12-06 | [Font](https://www.fagorelectronica.com/) |
-| `noiseFigureDb` | 6–8 (6 dB en canals optimitzats) | dB (UHF) | `MMTV EVO 100 C D2 · 35586` | D2 | Figura de soroll UHF · previs 12/24 V 50–100 mA | 2026-12-06 | [Font](https://www.fagorelectronica.com/) |
-
-### `ikusi-one-118` — Ikusi 2845
+### `ikusi-one-118` — Ikusi 2855
 
 - **Fitxa / catàleg PDF:** https://www.ikusi.tv/
 - **Dimensions:** 300 × 250 × 40 mm
@@ -406,22 +381,6 @@
 | `adjacentRejectionDb` | >18 (1r adj.) / >50 (2n adj.) | dB | `TEC05240008` | 4 | Taula d’especificacions tècniques | 2026-12-04 | [Font](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 | `dimensionsMm` | 35 x 198 x 103 | mm | `PSH01231875` | 0 | Fitxa de producte PSH01231875 rev. 0 i TEC05240008 rev. 4 | 2026-12-04 | [Font](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 
-### `ikusi-szb-148` — Ikusi 2246
-
-- **Fitxa / catàleg PDF:** https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf
-- **Dimensions:** 38 × 190 × 87 mm
-
-| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `nominalGainDb` | 52 (reg. 0..30 -> 22..52) (Atenuador entre etapes de -30 dB.) | dB | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `inputLoopLossDb` | 3.5 (Literal: "Substract 3.5 dB if Z input demultiplexing is used".) | dB | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34), nota al peu 4 | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `maxOutputDbuv` | 113 (EN50083-3, -35dB, 2x) / 121 (IMD -50dB, 2x) (Al model s’usa el criteri més exigent 113 dBµV (EN50083-3, -35 dB, 2x).) | dBµV | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `noiseFigureDb` | 9 | dB | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `returnLossZDb` | >=6 | dB | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34), Z Output return loss | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `powerSpecs` | 24 Vdc / 100 mA | Vdc / mA | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `ports` | Obligatori 75 Ω als ports lliures | Ω | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34), nota al peu literal | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-| `dimensionsMm` | 190 x 38 x 87 | mm | `Catalogue Ikusi Multimedia 2017` | 2017 | p. 32 (PDF p. 34) | 2026-12-04 | [Font](https://www.ikusi.tv/sites/default/files/Catalogue_Ikusi_Multimedia_2017_web.pdf) |
-
 ### `ikusi-szb-550` — Ikusi 2260
 
 - **Fitxa / catàleg PDF:** https://www.kosmosat.gr/pdf/TRIAX®_SZB+550_Data_Sheet_EN.pdf
@@ -447,30 +406,6 @@
 | `freqRangeMhz` | UHF (canal a la comanda) | MHz | `Alcad 905 · ZG-421` | — | Fitxa de producte, «Description» | 2026-12-07 | [Font](https://www.alcadelectronics.com/en/product/sheet/858) |
 | `zBridgeFamily` | Ponts de mescla/desmescla inclosos | — | `Alcad 905 · ZG-421` | — | Fitxa de producte, «Characteristics» | 2026-12-07 | [Font](https://www.alcadelectronics.com/en/product/sheet/858) |
 | `price` | 112.15 | EUR (PVP IVA incl.) | `Orbita Digital · alcad-9050039` | — | Fitxa de botiga (EAN 8425988005694) | 2026-12-07 | [Font](https://orbitadigital.com/en/satellite-terrestrial/amplification/8889-alcad-zg-421-ampli-uhf-adjacent-50db.html) |
-
-### `fagor-nex-645` — Fagor 34121xx
-
-- **Fitxa / catàleg PDF:** https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf
-
-| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `freqRangeMhz` | C21…69 (8 MHz) (El simulador limita el canal a C21–48 (TDT després del segon dividend digital).) | MHz | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 (Ref. 34121…69) | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `nominalGainDb` | 53 | dB | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `gainRegulationRangeDb` | 20 (regulació manual de sortida) | dB | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `maxOutputDbuv` | 118 (COFDM, IMD3 −35 dB) / 125 (DIN K) | dBµV | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `maxInputDbuv` | 65…95 (rang operatiu) (Es pren el límit superior del rang operatiu d’entrada com a nivell màxim.) | dBµV | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `noiseFigureDb` | 11 | dB | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `adjacentRejectionDb` | 30 a fc ± 8 MHz / 60 a ± 16 MHz | dB | `Catàleg Fagor · Serie NEXUM` | — | p. 41, selectivitat | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `returnLossZDb` | 9 | dB | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-| `powerSpecs` | 24 Vcc / 125 mA | Vdc / mA | `Catàleg Fagor · Serie NEXUM` | — | p. 41, taula NEX 645 | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf) |
-
-### `fagor-pmd-ffn` — Fagor 84034
-
-- **Fitxa / catàleg PDF:** https://www.fagorelectronica.com/site/assets/files/16297/accesorios.pdf
-
-| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `zBridgeFamily` | Pas 40 mm · Sistema Nexum · F(m)–F(m) 75 Ω | mm | `Catàleg Fagor · Accesorios` | — | p. 101, «Puente mezcla-desmezcla 75 Ω F-F» (Ref. 84034) | 2026-12-07 | [Font](https://www.fagorelectronica.com/site/assets/files/16297/accesorios.pdf) |
 
 ### `ikusi-2250` — Ikusi 2250
 

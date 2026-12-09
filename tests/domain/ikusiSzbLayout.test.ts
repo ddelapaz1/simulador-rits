@@ -3,7 +3,7 @@ import { CATALOG_BY_ID } from '../../src/catalog';
 import { getPhysicalLayout } from '../../src/components/physical/physicalLayout';
 
 describe('Ikusi SZB: connectors F de cantell, entrades a dalt i sortides a baix', () => {
-  it.each(['ikusi-szb-148', 'ikusi-szb-550'])('%s té les F al cantell, una darrere de l’altra', (id) => {
+  it.each(['ikusi-szb-550'])('%s té les F al cantell, una darrere de l’altra', (id) => {
     const layout = getPhysicalLayout(CATALOG_BY_ID[id]);
     expect(layout.kind).toBe('ikusi_szb_mono');
     const { rf_in_a, rf_in_b, rf_out_a, rf_out_b } = layout.ports;
@@ -18,7 +18,7 @@ describe('Ikusi SZB: connectors F de cantell, entrades a dalt i sortides a baix'
   });
 
   it('en girar el pont d’entrada, el connector lògic A passa al del darrere', () => {
-    const layout = getPhysicalLayout(CATALOG_BY_ID['ikusi-szb-148'], { zInSwapped: true });
+    const layout = getPhysicalLayout(CATALOG_BY_ID['ikusi-szb-550'], { zInSwapped: true });
     expect(layout.ports.rf_in_a.rear).toBe(true);
     expect(layout.ports.rf_in_b.rear).toBeFalsy();
   });

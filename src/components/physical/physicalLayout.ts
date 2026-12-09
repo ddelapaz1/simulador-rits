@@ -27,11 +27,23 @@ export type FaceplateKind =
   | 'antenna_fm_dab'
   | 'antenna_dish'
   | 'load_75'
+  | 'televes_easyf_splitter'
+  | 'ikusi_v2t_splitter'
   | 'splitter'
+  | 'televes_filter_lte'
   | 'mixer_matv_sat'
   | 'televes_5363'
+  | 'televes_562522'
+  | 'alcad_ca_662'
+  | 'alcad_ca_360'
   | 'broadband_amp'
+  | 'televes_avant_12'
+  | 'alcad_cad_824'
+  | 'rover_polar'
+  | 'ikusi_one_118'
   | 'programmable_headend'
+  | 'televes_4005'
+  | 'alcad_av_315'
   | 'attenuator_variable'
   | 'attenuator_fixed'
   | 'rits_output'
@@ -117,13 +129,36 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
     }
   }
   if (model.subtype === 'load_75ohm') return 'load_75';
-  if (isSplitterSubtype(model.subtype)) return 'splitter';
+  if (isSplitterSubtype(model.subtype)) {
+    if (model.id === 'televes-543503' || model.id === 'televes-543603' || model.id === 'televes-543702') {
+      return 'televes_easyf_splitter';
+    }
+    if (model.id === 'ikusi-v-2t') return 'ikusi_v2t_splitter';
+    return 'splitter';
+  }
+  if (model.subtype === 'filter_lte' && (model.id === 'televes-403201' || model.id === 'televes-403220')) {
+    return 'televes_filter_lte';
+  }
   if (model.subtype === 'mixer_matv_sat') return 'mixer_matv_sat';
   if (model.family === 'broadband') {
-    return model.rfSpecs.serviceBand === 'SAT_FI' ? 'televes_5363' : 'broadband_amp';
+    if (model.rfSpecs.serviceBand === 'SAT_FI') return 'televes_5363';
+    if (model.id === 'televes-562522') return 'televes_562522';
+    if (model.id === 'alcad-ca-662') return 'alcad_ca_662';
+    if (model.id === 'alcad-ca-360') return 'alcad_ca_360';
+    return 'broadband_amp';
   }
-  if (model.family === 'programmable') return 'programmable_headend';
-  if (model.subtype === 'attenuator_variable') return 'attenuator_variable';
+  if (model.family === 'programmable') {
+    if (model.id === 'televes-532201' || model.id === 'televes-532202') return 'televes_avant_12';
+    if (model.id === 'alcad-cad-824') return 'alcad_cad_824';
+    if (model.id === 'rover-polar-85140') return 'rover_polar';
+    if (model.id === 'ikusi-one-118') return 'ikusi_one_118';
+    return 'programmable_headend';
+  }
+  if (model.subtype === 'attenuator_variable') {
+    if (model.id === 'televes-4005') return 'televes_4005';
+    if (model.id === 'alcad-av-315') return 'alcad_av_315';
+    return 'attenuator_variable';
+  }
   if (model.subtype === 'attenuator_fixed') return 'attenuator_fixed';
   if (model.family === 'distribution_exit') return 'rits_output';
   return 'generic';
@@ -270,6 +305,57 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
         height: 46,
         ports: { rf_term: { x: 11, y: 8, side: 'top' } },
       };
+    case 'televes_easyf_splitter': {
+      // Repartidors Televés EasyF (543503 2D, 543603 3D, 543702 4D): totes les connexions al cantell inferior.
+      const outs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
+      const is4 = outs.length >= 4;
+      const width = is4 ? 132 : 108;
+      const height = 96;
+      const ports: Record<string, PortAnchor> = {};
+      if (is4) {
+        // 4D (543702): 2 sortides a l'esquerra, entrada al centre, 2 sortides a la dreta (segons la foto).
+        ports.rf_out_1 = edge(26, height - TIP_INSET, 'bottom');
+        ports.rf_out_2 = edge(44, height - TIP_INSET, 'bottom');
+        ports.rf_in = edge(62, height - TIP_INSET, 'bottom');
+        ports.rf_out_3 = edge(88, height - TIP_INSET, 'bottom');
+        ports.rf_out_4 = edge(106, height - TIP_INSET, 'bottom');
+      } else if (outs.length === 3) {
+        // 3D (543603): entrada a l'esquerra + 3 sortides cap a la dreta.
+        ports.rf_in = edge(26, height - TIP_INSET, 'bottom');
+        ports.rf_out_1 = edge(44, height - TIP_INSET, 'bottom');
+        ports.rf_out_2 = edge(64, height - TIP_INSET, 'bottom');
+        ports.rf_out_3 = edge(82, height - TIP_INSET, 'bottom');
+      } else {
+        // 2D (543503): entrada a l'esquerra + 2 sortides.
+        ports.rf_in = edge(28, height - TIP_INSET, 'bottom');
+        ports.rf_out_1 = edge(48, height - TIP_INSET, 'bottom');
+        ports.rf_out_2 = edge(72, height - TIP_INSET, 'bottom');
+      }
+      return { kind, width, height, ports };
+    }
+    case 'ikusi_v2t_splitter':
+      // Ikusi V-2T (1408): cos en T metàl·lic (IN a dalt, OUT 1 a l'esquerra, OUT 2 a la dreta).
+      return {
+        kind,
+        width: 112,
+        height: 68,
+        ports: {
+          rf_in: edge(56, TIP_INSET, 'top'),
+          rf_out_1: edge(TIP_INSET, 40, 'left'),
+          rf_out_2: edge(112 - TIP_INSET, 40, 'right'),
+        },
+      };
+    case 'televes_filter_lte':
+      // Filtres Televés LTE/5G MR (403201) i HR (403220): cos de zamak compacte en línia.
+      return {
+        kind,
+        width: 112,
+        height: 54,
+        ports: {
+          rf_in: edge(TIP_INSET, 27, 'left'),
+          rf_out: edge(112 - TIP_INSET, 27, 'right'),
+        },
+      };
     case 'splitter': {
       const outs = model.ports.filter((p) => p.role === 'rf' && p.direction === 'out');
       const width = Math.max(84, outs.length * 30 + 24);
@@ -306,14 +392,57 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
       return { kind, width, height, ports };
     }
     case 'televes_5363':
+      // Televés 5363 MiniKom F (EV45): entrada F.I. a dalt esquerra del panell,
+      // MATV a dalt dreta i Output a baix dreta (segons la foto del fabricant).
       return {
         kind,
-        width: 196,
+        width: 224,
+        height: 152,
+        ports: {
+          rf_in_sat: edge(100, TIP_INSET, 'top'),
+          rf_in_terr: edge(196, TIP_INSET, 'top'),
+          rf_out: edge(196, 152 - TIP_INSET, 'bottom'),
+        },
+      };
+    case 'televes_562522':
+      // Televés 562522 MiniKom EasyF LTE700: FM i VHF a dalt esquerra, UHF a dalt dreta, OUT a baix esquerra.
+      return {
+        kind,
+        width: 176,
+        height: 184,
+        ports: {
+          rf_in_fm: edge(48, TIP_INSET, 'top'),
+          rf_in_vhf: edge(68, TIP_INSET, 'top'),
+          rf_in_uhf: edge(128, TIP_INSET, 'top'),
+          rf_out: edge(60, 184 - TIP_INSET, 'bottom'),
+        },
+      };
+    case 'alcad_ca_662':
+      // Alcad CA-662 Everest (9040132): BIII, BI/FM, UHF2, UHF1 a dalt; OUT a baix dreta.
+      return {
+        kind,
+        width: 210,
+        height: 242,
+        ports: {
+          rf_in_vhf: edge(46, TIP_INSET, 'top'),
+          rf_in_fm: edge(76, TIP_INSET, 'top'),
+          rf_in_uhf2: edge(134, TIP_INSET, 'top'),
+          rf_in_uhf1: edge(164, TIP_INSET, 'top'),
+          rf_out: edge(166, 242 - TIP_INSET, 'bottom'),
+        },
+      };
+    case 'alcad_ca_360':
+      // Alcad CA-360 (9040141): tots els connectors al cantell inferior (OUT1, OUT2, TEST, VHF/FM, UHF2, UHF1).
+      return {
+        kind,
+        width: 224,
         height: 132,
         ports: {
-          rf_in_terr: edge(52, TIP_INSET, 'top'),
-          rf_in_sat: edge(144, TIP_INSET, 'top'),
-          rf_out: edge(98, 132 - TIP_INSET, 'bottom'),
+          rf_out_1: edge(92, 132 - TIP_INSET, 'bottom'),
+          rf_out_2: edge(114, 132 - TIP_INSET, 'bottom'),
+          rf_in_vhf: edge(158, 132 - TIP_INSET, 'bottom'),
+          rf_in_uhf2: edge(180, 132 - TIP_INSET, 'bottom'),
+          rf_in_uhf1: edge(202, 132 - TIP_INSET, 'bottom'),
         },
       };
     case 'broadband_amp': {
@@ -330,6 +459,91 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
       });
       return { kind, width, height, ports };
     }
+    case 'televes_avant_12': {
+      // Televés Avant 12 (532201) i Avant 12 SAT (532202):
+      // 4 entrades VHF+UHF (+ SAT al 532202) al cantell superior, FM + TV (+ TV+SAT al 532202) a baix.
+      const width = 276;
+      const height = 166;
+      const hasSat = model.ports.some((p) => p.id === 'rf_in_sat');
+      const ports: Record<string, PortAnchor> = hasSat
+        ? {
+            rf_in_uhf1: edge(122, TIP_INSET, 'top'),
+            rf_in_uhf2: edge(144, TIP_INSET, 'top'),
+            rf_in_uhf3: edge(166, TIP_INSET, 'top'),
+            rf_in_uhf4: edge(188, TIP_INSET, 'top'),
+            rf_in_sat: edge(210, TIP_INSET, 'top'),
+            rf_in_fm: edge(166, height - TIP_INSET, 'bottom'),
+            rf_out_1: edge(188, height - TIP_INSET, 'bottom'),
+            rf_out_2: edge(210, height - TIP_INSET, 'bottom'),
+          }
+        : {
+            rf_in_uhf1: edge(122, TIP_INSET, 'top'),
+            rf_in_uhf2: edge(144, TIP_INSET, 'top'),
+            rf_in_uhf3: edge(166, TIP_INSET, 'top'),
+            rf_in_uhf4: edge(188, TIP_INSET, 'top'),
+            rf_in_fm: edge(166, height - TIP_INSET, 'bottom'),
+            rf_out: edge(188, height - TIP_INSET, 'bottom'),
+          };
+      return { kind, width, height, ports };
+    }
+    case 'alcad_cad_824': {
+      // Alcad CAD-824 Mont Blanc (9040258): 4 entrades BIII/DAB/UHF + FM/BI al cantell superior,
+      // sortida TV OUT al cantell inferior esquerre (segons la foto del fabricant).
+      const width = 236;
+      const height = 266;
+      return {
+        kind,
+        width,
+        height,
+        ports: {
+          rf_in_uhf1: edge(84, TIP_INSET, 'top'),
+          rf_in_uhf2: edge(107, TIP_INSET, 'top'),
+          rf_in_uhf3: edge(130, TIP_INSET, 'top'),
+          rf_in_uhf4: edge(153, TIP_INSET, 'top'),
+          rf_in_fm: edge(176, TIP_INSET, 'top'),
+          rf_out: edge(87, height - TIP_INSET, 'bottom'),
+        },
+      };
+    }
+    case 'rover_polar': {
+      // Satélite Rover POLAR (85140): 5 entrades (FM, VHF, UHF1, UHF2, SAT) a dalt
+      // i 2 sortides (TV, TV+SAT) a baix dreta (segons la foto del fabricant).
+      const width = 248;
+      const height = 196;
+      return {
+        kind,
+        width,
+        height,
+        ports: {
+          rf_in_fm: edge(102, TIP_INSET, 'top'),
+          rf_in_vhf: edge(124, TIP_INSET, 'top'),
+          rf_in_uhf1: edge(146, TIP_INSET, 'top'),
+          rf_in_uhf2: edge(168, TIP_INSET, 'top'),
+          rf_in_sat: edge(190, TIP_INSET, 'top'),
+          rf_out_1: edge(178, height - TIP_INSET, 'bottom'),
+          rf_out_2: edge(202, height - TIP_INSET, 'bottom'),
+        },
+      };
+    }
+    case 'ikusi_one_118': {
+      // Ikusi ONE 118 (Ref. 2845): 5 entrades superiors (BI-FM, BIII-DAB, UHF1, UHF2, UHF3)
+      // i sortida TV (+ TEST) a la vora inferior dreta del cos platejat (segons la foto del fabricant).
+      const width = 256;
+      const height = 212;
+      return {
+        kind,
+        width,
+        height,
+        ports: {
+          rf_in_fm: edge(36, TIP_INSET, 'top'),
+          rf_in_vhf: edge(64, TIP_INSET, 'top'),
+          rf_in_uhf1: edge(102, TIP_INSET, 'top'),
+          rf_in_uhf2: edge(130, TIP_INSET, 'top'),
+          rf_in_uhf3: edge(158, TIP_INSET, 'top'),
+          rf_out: edge(160, height - TIP_INSET, 'bottom'),
+        },
+      };
+    }
     case 'programmable_headend': {
       const width = 228;
       const height = 150;
@@ -344,6 +558,26 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
       });
       return { kind, width, height, ports };
     }
+    case 'televes_4005':
+      return {
+        kind,
+        width: 108,
+        height: 54,
+        ports: {
+          rf_in: edge(TIP_INSET, 27, 'left'),
+          rf_out: edge(108 - TIP_INSET, 27, 'right'),
+        },
+      };
+    case 'alcad_av_315':
+      return {
+        kind,
+        width: 96,
+        height: 56,
+        ports: {
+          rf_in: edge(TIP_INSET, 28, 'left'),
+          rf_out: edge(96 - TIP_INSET, 28, 'right'),
+        },
+      };
     case 'attenuator_variable':
       return {
         kind,

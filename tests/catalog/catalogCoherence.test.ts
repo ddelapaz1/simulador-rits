@@ -266,10 +266,10 @@ describe('Catàleg — nous equips (A1–A5)', () => {
     expect(fixed.some((m) => !m.isDidactic)).toBe(true);
   });
 
-  it('inclou monocanals Alcad 905-ZG i Fagor NEX amb els seus ponts (A3)', () => {
+  it('inclou monocanals Alcad 905-ZG i Ikusi SZB+550 vigents amb els seus ponts (A3)', () => {
     expect(byId('alcad-zg-421')?.rfSpecs.zBridgeFamily).toBe('ALCAD_ZG');
-    expect(byId('fagor-nex-645')?.rfSpecs.zBridgeFamily).toBe('FAGOR_NEX');
-    expect(byId('fagor-pmd-ffn')?.subtype).toBe('bridge_z');
+    expect(byId('ikusi-szb-550')?.rfSpecs.zBridgeFamily).toBe('SZB');
+    expect(byId('alcad-pz-010')?.subtype).toBe('bridge_z');
   });
 
   it('cada fabricant de monocanals comercials té una font pròpia (A4)', () => {
@@ -333,8 +333,8 @@ describe('Catàleg — filtres i compatibilitat (D18, D20)', () => {
 
   it('assigna sistemes de muntatge i de pont Z', () => {
     expect(getCatalogSystems(model('televes-509812'))).toEqual(expect.arrayContaining(['T12']));
-    expect(getCatalogSystems(model('ikusi-szb-148'))).toEqual(expect.arrayContaining(['SZB', 'DID']));
-    expect(getCatalogSystems(model('fagor-pmd-ffn'))).toEqual(['FAGOR_NEX']);
+    expect(getCatalogSystems(model('ikusi-szb-550'))).toEqual(expect.arrayContaining(['SZB', 'DID']));
+    expect(getCatalogSystems(model('alcad-pz-010'))).toEqual(['ALCAD_ZG']);
   });
 
   it('marca ponts, carrils i fonts compatibles amb el mòdul seleccionat', () => {
@@ -345,8 +345,8 @@ describe('Catàleg — filtres i compatibilitat (D18, D20)', () => {
     expect(getCompatibility(mono, model('did-carril-modular'))).toBe('incompatible');
     expect(getCompatibility(mono, model('televes-549812'))).toBe('compatible');
     expect(getCompatibility(mono, model('televes-149221'))).toBe('neutral');
-    const nex = model('fagor-nex-645');
-    expect(getCompatibility(nex, model('fagor-pmd-ffn'))).toBe('compatible');
-    expect(getCompatibility(nex, model('alcad-pz-010'))).toBe('incompatible');
+    const zg = model('alcad-zg-421');
+    expect(getCompatibility(zg, model('alcad-pz-010'))).toBe('compatible');
+    expect(getCompatibility(zg, model('ikusi-pzb-453'))).toBe('incompatible');
   });
 });

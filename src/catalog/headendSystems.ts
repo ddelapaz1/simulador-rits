@@ -1,5 +1,5 @@
 import type { CatalogEquipmentModel, ParameterProvenance } from '../contracts';
-import { buildLoad75OhmPorts, buildMonocanalPorts, buildPowerSupplyPorts, buildZBridgePorts } from './portTemplates';
+import { buildLoad75OhmPorts, buildMonocanalPorts, buildPowerSupplyPorts } from './portTemplates';
 
 /**
  * Monocanals Alcad 905-ZG i Fagor NEX, pont Z de Fagor i fonts d'alimentació
@@ -11,8 +11,6 @@ const CONSULTED_AT = '2026-12-07';
 const URL_ZG421 = 'https://www.alcadelectronics.com/en/product/sheet/858';
 const URL_ZG421_SHOP =
   'https://orbitadigital.com/en/satellite-terrestrial/amplification/8889-alcad-zg-421-ampli-uhf-adjacent-50db.html';
-const URL_NEX645 = 'https://www.fagorelectronica.com/site/assets/files/15850/nex645-33.pdf';
-const URL_FAGOR_ACC = 'https://www.fagorelectronica.com/site/assets/files/16297/accesorios.pdf';
 const URL_SPS523 = 'https://fagorelectronica.com/site/assets/files/15845/sps523-37.pdf';
 const URL_IKUSI_2250 = 'https://tdtprofesional.com/en/24v-power-supply-for-ikusi-szb-mono-channel-headend.html';
 const URL_SZB214_GUIDE = 'https://www.kosmosat.gr/pdf/TRIAX®_SZB-214_Installation_Guide_EN.pdf';
@@ -144,127 +142,6 @@ export const HEADEND_SYSTEM_ITEMS: CatalogEquipmentModel[] = [
         unit: '—',
         reasonCa:
           'La fitxa no indica el tipus de connector; a la foto del frontal 905-ZG les entrades i sortides són preses IEC (anella moletejada, sense rosca), no F. Els ponts de mescla són tubs en U amb clavilla IEC.',
-      },
-    ],
-  },
-
-  // ── A3 · Monocanal Fagor NEXUM ────────────────────────────────────────
-  {
-    id: 'fagor-nex-645',
-    family: 'monocanal',
-    manufacturer: 'Fagor',
-    reference: '34121xx',
-    commercialName: 'NEX 645',
-    nameCa: 'Amplificador monocanal DVB-T NEXUM 53 dB (Fagor NEX 645)',
-    nameEs: 'Amplificador monocanal DVB-T NEXUM 53 dB (Fagor NEX 645)',
-    descriptionCa:
-      'Mòdul monocanal de la sèrie NEXUM per a canal adjacent (C21–69, 8 MHz): guany 53 dB, regulació manual de sortida de 20 dB, sortida màxima 118 dBµV COFDM (IMD3 −35 dB) / 125 dBµV DIN K, entrada operativa 65–95 dBµV, figura de soroll 11 dB, 24 Vcc / 125 mA. Desmescla d’entrada i automescla de sortida amb pont F-F de 40 mm (Ref. 84034).',
-    isDidactic: false,
-    activeInPhase1: true,
-    ports: buildMonocanalPorts('FAGOR_NEX'),
-    rackMount: { system: 'DID', widthSlots: 1 },
-    rfSpecs: {
-      freqRangeMhz: [470, 862],
-      channelsSupported: [21, 48],
-      channelBandwidthMhz: 8,
-      nominalGainDb: 53,
-      gainRegulationRangeDb: [33, 53],
-      gainStepDb: 0.5,
-      inputLoopLossDb: 1.5,
-      outputThroughLossDb: 1.0,
-      maxInputDbuv: 95,
-      maxOutputDbuv: 118,
-      maxOutputMethod: 'EN50083_3_IMD3_35dB_2x',
-      multichannelBackoffFormula: 'didactic_7_5_log',
-      noiseFigureDb: 11,
-      adjacentRejectionDb: 30,
-      returnLossZDb: 9,
-      zBridgeFamily: 'FAGOR_NEX',
-    },
-    powerSpecs: { supplyVoltageVdc: 24, currentConsumptionMa: 125, requiresExternalPsu: true },
-    price: { amountEur: 95.0, isDidactic: true, source: DIDACTIC_PRICE_SOURCE, date: CONSULTED_AT },
-    datasheetUrl: URL_NEX645,
-    provenance: [
-      prov('freqRangeMhz', 'C21…69 (8 MHz)', 'MHz', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645 (Ref. 34121…69)', URL_NEX645,
-        'El simulador limita el canal a C21–48 (TDT després del segon dividend digital).'),
-      prov('nominalGainDb', 53, 'dB', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-      prov('gainRegulationRangeDb', '20 (regulació manual de sortida)', 'dB', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-      prov('maxOutputDbuv', '118 (COFDM, IMD3 −35 dB) / 125 (DIN K)', 'dBµV', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-      prov('maxInputDbuv', '65…95 (rang operatiu)', 'dBµV', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645,
-        'Es pren el límit superior del rang operatiu d’entrada com a nivell màxim.'),
-      prov('noiseFigureDb', 11, 'dB', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-      prov('adjacentRejectionDb', '30 a fc ± 8 MHz / 60 a ± 16 MHz', 'dB', 'Catàleg Fagor · Serie NEXUM', 'p. 41, selectivitat', URL_NEX645),
-      prov('returnLossZDb', 9, 'dB', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-      prov('powerSpecs', '24 Vcc / 125 mA', 'Vdc / mA', 'Catàleg Fagor · Serie NEXUM', 'p. 41, taula NEX 645', URL_NEX645),
-    ],
-    unknownFields: [
-      {
-        field: 'inputLoopLossDb',
-        didacticFallbackValue: 1.5,
-        unit: 'dB',
-        reasonCa: 'El catàleg Fagor (p. 41) no quantifica la pèrdua del pas de desmescla d’entrada.',
-      },
-      {
-        field: 'outputThroughLossDb',
-        didacticFallbackValue: 1.0,
-        unit: 'dB',
-        reasonCa: 'El catàleg Fagor (p. 41) no quantifica la pèrdua del pas d’automescla de sortida.',
-      },
-      {
-        field: 'dimensionsMm',
-        didacticFallbackValue: '195 x 70 x 32 (embalatge)',
-        unit: 'mm',
-        reasonCa: 'El catàleg només dona les dimensions de l’embalatge (195 × 70 × 32 mm), no les del mòdul.',
-      },
-      {
-        field: 'price',
-        didacticFallbackValue: 95,
-        unit: '€',
-        reasonCa: 'El catàleg Fagor no inclou tarifa; s’aplica una estimació didàctica.',
-      },
-    ],
-  },
-
-  // ── Pont Z de Fagor (família FAGOR_NEX) ──────────────────────────────
-  {
-    id: 'fagor-pmd-ffn',
-    family: 'interconnect',
-    subtype: 'bridge_z',
-    manufacturer: 'Fagor',
-    reference: '84034',
-    commercialName: 'PMD FFN',
-    nameCa: 'Pont de mescla/desmescla F-F 40 mm NEXUM (Fagor PMD FFN)',
-    nameEs: 'Puente de mezcla/desmezcla F-F 40 mm NEXUM (Fagor PMD FFN)',
-    descriptionCa:
-      'Coaxial rígid de 75 Ω F(m)–F(m) amb pas de 40 mm per a la mescla i desmescla entre mòduls Fagor NEXUM (família FAGOR_NEX).',
-    isDidactic: false,
-    activeInPhase1: true,
-    ports: buildZBridgePorts('FAGOR_NEX'),
-    rfSpecs: { freqRangeMhz: [5, 862], bridgeInsertionLossDb: 0.2, zBridgeFamily: 'FAGOR_NEX' },
-    powerSpecs: { dcPass: false },
-    price: { amountEur: 4.0, isDidactic: true, source: DIDACTIC_PRICE_SOURCE, date: CONSULTED_AT },
-    datasheetUrl: URL_FAGOR_ACC,
-    provenance: [
-      prov('zBridgeFamily', 'Pas 40 mm · Sistema Nexum · F(m)–F(m) 75 Ω', 'mm', 'Catàleg Fagor · Accesorios', 'p. 101, «Puente mezcla-desmezcla 75 Ω F-F» (Ref. 84034)', URL_FAGOR_ACC),
-    ],
-    unknownFields: [
-      {
-        field: 'bridgeInsertionLossDb',
-        didacticFallbackValue: 0.2,
-        unit: 'dB',
-        reasonCa: 'El catàleg de Fagor no publica la pèrdua del pont; es modela 0,2 dB per salt com els altres ponts.',
-      },
-      {
-        field: 'dimensionsMm',
-        didacticFallbackValue: '—',
-        unit: 'mm',
-        reasonCa: 'El catàleg d’accessoris de Fagor (p. 101) només indica el pas del pont (40 mm).',
-      },
-      {
-        field: 'freqRangeMhz',
-        didacticFallbackValue: '5–862',
-        unit: 'MHz',
-        reasonCa: 'El catàleg no indica la banda del pont; s’assumeix la banda terrestre dels mòduls NEXUM.',
       },
     ],
   },
