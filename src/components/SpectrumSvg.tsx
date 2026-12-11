@@ -103,8 +103,8 @@ export const SpectrumSvg: React.FC<SpectrumSvgProps> = ({ pointA, pointB }) => {
           y={PAD_TOP}
           width={plotW}
           height={plotH}
-          fill="#f8fafc"
-          stroke="#cbd5e1"
+          fill="#f5f7f6"
+          stroke="#d3dbd9"
           strokeWidth="1"
         />
 
@@ -130,7 +130,7 @@ export const SpectrumSvg: React.FC<SpectrumSvgProps> = ({ pointA, pointB }) => {
                 y1={y}
                 x2={CHART_WIDTH - PAD_RIGHT}
                 y2={y}
-                stroke="#e2e8f0"
+                stroke="#e3e8e7"
                 strokeWidth="1"
               />
               <text
@@ -239,7 +239,7 @@ export const SpectrumSvg: React.FC<SpectrumSvgProps> = ({ pointA, pointB }) => {
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight="700"
-                  fill={isWarn ? '#b91c1c' : '#0f172a'}
+                  fill={isWarn ? '#b91c1c' : '#16282d'}
                   fontFamily="var(--font-mono)"
                 >
                   {sample.levelDbuv.toFixed(1)}
@@ -253,11 +253,11 @@ export const SpectrumSvg: React.FC<SpectrumSvgProps> = ({ pointA, pointB }) => {
             <g key={ch}>
               {pointB ? (
                 <>
-                  {renderBar(sampleA, centerX - barWidth - gap / 2, '#0284c7', 'A')}
-                  {renderBar(sampleB, centerX + gap / 2, '#d97706', 'B')}
+                  {renderBar(sampleA, centerX - barWidth - gap / 2, '#137a8f', 'A')}
+                  {renderBar(sampleB, centerX + gap / 2, '#c27c0e', 'B')}
                 </>
               ) : (
-                renderBar(sampleA, centerX - barWidth / 2, '#0284c7', 'A')
+                renderBar(sampleA, centerX - barWidth / 2, '#137a8f', 'A')
               )}
 
               {/* X-axis label */}
@@ -267,7 +267,7 @@ export const SpectrumSvg: React.FC<SpectrumSvgProps> = ({ pointA, pointB }) => {
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="700"
-                fill="#0f172a"
+                fill="#16282d"
               >
                 C{ch}
               </text>
