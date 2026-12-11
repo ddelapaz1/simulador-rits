@@ -262,4 +262,54 @@ describe('Simulador RITS UI integration', () => {
     expect(within(table).getByTestId('meter-row-MAUT')).toBeInTheDocument();
     expect(within(table).getByTestId('meter-row-MPE5')).toBeInTheDocument();
   });
+
+  it('shows auto-created digital filters and per-filter gain in Inspector for programmable headends in CAG mode', () => {
+    render(<App />);
+
+    // Step 2: add antenna + programmable headend (Avant 12)
+    fireEvent.click(screen.getByTestId('step-tab-2'));
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-149221'));
+    fireEvent.change(screen.getByTestId('catalog-search'), { target: { value: '532201' } });
+    fireEvent.click(screen.getByTestId('btn-add-model-televes-532201'));
+
+    // Before wiring, programmable headend in auto CAG mode shows empty filters hint
+    fireEvent.click(screen.getByTestId('pick-node-prog-1'));
+    expect(screen.getByTestId('inspector-programmable-filters')).toBeInTheDocument();
+    expect(screen.getByTestId('inspector-programmable-filters-count')).toHaveTextContent('0 / 32');
+    expect(screen.getByTestId('inspector-programmable-filters-empty')).toBeInTheDocument();
+
+    // Wire ant-1:rf_out -> prog-1:rf_in_uhf1 via WiringAssistant (Step 3)
+    fireEvent.click(screen.getByTestId('step-tab-3'));
+    fireEvent.change(screen.getByTestId('wiring-source-node'), { target: { value: 'ant-1' } });
+    fireEvent.change(screen.getByTestId('wiring-source-port'), { target: { value: 'rf_out' } });
+    fireEvent.change(screen.getByTestId('wiring-target-node'), { target: { value: 'prog-1' } });
+    fireEvent.change(screen.getByTestId('wiring-target-port'), { target: { value: 'rf_in_uhf1' } });
+    fireEvent.click(screen.getByTestId('btn-create-link'));
+
+    // Return to Step 2 and inspect prog-1: 4 filters created automatically with per-filter gain
+    fireEvent.click(screen.getByTestId('step-tab-2'));
+    expect(screen.getByTestId('inspector-programmable-filters-count')).toHaveTextContent('4 / 32');
+    const filterTable = screen.getByTestId('inspector-programmable-filters-table');
+    const rowC22 = within(filterTable).getByTestId('prog-filter-row-C22');
+    expect(rowC22).toHaveTextContent('F1');
+    expect(rowC22).toHaveTextContent('C22');
+    expect(rowC22).toHaveTextContent('100.0');
+    expect(within(filterTable).getByTestId('prog-filter-row-C28')).toHaveTextContent('F2');
+    expect(within(filterTable).getByTestId('prog-filter-row-C35')).toHaveTextContent('F3');
+    expect(within(filterTable).getByTestId('prog-filter-row-C44')).toHaveTextContent('F4');
+
+    // Adjusting target output updates the output and gain for every filter
+    const targetInput = screen.getByTestId('inspector-target-output-input');
+    fireEvent.change(targetInput, { target: { value: '105' } });
+    expect(within(screen.getByTestId('inspector-programmable-filters-table')).getByTestId('prog-filter-row-C22')).toHaveTextContent('105.0');
+
+    // Switching to manual mode hides the auto CAG filters panel and shows manual gain control
+    fireEvent.click(screen.getByTestId('btn-prog-mode-manual'));
+    expect(screen.queryByTestId('inspector-programmable-filters')).not.toBeInTheDocument();
+    expect(screen.getByTestId('inspector-gain-input')).toBeInTheDocument();
+
+    // Switching back to automatic CAG mode restores the filters table
+    fireEvent.click(screen.getByTestId('btn-prog-mode-auto'));
+    expect(screen.getByTestId('inspector-programmable-filters-table')).toBeInTheDocument();
+  });
 });

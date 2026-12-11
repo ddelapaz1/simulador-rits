@@ -14,6 +14,12 @@ export interface InspectorPanelProps {
   onOpenDatasheet: (model: CatalogEquipmentModel) => void;
 }
 
+function formatUhfInputShort(portId: string): string {
+  const match = /^rf_in_uhf(\d+)$/i.exec(portId);
+  if (match) return `UHF ${match[1]}`;
+  return portId.replace(/^rf_in_?/i, '').toUpperCase() || 'UHF';
+}
+
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   selectedNodeId,
   selectedEdgeId,
@@ -227,6 +233,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const targetOutputRange = selectedModel.rfSpecs.targetOutputRangeDbuv;
   const attRange = selectedModel.rfSpecs.variableAttenuationRangeDb;
 
+  const isProgrammable = selectedModel.family === 'programmable';
+  const canUseAutoOutput = Boolean(isProgrammable && targetOutputRange);
+  const canToggleProgrammableMode = Boolean(canUseAutoOutput && gainRange);
+  const isAutoOutputActive = Boolean(
+    canUseAutoOutput && (selectedNode.settings.targetOutputDbuv !== undefined || !gainRange),
+  );
+  const nodeProgrammableFilters = simulation.programmableFilters?.[selectedNode.id] ?? [];
+  const hasMultipleFilterInputs =
+    new Set(nodeProgrammableFilters.map((f) => f.inputPortId)).size > 1;
+
   return (
     <aside className="inspector-panel" aria-label={t('inspector.title')} data-testid="inspector-panel">
       <div className="panel-section-header">
@@ -338,67 +354,216 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </p>
               )}
 
-              {selectedModel.family === 'programmable' && targetOutputRange ? (
+              {canToggleProgrammableMode && targetOutputRange && gainRange && (
                 <div className="form-field">
-                  <label htmlFor="inspector-target-output-num">
-                    {t('inspector.targetOutputLabel')} ({targetOutputRange[0]}–{targetOutputRange[1]} dBµV)
-                  </label>
-                  <div className="slider-number-row">
-                    <input
-                      type="range"
-                      min={targetOutputRange[0]}
-                      max={targetOutputRange[1]}
-                      step={0.5}
-                      value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
-                      onPointerDown={captureSliderSnapshot}
-                      onMouseDown={captureSliderSnapshot}
-                      onKeyDown={captureSliderSnapshot}
-                      onChange={(e) =>
-                        updateNodeSettings(
-                          selectedNode.id,
-                          { targetOutputDbuv: Number(e.target.value) },
-                          { recordHistory: false, logChange: false },
-                        )
-                      }
-                      onPointerUp={(e) =>
-                        commitSliderSetting({
-                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
-                        })
-                      }
-                      onMouseUp={(e) =>
-                        commitSliderSetting({
-                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
-                        })
-                      }
-                      onKeyUp={(e) =>
-                        commitSliderSetting({
-                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
-                        })
-                      }
-                      onBlur={(e) =>
-                        commitSliderSetting({
-                          targetOutputDbuv: Number((e.target as HTMLInputElement).value),
-                        })
-                      }
-                      aria-label={t('inspector.targetOutputLabel')}
-                      data-testid="inspector-target-output-slider"
-                    />
-                    <input
-                      id="inspector-target-output-num"
-                      type="number"
-                      min={targetOutputRange[0]}
-                      max={targetOutputRange[1]}
-                      step={0.5}
-                      value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
-                      onChange={(e) =>
-                        updateNodeSettings(selectedNode.id, {
-                          targetOutputDbuv: Number(e.target.value),
-                        })
-                      }
-                      data-testid="inspector-target-output-input"
-                    />
+                  <span className="form-field-label">{t('inspector.programmableModeLabel')}</span>
+                  <div
+                    className="segmented-toggle"
+                    role="group"
+                    aria-label={t('inspector.programmableModeLabel')}
+                    data-testid="inspector-programmable-mode-toggle"
+                  >
+                    <button
+                      type="button"
+                      className={`segmented-toggle-btn ${isAutoOutputActive ? 'active' : ''}`}
+                      aria-pressed={isAutoOutputActive}
+                      onClick={() => {
+                        if (!isAutoOutputActive) {
+                          const defaultTarget = Math.min(
+                            targetOutputRange[1],
+                            Math.max(targetOutputRange[0], 100),
+                          );
+                          updateNodeSettings(selectedNode.id, {
+                            targetOutputDbuv: defaultTarget,
+                            gainDb: undefined,
+                          });
+                        }
+                      }}
+                      data-testid="btn-prog-mode-auto"
+                    >
+                      {t('inspector.programmableModeAuto')}
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-toggle-btn ${!isAutoOutputActive ? 'active' : ''}`}
+                      aria-pressed={!isAutoOutputActive}
+                      onClick={() => {
+                        if (isAutoOutputActive) {
+                          const defaultGain = selectedModel.rfSpecs.nominalGainDb ?? gainRange[1];
+                          updateNodeSettings(selectedNode.id, {
+                            targetOutputDbuv: undefined,
+                            gainDb: Math.min(gainRange[1], Math.max(gainRange[0], defaultGain)),
+                          });
+                        }
+                      }}
+                      data-testid="btn-prog-mode-manual"
+                    >
+                      {t('inspector.programmableModeManual')}
+                    </button>
                   </div>
                 </div>
+              )}
+
+              {isAutoOutputActive && targetOutputRange ? (
+                <>
+                  <div className="form-field">
+                    <label htmlFor="inspector-target-output-num">
+                      {t('inspector.targetOutputLabel')} ({targetOutputRange[0]}–{targetOutputRange[1]} dBµV)
+                    </label>
+                    <div className="slider-number-row">
+                      <input
+                        type="range"
+                        min={targetOutputRange[0]}
+                        max={targetOutputRange[1]}
+                        step={0.5}
+                        value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
+                        onPointerDown={captureSliderSnapshot}
+                        onMouseDown={captureSliderSnapshot}
+                        onKeyDown={captureSliderSnapshot}
+                        onChange={(e) =>
+                          updateNodeSettings(
+                            selectedNode.id,
+                            { targetOutputDbuv: Number(e.target.value) },
+                            { recordHistory: false, logChange: false },
+                          )
+                        }
+                        onPointerUp={(e) =>
+                          commitSliderSetting({
+                            targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onMouseUp={(e) =>
+                          commitSliderSetting({
+                            targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onKeyUp={(e) =>
+                          commitSliderSetting({
+                            targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        onBlur={(e) =>
+                          commitSliderSetting({
+                            targetOutputDbuv: Number((e.target as HTMLInputElement).value),
+                          })
+                        }
+                        aria-label={t('inspector.targetOutputLabel')}
+                        data-testid="inspector-target-output-slider"
+                      />
+                      <input
+                        id="inspector-target-output-num"
+                        type="number"
+                        min={targetOutputRange[0]}
+                        max={targetOutputRange[1]}
+                        step={0.5}
+                        value={selectedNode.settings.targetOutputDbuv ?? targetOutputRange[0]}
+                        onChange={(e) =>
+                          updateNodeSettings(selectedNode.id, {
+                            targetOutputDbuv: Number(e.target.value),
+                          })
+                        }
+                        data-testid="inspector-target-output-input"
+                      />
+                    </div>
+                  </div>
+
+                  <div
+                    className="prog-filters-card"
+                    data-testid="inspector-programmable-filters"
+                  >
+                    <div className="prog-filters-header">
+                      <span className="prog-filters-title">
+                        {t('inspector.programmableFiltersTitle')}
+                      </span>
+                      <span
+                        className="badge badge-neutral"
+                        data-testid="inspector-programmable-filters-count"
+                      >
+                        {selectedModel.rfSpecs.filterCount
+                          ? t('inspector.programmableFiltersCount', {
+                              used: nodeProgrammableFilters.length,
+                              max: selectedModel.rfSpecs.filterCount,
+                            })
+                          : String(nodeProgrammableFilters.length)}
+                      </span>
+                    </div>
+
+                    {nodeProgrammableFilters.length === 0 ? (
+                      <p
+                        className="caption-muted prog-filters-empty"
+                        data-testid="inspector-programmable-filters-empty"
+                      >
+                        {t('inspector.programmableFiltersEmpty')}
+                      </p>
+                    ) : (
+                      <>
+                        <table
+                          className="prog-filters-table"
+                          data-testid="inspector-programmable-filters-table"
+                        >
+                          <thead>
+                            <tr>
+                              <th>{t('inspector.programmableFilterColFilter')}</th>
+                              <th className="num">{t('inspector.programmableFilterColIn')}</th>
+                              <th className="num">{t('inspector.programmableFilterColGain')}</th>
+                              <th className="num">{t('inspector.programmableFilterColOut')}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {nodeProgrammableFilters.map((f) => {
+                              const gainText =
+                                f.gainDb >= 0 ? `+${f.gainDb.toFixed(1)}` : f.gainDb.toFixed(1);
+                              const clampTitle =
+                                f.clamped === 'max_gain'
+                                  ? t('inspector.programmableFilterClampedMax')
+                                  : f.clamped === 'min_gain'
+                                    ? t('inspector.programmableFilterClampedMin')
+                                    : undefined;
+                              return (
+                                <tr
+                                  key={`${f.inputPortId}-${f.channel}-${f.muxId}`}
+                                  data-testid={`prog-filter-row-C${f.channel}`}
+                                >
+                                  <td>
+                                    <div className="prog-filter-main">
+                                      <span className="prog-filter-id">F{f.filterIndex}</span>
+                                      <strong>C{f.channel}</strong>
+                                    </div>
+                                    <div
+                                      className="prog-filter-sub"
+                                      title={`${f.muxId} · ${f.frequencyMhz} MHz · ${formatUhfInputShort(f.inputPortId)}`}
+                                    >
+                                      {f.muxId}
+                                      {hasMultipleFilterInputs
+                                        ? ` · ${formatUhfInputShort(f.inputPortId)}`
+                                        : ''}
+                                    </div>
+                                  </td>
+                                  <td className="num">{f.inputLevelDbuv.toFixed(1)}</td>
+                                  <td
+                                    className={`num prog-filter-gain ${f.clamped !== 'none' ? 'clamped' : ''}`}
+                                    title={clampTitle}
+                                  >
+                                    {gainText}
+                                    {f.clamped !== 'none' && (
+                                      <span className="prog-filter-clamp-icon" aria-label={clampTitle}>
+                                        ⚠
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="num">{f.outputLevelDbuv.toFixed(1)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                        <div className="caption-muted prog-filters-footnote">
+                          {t('inspector.programmableFiltersUnitsNote')}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </>
               ) : (
                 gainRange && (
                   <div className="form-field">

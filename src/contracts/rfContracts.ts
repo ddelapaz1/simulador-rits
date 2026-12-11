@@ -141,6 +141,21 @@ export interface LinkValidationResult {
   messageCa?: string;
 }
 
+export interface ProgrammableFilterConfig {
+  /** 1-based filter index assigned automatically by CAG (F1, F2, ...) */
+  filterIndex: number;
+  nodeId: string;
+  inputPortId: string;
+  muxId: string;
+  channel: number;
+  frequencyMhz: number;
+  inputLevelDbuv: number;
+  gainDb: number;
+  outputLevelDbuv: number;
+  targetOutputDbuv: number;
+  clamped: 'none' | 'max_gain' | 'min_gain';
+}
+
 export interface SimulationResult {
   effectiveSeed: string;
   measurementPoints: Record<string, MeasurementPointResult>;
@@ -149,6 +164,8 @@ export interface SimulationResult {
   powerSummary: PsuLoadSummary[];
   outletEstimates: OutletEstimateResult[];
   headendOutputPointId: string | null;
+  /** Filtres digitals creats automàticament per CAG a cada central programable (clau = nodeId) */
+  programmableFilters?: Record<string, ProgrammableFilterConfig[]>;
 }
 
 export interface LinkInput {

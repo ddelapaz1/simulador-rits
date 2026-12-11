@@ -423,6 +423,53 @@ describe('Recinte RITS de mida fixa i nous equips comercials ICT2', () => {
       expect(ch.levelDbuv).toBeCloseTo(96.5, 2);
     }
 
+    // Filtres digitals creats automàticament per CAG i guany per filtre
+    const progFilters = simAvant.programmableFilters?.['prog-1'] ?? [];
+    expect(progFilters).toHaveLength(4);
+    expect(progFilters.map((f) => f.filterIndex)).toEqual([1, 2, 3, 4]);
+    expect(progFilters.map((f) => f.channel)).toEqual([22, 28, 35, 44]);
+    for (const f of progFilters) {
+      expect(f.inputPortId).toBe('rf_in_uhf1');
+      expect(f.targetOutputDbuv).toBe(96.5);
+      expect(f.outputLevelDbuv).toBeCloseTo(96.5, 2);
+      expect(f.inputLevelDbuv + f.gainDb).toBeCloseTo(f.outputLevelDbuv, 4);
+      expect(f.clamped).toBe('none');
+    }
+
+    // En mode manual (sense targetOutputDbuv), no hi ha filtres CAG automàtics
+    const manualAvantProject = makeProject(
+      avantProject.nodes.map((n) =>
+        n.id === 'prog-1' ? { ...n, settings: { gainDb: 50 } } : n,
+      ),
+      avantProject.links,
+      scenario40,
+    );
+    const simManual = simulateHeadend({
+      project: manualAvantProject,
+      scenario: scenario40,
+      catalogMap: CATALOG_BY_ID,
+    });
+    expect(simManual.programmableFilters?.['prog-1'] ?? []).toHaveLength(0);
+
+    // Si la senyal d'entrada és massa baixa per assolir la consigna, el filtre queda limitat a max_gain
+    const longCableProject = makeProject(
+      avantProject.nodes.map((n) =>
+        n.id === 'prog-1' ? { ...n, settings: { targetOutputDbuv: 115 } } : n,
+      ),
+      avantProject.links.map((l) =>
+        l.id === 'l1' ? { ...l, lengthMeters: 250 } : l,
+      ),
+      scenario40,
+    );
+    const simClamped = simulateHeadend({
+      project: longCableProject,
+      scenario: scenario40,
+      catalogMap: CATALOG_BY_ID,
+    });
+    const clampedFilters = simClamped.programmableFilters?.['prog-1'] ?? [];
+    expect(clampedFilters).toHaveLength(4);
+    expect(clampedFilters.some((f) => f.clamped === 'max_gain' && f.gainDb === 75)).toBe(true);
+
     const evalAvant40 = evaluateProject({
       project: avantProject,
       scenario: scenario40,

@@ -175,6 +175,12 @@ function sanitizeNodeSettings(
   if (next.label !== undefined && next.label === '') {
     delete next.label;
   }
+  if ('targetOutputDbuv' in next && next.targetOutputDbuv === undefined) {
+    delete next.targetOutputDbuv;
+  }
+  if ('gainDb' in next && next.gainDb === undefined) {
+    delete next.gainDb;
+  }
 
   return next;
 }

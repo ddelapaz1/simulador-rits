@@ -12,6 +12,7 @@ import {
   type PlacedNode,
   type PortSpec,
   type PracticeScenario,
+  type ProgrammableFilterConfig,
   type ProjectDocument,
   type PsuLoadSummary,
   type SignalTraceStep,
@@ -826,6 +827,9 @@ export function simulateHeadend({
   // Track which mux channels attempted amplification inside monocanals so absent reasons are clear
   const channelFailureReasons = new Map<number, { reason: string; flags: OverloadFlag[] }>();
 
+  // Track digital filters automatically created by CAG in programmable headends
+  const programmableFiltersByNode = new Map<string, Omit<ProgrammableFilterConfig, 'filterIndex'>[]>();
+
   // 6. Execute topological traversal
   for (const key of topoOrder) {
     const colonIdx = key.indexOf(':');
@@ -1258,8 +1262,32 @@ export function simulateHeadend({
           if (targetOutputDbuv !== undefined) {
             const maxGain = model.rfSpecs.nominalGainDb ?? 60;
             const minGain = Math.min(0, model.rfSpecs.gainRegulationRangeDb?.[0] ?? 0);
-            effectiveChannelGain = Math.min(maxGain, Math.max(minGain, targetOutputDbuv - inLevel));
+            const rawNeededGain = targetOutputDbuv - inLevel;
+            effectiveChannelGain = Math.min(maxGain, Math.max(minGain, rawNeededGain));
             stageLabel = `Central programable CAG (${model.reference})`;
+
+            if (s.nature !== 'LTE-SYNTHETIC') {
+              const clamped: ProgrammableFilterConfig['clamped'] =
+                rawNeededGain > maxGain
+                  ? 'max_gain'
+                  : rawNeededGain < minGain
+                    ? 'min_gain'
+                    : 'none';
+              const list = programmableFiltersByNode.get(node.id) ?? [];
+              list.push({
+                nodeId: node.id,
+                inputPortId: port.id,
+                muxId: s.muxId,
+                channel: s.channel,
+                frequencyMhz: s.frequencyMhz,
+                inputLevelDbuv: inLevel,
+                gainDb: effectiveChannelGain,
+                outputLevelDbuv: inLevel + effectiveChannelGain,
+                targetOutputDbuv,
+                clamped,
+              });
+              programmableFiltersByNode.set(node.id, list);
+            }
           }
           if (
             s.nature === 'LTE-SYNTHETIC' &&
@@ -1585,6 +1613,22 @@ export function simulateHeadend({
     }
   }
 
+  const programmableFilters: Record<string, ProgrammableFilterConfig[]> = {};
+  for (const [nodeId, rawFilters] of programmableFiltersByNode.entries()) {
+    const sorted = [...rawFilters].sort(
+      (a, b) =>
+        a.channel - b.channel ||
+        a.inputPortId.localeCompare(b.inputPortId) ||
+        a.muxId.localeCompare(b.muxId),
+    );
+    programmableFilters[nodeId] = sorted.map((f, idx) => ({
+      ...f,
+      filterIndex: idx + 1,
+    }));
+  }
+
+  const hasProgrammableFilters = Object.keys(programmableFilters).length > 0;
+
   return {
     effectiveSeed,
     measurementPoints,
@@ -1593,6 +1637,7 @@ export function simulateHeadend({
     powerSummary,
     outletEstimates,
     headendOutputPointId,
+    ...(hasProgrammableFilters ? { programmableFilters } : {}),
   };
 }
 
