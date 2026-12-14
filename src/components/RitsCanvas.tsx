@@ -12,7 +12,7 @@ import {
   type OnNodeDrag,
 } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
-import { getActivePhase1Catalog } from '../catalog';
+import { canAttachLoad, getActivePhase1Catalog } from '../catalog';
 import type { CatalogEquipmentModel, LinkType, PlacedLink, PlacedNode, PortSpec } from '../contracts';
 import { validateLink } from '../domain';
 import { useProjectStore } from '../state/useProjectStore';
@@ -719,18 +719,17 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   );
 
   /** Connector femella lliure més proper (radi de 22 px) a un punt del llenç (F o IEC segons la càrrega). */
-  const findFreeFPortNear = useCallback(
-    (point: { x: number; y: number }, excludeNodeId: string, wanted: 'F_female' | 'IEC_female' = 'F_female') => {
+  const findFreeLoadTarget = useCallback(
+    (point: { x: number; y: number }, loadPort: PortSpec) => {
       let best: { nodeId: string; portId: string; dist: number } | null = null;
       for (const node of project.nodes) {
-        if (node.id === excludeNodeId) continue;
         const model = catalogMap[node.modelId];
         if (!model || model.rackSpec || model.subtype === 'load_75ohm') continue;
         const pos = absolutePositionOf(node.id);
         if (!pos) continue;
         const layout = getPhysicalLayout(model, node.settings);
         for (const port of model.ports) {
-          if (port.role !== 'rf' || port.connector !== wanted) continue;
+          if (!canAttachLoad(loadPort, port)) continue;
           const used = project.links.some(
             (l) =>
               (l.sourceNodeId === node.id && l.sourcePortId === port.id) ||
@@ -758,7 +757,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
   );
 
   const handleNodeDragStop: OnNodeDrag<CanvasFlowNode> = useCallback(
-    (_event, node) => {
+    (event, node) => {
       const origin = dragOriginRef.current[node.id];
       delete dragOriginRef.current[node.id];
       const placed = project.nodes.find((n) => n.id === node.id);
@@ -791,11 +790,13 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
         const loadPort = model.ports[0];
         const loadAnchor = loadPort ? getPhysicalLayout(model).ports[loadPort.id] : undefined;
         if (!alreadyLinked && loadPort && loadAnchor) {
-          const target = findFreeFPortNear(
-            { x: node.position.x + loadAnchor.x, y: node.position.y + loadAnchor.y },
-            placed.id,
-            loadPort.connector === 'IEC_male' ? 'IEC_female' : 'F_female',
-          );
+          const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+          const tip = { x: node.position.x + loadAnchor.x, y: node.position.y + loadAnchor.y };
+          let target = findFreeLoadTarget(tip, loadPort);
+          if (!target && pointer) {
+            const drop = screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY });
+            target = findFreeLoadTarget(drop, loadPort);
+          }
           if (target) {
             const attempt = (src: [string, string], dst: [string, string]) =>
               addLink({
@@ -819,7 +820,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       project.links,
       catalogMap,
       viewMode,
-      findFreeFPortNear,
+      findFreeLoadTarget,
+      screenToFlowPosition,
       addLink,
       onSetWiringErrorBanner,
     ],
@@ -868,12 +870,8 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
           ? schematicToPhysicalPosition(rawPosition, project.nodes, catalogMap)
           : rawPosition;
       let autoDirectFTarget: { targetNodeId: string; targetPortId: string } | undefined;
-      if (model.subtype === 'load_75ohm' && viewMode === 'physical') {
-        const freeTarget = findFreeFPortNear(
-          p,
-          '',
-          model.ports[0]?.connector === 'IEC_male' ? 'IEC_female' : 'F_female',
-        );
+      if (model.subtype === 'load_75ohm' && model.ports[0] && viewMode === 'physical') {
+        const freeTarget = findFreeLoadTarget(p, model.ports[0]);
         if (freeTarget) {
           autoDirectFTarget = {
             targetNodeId: freeTarget.nodeId,
@@ -891,7 +889,7 @@ export const RitsCanvas: React.FC<RitsCanvasProps> = ({
       addEquipment,
       onAddEquipmentResult,
       viewMode,
-      findFreeFPortNear,
+      findFreeLoadTarget,
     ],
   );
 

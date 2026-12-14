@@ -23,6 +23,7 @@ import {
   simulateHeadend,
 } from '../../src/domain';
 import { rackWidthPx, RACK_HEIGHT_PX, syncMountedPositions } from '../../src/domain/rack/rackLayout';
+import { getInternalRfPortEdges } from '../../src/domain/rf/linkValidator';
 import { PRACTICA_01_SCENARIO, buildPractica01ReferenceProject } from '../../src/scenarios';
 
 function buildScenarioWithOutlets(outlets: number): PracticeScenario {
@@ -58,6 +59,55 @@ function makeProject(
 }
 
 describe('Recinte RITS de mida fixa i nous equips comercials ICT2', () => {
+  it('Ikusi 2850: separa les dues FI i distribueix la TDT a totes dues sortides', () => {
+    const model = CATALOG_BY_ID['ikusi-2850'];
+    const layout = getPhysicalLayout(model);
+    expect(Object.keys(layout.ports).sort()).toEqual(model.ports.map((port) => port.id).sort());
+    expect(layout.ports.rf_in_sat1.side).toBe('top');
+    expect(layout.ports.rf_in_sat2.side).toBe('bottom');
+    expect(getInternalRfPortEdges(model).filter(([input]) => input.startsWith('rf_in_sat'))).toEqual([
+      ['rf_in_sat1', 'rf_out_1'],
+      ['rf_in_sat2', 'rf_out_2'],
+    ]);
+
+    const scenario = buildScenarioWithOutlets(24);
+    const coax = (sourceNodeId: string, sourcePortId: string, targetNodeId: string, targetPortId: string): PlacedLink => ({
+      id: `${targetNodeId}-${targetPortId}`, sourceNodeId, sourcePortId, targetNodeId, targetPortId,
+      linkType: 'coax_rg6', catalogModelId: 'televes-214102', lengthMeters: 5,
+    });
+    const project = makeProject(
+      [
+        { id: 'uhf', modelId: 'televes-149221', position: { x: 40, y: -330 }, settings: {} },
+        { id: 'sat1', modelId: 'televes-7903-7475', position: { x: 240, y: -390 }, settings: {} },
+        { id: 'sat2', modelId: 'televes-7903-7475', position: { x: 430, y: -390 }, settings: {} },
+        { id: 'one', modelId: model.id, position: { x: 300, y: 120 }, settings: { targetOutputDbuv: 100 } },
+        { id: 'out', modelId: 'rits-dist-out', position: { x: 380, y: RITS_FIXED_OUTPUT_Y }, settings: {} },
+      ],
+      [
+        coax('uhf', 'rf_out', 'one', 'rf_in_uhf1'),
+        coax('sat1', 'rf_out', 'one', 'rf_in_sat1'),
+        coax('sat2', 'rf_out', 'one', 'rf_in_sat2'),
+        coax('one', 'rf_out_1', 'out', 'rf_in'),
+        coax('one', 'rf_out_2', 'out', 'rf_in_2'),
+      ],
+      scenario,
+    );
+    const simulation = simulateHeadend({ project, scenario, catalogMap: CATALOG_BY_ID });
+    expect(simulation.wiringErrors).toEqual([]);
+    for (const output of ['rf_out_1', 'rf_out_2']) {
+      const channels = simulation.measurementPoints[`one:${output}`].channels;
+      expect(channels).toHaveLength(scenario.muxes.length);
+      for (const channel of channels) expect(channel.levelDbuv).toBeCloseTo(100);
+    }
+
+    for (const input of ['rf_in_sat1', 'rf_in_sat2']) {
+      const miswired = { ...project, links: [coax('uhf', 'rf_out', 'one', input), ...project.links.slice(3)] };
+      const result = simulateHeadend({ project: miswired, scenario, catalogMap: CATALOG_BY_ID });
+      expect(result.wiringErrors.some((error) => error.code === 'band_mismatch')).toBe(true);
+      expect(result.programmableFilters?.one ?? []).toHaveLength(0);
+    }
+  });
+
   it('manté una mida fixa idèntica en llenç buit o poblat i encabeix bastidor de 16 mòduls, 2× Televés 5363 i Televés 740710', () => {
     const fixed = getFixedRitsRoomGeometry();
     const emptyComputed = computeRitsRoomGeometry([], CATALOG_BY_ID, {}, new Set());

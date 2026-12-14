@@ -209,6 +209,25 @@ describe('useProjectStore reducer: undo/redo, recovery, actionLog, and seed/fing
     expect(dismissed.recoveredSession).toBe(false);
   });
 
+  it.each([
+    ['ikusi-2850', 'rf_in_sat2', 'fagor-cx-75f'],
+    ['televes-4005', 'rf_in', 'alcad-rc-110'],
+    ['ikusi-v-2t', 'rf_out_1', 'televes-4061'],
+  ])('rosca una càrrega d’una altra marca a %s:%s només si està lliure', (modelId, targetPortId, loadId) => {
+    let state = reducer(createInitialStoreState(deps), { type: 'ADD_EQUIPMENT', modelId });
+    const autoDirectFTarget = { targetNodeId: state.project.nodes[0].id, targetPortId };
+    state = reducer(state, { type: 'ADD_EQUIPMENT', modelId: loadId, autoDirectFTarget });
+    expect(state.project.links).toMatchObject([{
+      sourceNodeId: autoDirectFTarget.targetNodeId,
+      sourcePortId: targetPortId,
+      targetNodeId: state.project.nodes[1].id,
+      targetPortId: 'rf_term',
+      linkType: 'direct_f',
+    }]);
+    const occupied = reducer(state, { type: 'ADD_EQUIPMENT', modelId: 'televes-4061', autoDirectFTarget });
+    expect(occupied.project.links).toEqual(state.project.links);
+  });
+
   it('supports undo/redo for add, move, settings, link, and coherent node removal', () => {
     let state = createInitialStoreState(deps);
     state = reducer(state, {

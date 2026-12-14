@@ -2,7 +2,7 @@
 
 - **Versió del catàleg:** `1.5.0`
 - **Data base de consulta documental:** `2026-12-04`
-- **Total d'equips actius en Fase 1:** 61 (47 comercials, 14 didàctics)
+- **Total d'equips actius en Fase 1:** 62 (48 comercials, 14 didàctics)
 - **Principi d’integritat documental:** cap dada tècnica ni tarifa comercial s’inventa. Quan una fitxa oficial no publica un paràmetre requerit pel motor RF (p. ex. pèrdua de pas en Z o nivell màxim d’entrada) o no inclou PVP vigent, es declara explícitament a `unknownFields` i/o `price.isDidactic = true`.
 
 > Document generat automàticament amb `npx tsx scripts/generate-fuentes-doc.ts` (`npm run docs:fuentes`) a partir de `src/catalog/`.
@@ -27,6 +27,7 @@
 | `televes-532202` | `programmable` | Televés 532202 | 128 dBµV `EN50083_DIN45004B_3T` | 365.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/es/532202-central-amplificadora-programable-avant-12-sat.html) |
 | `alcad-cad-824` | `programmable` | Alcad 9040258 | 122 dBµV `EN50083_DIN45004B_3T` | 345.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://alcadelectronics.com/uploads/archivos/9040258i.pdf) |
 | `rover-polar-85140` | `programmable` | Satélite Rover 85140 | 109 dBµV `EN50083_DIN45004B_3T` | 295.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.sateliterover.com/) |
+| `ikusi-2850` | `programmable` | Ikusi 2850 | 118 dBµV `EN50083_DIN45004B_3T` | 295.00 € (Didàctic — Estimació d’aula: ONE 118 més el suplement SAT de la gamma Avant 12) | [Enllaç](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
 | `ikusi-one-118` | `programmable` | Ikusi 2855 | 118 dBµV `EN50083_DIN45004B_3T` | 265.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.ikusi.tv/) |
 | `televes-509812` | `monocanal` | Televés 509812 | 118 dBµV `EN50083_DIN45004B_3T` | 98.00 € (Didàctic — Estimació didàctica de referència d'aula) | [Enllaç](https://www.televes.com/downloadfile/TEC05240008_4_Espanol_1717264.pdf/technical_specifications_es_ES_TEC05240008_509812.pdf) |
 | `ikusi-szb-550` | `monocanal` | Ikusi 2260 | 121 dBµV `DIDACTIC_MODEL` | 81.68 € (Didàctic — orbitadigital.com, ref. ikusi-2260 (PVP IVA incl., preu de distribuïdor no verificat)) | [Enllaç](https://www.kosmosat.gr/pdf/TRIAX®_SZB+550_Data_Sheet_EN.pdf) |
@@ -107,6 +108,7 @@
 | `alcad-cad-824` | Alcad 9040258 | `gainRegulationRangeDb` | 30–80 | dB | Alcad CAD-824 regula automàticament per CAG (entrada 35–95 dBµV → sortida 95–115 dBµV); s’indica finestra dinàmica 30–80 dB. |
 | `rover-polar-85140` | Satélite Rover 85140 | `nominalGainDb` | 60 (finestra 15–60) | dB | La fitxa de POLAR 85140 especifica nivells d’entrada (40–108 dBµV) i de sortida (89–109 dBµV) per CAG; s’adopta sostre de guany didàctic de 60 dB. |
 | `rover-polar-85140` | Satélite Rover 85140 | `noiseFigureDb` | 7 | dB | Figura de soroll UHF no publicada al resum de POLAR 85140; valor didàctic orientatiu de 7 dB. |
+| `ikusi-2850` | Ikusi 2850 | `maxInputDbuv` | 100 | dBµV | S’utilitza el límit superior del marge òptim UHF (50–100 dBµV), no un màxim absolut publicat. |
 | `ikusi-one-118` | Ikusi 2855 | `gainRegulationRangeDb` | 25–55 | dB | La fitxa resumida d’Ikusi ONE 118 publica guany commutat 35/55 dB; s’assumeix finestra didàctica d’atenuació de 25–55 dB. |
 | `ikusi-one-118` | Ikusi 2855 | `maxInputDbuv` | 95 | dBµV | Nivell màxim d’entrada no detallat al resum d’Ikusi ONE 118; valor didàctic orientatiu de 95 dBµV. |
 | `televes-509812` | Televés 509812 | `inputLoopLossDb` | 1.2 | dB | La fitxa TEC05240008 rev. 4 no publica la pèrdua de pas de desmescla en el bus d’entrada Z; s’aplica valor didàctic explícit. Revisat el 2026-12-07: la taula d’especificacions continua sense aquesta dada. |
@@ -353,6 +355,20 @@
 | `maxInputDbuv` | 40–108 (UHF / DAB) | dBµV | `POLAR · 85140` | Digital 5G | Marges d’entrada terrestres | 2026-12-06 | [Font](https://www.sateliterover.com/) |
 | `targetOutputRangeDbuv` | 89–109 (màx. 2×109 dBµV 6 MUX · pendent 0..−9 dB) | dBµV | `POLAR · 85140` | Digital 5G | Sortides TV / TV+SAT | 2026-12-06 | [Font](https://www.sateliterover.com/) |
 | `dimensionsMm` | 210 x 150 x 45 | mm · telealimentació 0/12/24 Vcc 100 mA | `POLAR · 85140` | Digital 5G | Especificacions mecàniques | 2026-12-06 | [Font](https://www.sateliterover.com/) |
+
+### `ikusi-2850` — Ikusi 2850
+
+- **Fitxa / catàleg PDF:** https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf
+- **Dimensions:** 300 × 250 × 40 mm
+
+| Camp | Valor | Unitat | Document | Revisió | Ubicació | Data consulta | URL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ports` | SAT1 +40 dB / SAT2 −1,5 dB | FI 950–2150 MHz | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
+| `filterCount` | 10 | filtres UHF | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
+| `nominalGainDb` | 35/55 commutable, regulació de 30 | dB | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
+| `maxOutputDbuv` | 118 (DIN 45004B, IMD3 −52 dBc) | dBµV | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
+| `targetOutputRangeDbuv` | 98–118 (regulació de 20 dB) | dBµV | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
+| `noiseFigureDb` | <6 | dB | `Ikusi ONESAT-C69 · 2850` | C69 · TV2 & TV1 | Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió | 2026-12-14 | [Font](https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf) |
 
 ### `ikusi-one-118` — Ikusi 2855
 

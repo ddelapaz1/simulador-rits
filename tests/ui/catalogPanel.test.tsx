@@ -51,6 +51,19 @@ describe('Catàleg — filtres, fitxes i comparativa (D18–D23)', () => {
     expect(screen.getByTestId('catalog-card-alcad-pz-010')).toHaveAttribute('data-compat', 'compatible');
   });
 
+  it('mostra les càrregues de qualsevol marca que encaixen al sistema filtrat', () => {
+    renderPanel({ selectedModel: CATALOG_BY_ID['ikusi-szb-550'] });
+    const system = screen.getByTestId('catalog-filter-system');
+    fireEvent.change(system, { target: { value: 'SZB' } });
+    for (const load of ['televes-4061', 'alcad-rc-110', 'fagor-cx-75f']) {
+      expect(screen.getByTestId(`catalog-card-${load}`)).toHaveAttribute('data-compat', 'compatible');
+    }
+    expect(screen.queryByTestId('catalog-card-did-load-iec')).not.toBeInTheDocument();
+    fireEvent.change(system, { target: { value: 'ALCAD_ZG' } });
+    expect(screen.getByTestId('catalog-card-did-load-iec')).toHaveAttribute('data-compat', 'incompatible');
+    expect(screen.queryByTestId('catalog-card-alcad-rc-110')).not.toBeInTheDocument();
+  });
+
   it('D22: preferits persistents i grup «usats en aquest projecte»', () => {
     const { unmount } = renderPanel({ usedModelIds: ['fagor-sps-523'] });
     expect(screen.getByTestId('catalog-group-used')).toBeInTheDocument();

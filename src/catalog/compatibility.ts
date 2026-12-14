@@ -1,6 +1,17 @@
-import type { CatalogEquipmentModel } from '../contracts';
+import type { CatalogEquipmentModel, PortSpec } from '../contracts';
 
 export type CatalogCompatibility = 'compatible' | 'incompatible' | 'neutral';
+
+export function canAttachLoad(load: PortSpec, host: PortSpec): boolean {
+  return (
+    load.role === 'rf' &&
+    host.role === 'rf' &&
+    load.acceptedLinkTypes.includes('direct_f') &&
+    host.acceptedLinkTypes.includes('direct_f') &&
+    ((load.connector === 'F_male' && host.connector === 'F_female') ||
+      (load.connector === 'IEC_male' && host.connector === 'IEC_female'))
+  );
+}
 
 function needsDcSupply(model: CatalogEquipmentModel): boolean {
   if (model.family === 'antenna') return false;
@@ -34,9 +45,13 @@ function relation(selected: CatalogEquipmentModel, candidate: CatalogEquipmentMo
   if (candidate.subtype === 'bridge_dc') {
     return needsDcSupply(selected) && selected.rackMount ? 'compatible' : 'neutral';
   }
-  // Càrregues de 75 Ω: serveixen per a qualsevol port que s'hagi de tancar.
   if (candidate.subtype === 'load_75ohm') {
-    return selected.ports.some((p) => p.requires75OhmTerminationWhenUnused) ? 'compatible' : 'neutral';
+    if (selected.ports.some((host) => candidate.ports.some((load) => canAttachLoad(load, host)))) {
+      return 'compatible';
+    }
+    return selected.ports.some((port) => port.connector === 'F_female' || port.connector === 'IEC_female')
+      ? 'incompatible'
+      : 'neutral';
   }
   return 'neutral';
 }

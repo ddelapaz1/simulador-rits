@@ -1,3 +1,4 @@
+import { canAttachLoad } from '../../catalog/compatibility';
 import type {
   CatalogEquipmentModel,
   LinkInput,
@@ -18,13 +19,6 @@ export interface ValidateLinkParams {
 
 const VALID_SIGNAL_SOURCES: ReadonlySet<PortDirection> = new Set(['out', 'loop_out', 'bidirectional']);
 const VALID_SIGNAL_TARGETS: ReadonlySet<PortDirection> = new Set(['in', 'mix_in', 'bidirectional']);
-const TERMINABLE_DIRECTIONS: ReadonlySet<PortDirection> = new Set([
-  'in',
-  'loop_out',
-  'mix_in',
-  'out',
-  'bidirectional',
-]);
 
 function isLoadModel(model: CatalogEquipmentModel | undefined): boolean {
   return model?.subtype === 'load_75ohm';
@@ -46,14 +40,10 @@ function areDirectionsCompatible(
     return dirs.every((d) => d === 'out' || d === 'in' || d === 'bidirectional');
   }
 
-  // 75 Ω terminators use bidirectional ports and can terminate loop_out, mix_in, or unused outputs.
   const srcIsLoad = isLoadModel(sourceModel);
   const dstIsLoad = isLoadModel(targetModel);
   if (srcIsLoad || dstIsLoad) {
-    if (srcIsLoad && dstIsLoad) return false;
-    const otherPort = srcIsLoad ? targetPort : sourcePort;
-    const loadPort = srcIsLoad ? sourcePort : targetPort;
-    return loadPort.direction === 'bidirectional' && TERMINABLE_DIRECTIONS.has(otherPort.direction);
+    return srcIsLoad !== dstIsLoad;
   }
 
   return VALID_SIGNAL_SOURCES.has(sourcePort.direction) && VALID_SIGNAL_TARGETS.has(targetPort.direction);
@@ -76,22 +66,13 @@ export function getInternalRfPortEdges(model: CatalogEquipmentModel): [string, s
     return edges;
   }
 
-  if (model.subtype === 'mixer_matv_sat') {
-    const existing = new Set(model.ports.map((p) => p.id));
-    const pairs: [string, string][] = [
-      ['rf_in_terr', 'rf_out_1'],
-      ['rf_in_terr', 'rf_out_2'],
-      ['rf_in_sat1', 'rf_out_1'],
-      ['rf_in_sat2', 'rf_out_2'],
-    ];
-    return pairs.filter(([a, b]) => existing.has(a) && existing.has(b));
-  }
-
   const rfInPorts = model.ports.filter((p) => p.role === 'rf' && (p.direction === 'in' || p.direction === 'mix_in'));
   const rfOutPorts = model.ports.filter((p) => p.role === 'rf' && (p.direction === 'out' || p.direction === 'loop_out'));
   const edges: [string, string][] = [];
   for (const inPort of rfInPorts) {
     for (const outPort of rfOutPorts) {
+      if (inPort.id === 'rf_in_sat1' && outPort.id !== 'rf_out_1') continue;
+      if (inPort.id === 'rf_in_sat2' && outPort.id !== 'rf_out_2') continue;
       edges.push([inPort.id, outPort.id]);
     }
   }
@@ -252,13 +233,11 @@ export function validateLink({
     const loadPort = isLoadModel(sourceModel) ? sourcePort : isLoadModel(targetModel) ? targetPort : null;
     const hostPort = loadPort === sourcePort ? targetPort : loadPort ? sourcePort : null;
     if (loadPort && hostPort) {
-      const iecLoad = loadPort.connector === 'IEC_male';
-      const required = iecLoad ? 'IEC_female' : 'F_female';
-      if (hostPort.connector !== required) {
+      if (!canAttachLoad(loadPort, hostPort)) {
         return {
           valid: false,
           errorCode: 'incompatible_connector_or_z',
-          messageCa: iecLoad
+          messageCa: loadPort.connector === 'IEC_male'
             ? 'La càrrega de 75 Ω IEC (mascle) només encaixa en un port IEC femella.'
             : hostPort.connector === 'IEC_female'
               ? 'Aquest port és IEC (9,5 mm), no F: cal una càrrega de 75 Ω IEC.'

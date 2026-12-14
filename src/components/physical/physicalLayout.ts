@@ -41,6 +41,7 @@ export type FaceplateKind =
   | 'alcad_cad_824'
   | 'rover_polar'
   | 'ikusi_one_118'
+  | 'ikusi_one_sat'
   | 'programmable_headend'
   | 'televes_4005'
   | 'alcad_av_315'
@@ -152,6 +153,7 @@ export function getFaceplateKind(model: CatalogEquipmentModel): FaceplateKind {
     if (model.id === 'alcad-cad-824') return 'alcad_cad_824';
     if (model.id === 'rover-polar-85140') return 'rover_polar';
     if (model.id === 'ikusi-one-118') return 'ikusi_one_118';
+    if (model.id === 'ikusi-2850') return 'ikusi_one_sat';
     return 'programmable_headend';
   }
   if (model.subtype === 'attenuator_variable') {
@@ -522,6 +524,26 @@ function baseLayout(model: CatalogEquipmentModel): PhysicalLayout {
           rf_in_sat: edge(190, TIP_INSET, 'top'),
           rf_out_1: edge(178, height - TIP_INSET, 'bottom'),
           rf_out_2: edge(202, height - TIP_INSET, 'bottom'),
+        },
+      };
+    }
+    case 'ikusi_one_sat': {
+      const height = 212;
+      return {
+        kind,
+        width: 256,
+        height,
+        ports: {
+          rf_in_fm: edge(22, TIP_INSET, 'top'),
+          rf_in_vhf: edge(46, TIP_INSET, 'top'),
+          rf_in_terr: edge(70, TIP_INSET, 'top'),
+          rf_in_uhf3: edge(96, TIP_INSET, 'top'),
+          rf_in_uhf2: edge(124, TIP_INSET, 'top'),
+          rf_in_uhf1: edge(152, TIP_INSET, 'top'),
+          rf_in_sat1: edge(180, TIP_INSET, 'top'),
+          rf_in_sat2: edge(25, height - TIP_INSET, 'bottom'),
+          rf_out_2: edge(59, height - TIP_INSET, 'bottom'),
+          rf_out_1: edge(164, height - TIP_INSET, 'bottom'),
         },
       };
     }

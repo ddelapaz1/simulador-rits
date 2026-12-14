@@ -195,6 +195,7 @@ export function keySpecChips(model: CatalogEquipmentModel): string[] {
       break;
     case 'broadband':
     case 'programmable':
+      if (model.ports.some((port) => port.id === 'rf_in_sat2')) chips.push('2 × FI');
       if (rf.filterCount !== undefined) chips.push(`${rf.filterCount} filtres`);
       if (rf.nominalGainDb !== undefined) chips.push(`${fmt(rf.nominalGainDb)} dB`);
       if (rf.maxOutputDbuv !== undefined) chips.push(`${fmt(rf.maxOutputDbuv)} dBµV`);

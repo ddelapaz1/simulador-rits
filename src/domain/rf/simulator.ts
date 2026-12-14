@@ -1166,7 +1166,7 @@ export function simulateHeadend({
         }
 
         // Entrades dedicades de banda no UHF (FM, VHF/DAB, SAT FI) no injecten senyals TDT UHF.
-        if (port.id === 'rf_in_fm' || port.id === 'rf_in_vhf' || port.id === 'rf_in_sat') {
+        if (port.id === 'rf_in_fm' || port.id === 'rf_in_vhf' || port.id.startsWith('rf_in_sat')) {
           continue;
         }
 

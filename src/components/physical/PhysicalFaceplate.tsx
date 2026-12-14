@@ -2755,25 +2755,24 @@ const RoverPolarBox: React.FC<{
 };
 
 // ---------------------------------------------------------------------------
-// Central programable Ikusi ONE 118 (Ref. 2845), segons la foto del fabricant
-// ---------------------------------------------------------------------------
-const IkusiOne118Box: React.FC<{
+const IkusiOneBox: React.FC<{
   model: CatalogEquipmentModel;
   settings?: NodeSettings;
   layout: PhysicalLayout;
   ids: Ids;
 }> = ({ model, settings, layout, ids }) => {
-  const lcdText =
-    settings?.targetOutputDbuv !== undefined
-      ? `OUT ${settings.targetOutputDbuv.toFixed(0)} dBuV`
-      : 'ONE 118  C48';
+  const isSat = layout.kind === 'ikusi_one_sat';
+  const lcdText = settings?.targetOutputDbuv !== undefined
+    ? `OUT ${settings.targetOutputDbuv.toFixed(0)} dBuV`
+    : model.commercialName;
   return (
     <g>
       <EdgeConnectors layout={layout} ids={ids} />
-      {/* connector F auxiliar TEST -30 dB a l'esquerra de TV */}
-      <FConnectorSide anchor={{ x: 138, y: 210, side: 'bottom', mount: 'edge' }} ids={ids} />
+      {(isSat ? [85, 138] : [138]).map((position) => (
+        <FConnectorSide key={position} anchor={{ x: position, y: 210, side: 'bottom', mount: 'edge' }} ids={ids} />
+      ))}
       {/* orelles de fixació */}
-      <rect x={18} y={8} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
+      <rect x={isSat ? 6 : 18} y={8} width={isSat ? 9 : 14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
       <rect x={188} y={8} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
       <rect x={188} y={195} width={14} height={9} rx={2} fill="#cbd5e1" stroke="#64748b" strokeWidth={0.6} />
       {/* cos principal gris plata (78% esquerra) */}
@@ -2796,21 +2795,44 @@ const IkusiOne118Box: React.FC<{
       {[0, 1, 2].map((i) => (
         <line key={i} x1={212 + i * 6} y1={164 + i * 6} x2={224 + i * 6} y2={192} stroke="#27272a" strokeWidth={1.6} strokeLinecap="round" />
       ))}
-      {/* panell de control negre corbat a la meitat inferior */}
+      {isSat && (
+        <g textAnchor="middle" fontSize={6} fontWeight={700} fill="#374151">
+          {Object.entries({
+            rf_in_fm: 'BI-FM', rf_in_vhf: 'BIII', rf_in_terr: 'EXT',
+            rf_in_uhf3: 'UHF3', rf_in_uhf2: 'UHF2', rf_in_uhf1: 'UHF1', rf_in_sat1: 'SAT1',
+            rf_in_sat2: 'SAT2', rf_out_2: 'TV+SAT2', rf_out_1: 'TV+SAT1',
+          }).map(([portId, label]) => (
+            <text key={portId} x={layout.ports[portId].x} y={layout.ports[portId].side === 'top' ? 28 : 193}>{label}</text>
+          ))}
+          <text x={85} y={193} fontSize={4.5}>TEST</text>
+          <text x={138} y={193} fontSize={4.5}>TEST</text>
+        </g>
+      )}
       <path
         d="M 18 186 C 14 156 26 118 46 100 C 108 100 156 126 184 164 C 190 174 186 188 174 188 H 24 Q 18 188 18 186 Z"
-        fill="#0d0e10"
+        fill={isSat ? '#ffffff' : '#0d0e10'}
         stroke="#3f3f46"
         strokeWidth={0.8}
       />
-      {/* títol ONE 118 Ref.2845 */}
-      <text x={48} y={118} fontSize={10.5} fontWeight={800} fill="#ffffff" letterSpacing={-0.3}>
-        ONE<tspan fontWeight={400}>118</tspan>
+      <text x={48} y={118} fontSize={10.5} fontWeight={800} fill={isSat ? SZB_GREEN : '#ffffff'} letterSpacing={-0.3}>
+        ONE<tspan fontWeight={400}>{isSat ? ' SAT' : '118'}</tspan>
       </text>
-      <text x={87} y={118} fontSize={4.4} fill="#d1d5db">
+      <text x={isSat ? 92 : 87} y={118} fontSize={4.4} fill={isSat ? '#374151' : '#d1d5db'}>
         Ref.{shortRef(model.reference)}
       </text>
-      {/* diagrama de blocs gris clar a l'esquerra */}
+      {isSat ? (
+        <g fill="#374151" fontSize={4.6} textAnchor="middle">
+          <text x={39} y={132}>SAT2</text>
+          <text x={57} y={132}>TV</text>
+          <text x={76} y={132}>SAT1</text>
+          <path d="M 39 135 V 164 H 47 V 174 M 57 135 V 155 H 47 V 164 M 57 155 H 68 V 174 M 76 135 V 164 H 68" fill="none" stroke="#374151" />
+          <path d="M 71 142 H 81 L 76 150 Z" fill={SZB_GREEN} />
+          <rect x={50} y={140} width={14} height={10} fill="#e2e8f0" />
+          <text x={57} y={147}>10 F</text>
+          <text x={44} y={180}>TV+SAT2</text>
+          <text x={73} y={180}>TV+SAT1</text>
+        </g>
+      ) : <>
       <text x={36} y={131} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
         BI-FM
       </text>
@@ -2838,6 +2860,7 @@ const IkusiOne118Box: React.FC<{
       <text x={81} y={180} textAnchor="middle" fontSize={2.8} fill="#d1d5db">
         TV
       </text>
+      </>}
       {/* pantalla LCD verd-gris */}
       <rect x={100} y={142} width={44} height={14} rx={1.2} fill="#9caea0" stroke="#4b5563" strokeWidth={0.6} />
       <text x={122} y={151.2} textAnchor="middle" fontSize={4.8} fontWeight={700} fill="#1f2937" fontFamily="monospace">
@@ -2845,7 +2868,7 @@ const IkusiOne118Box: React.FC<{
       </text>
       {/* logotip IKUSI sota la pantalla */}
       <IkusiLogo cx={112} cy={170} r={4.2} />
-      <text x={119} y={172} fontSize={5.8} fontWeight={800} fill="#e5e7eb" letterSpacing={0.3}>
+      <text x={119} y={172} fontSize={5.8} fontWeight={800} fill={isSat ? '#374151' : '#e5e7eb'} letterSpacing={0.3}>
         IKUSI
       </text>
       {/* roda direccional platejada a baix dreta */}
@@ -3289,7 +3312,8 @@ export const PhysicalFaceplate: React.FC<PhysicalFaceplateProps> = ({
       content = <RoverPolarBox model={model} settings={settings} powered={powered} layout={layout} ids={ids} />;
       break;
     case 'ikusi_one_118':
-      content = <IkusiOne118Box model={model} settings={settings} layout={layout} ids={ids} />;
+    case 'ikusi_one_sat':
+      content = <IkusiOneBox model={model} settings={settings} layout={layout} ids={ids} />;
       break;
     case 'programmable_headend':
       content = <ProgrammableHeadendBox model={model} settings={settings} layout={layout} ids={ids} />;

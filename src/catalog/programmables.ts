@@ -12,6 +12,13 @@ const URL_ALCAD_CAD824_PROD =
 const URL_ALCAD_CAD824_PDF = 'https://alcadelectronics.com/uploads/archivos/9040258i.pdf';
 const URL_ROVER_POLAR = 'https://www.sateliterover.com/';
 const URL_IKUSI_ONE = 'https://www.ikusi.tv/';
+const IKUSI_ONE_SAT_SOURCE = {
+  documentCode: 'Ikusi ONESAT-C69 · 2850',
+  revision: 'C69 · TV2 & TV1',
+  location: 'Fitxa ONESAT, p. 2 · taula de característiques i esquema de connexió',
+  url: 'https://www.ikusi.tv/sites/default/files/imported/descargables/Ficha%20t%C3%A9cnica%20ONESAT-C69_es.pdf',
+  consultedAt: '2026-12-14',
+};
 
 export const PROGRAMMABLE_HEADEND_ITEMS: CatalogEquipmentModel[] = [
   {
@@ -570,6 +577,83 @@ export const PROGRAMMABLE_HEADEND_ITEMS: CatalogEquipmentModel[] = [
         unit: 'dB',
         reasonCa:
           'Figura de soroll UHF no publicada al resum de POLAR 85140; valor didàctic orientatiu de 7 dB.',
+      },
+    ],
+  },
+  {
+    id: 'ikusi-2850',
+    family: 'programmable',
+    manufacturer: 'Ikusi',
+    reference: '2850',
+    commercialName: 'ONE SAT C69',
+    nameCa: 'Central programable ONE SAT C69 amb 2 entrades de FI (Ikusi 2850)',
+    nameEs: 'Central programable ONE SAT C69 con 2 entradas de FI (Ikusi 2850)',
+    descriptionCa:
+      'Configuració de dues sortides: TV + SAT1 i TV + SAT2. FI1 amplificada (40 dB) i FI2 passiva (−1,5 dB), de 950 a 2150 MHz. Entrades BI/FM, BIII/DAB, EXT i 3 UHF (C21–C69) amb 10 filtres d’1 a 5 canals.',
+    isDidactic: false,
+    activeInPhase1: true,
+    ports: buildMultibandAmplifierPorts(
+      [
+        { id: 'rf_in_fm', labelCa: 'Entrada BI / FM', labelEs: 'Entrada BI / FM' },
+        { id: 'rf_in_vhf', labelCa: 'Entrada BIII / DAB', labelEs: 'Entrada BIII / DAB' },
+        { id: 'rf_in_terr', labelCa: 'Entrada EXT (VHF/UHF)', labelEs: 'Entrada EXT (VHF/UHF)' },
+        ...[3, 2, 1].map((input) => ({
+          id: `rf_in_uhf${input}`,
+          labelCa: `Entrada UHF ${input} (470–862 MHz)`,
+          labelEs: `Entrada UHF ${input} (470–862 MHz)`,
+          dcPass: true,
+        })),
+        {
+          id: 'rf_in_sat1',
+          labelCa: 'Entrada FI SAT1 amplificada (950–2150 MHz · 40 dB · 13/18 V)',
+          labelEs: 'Entrada FI SAT1 amplificada (950–2150 MHz · 40 dB · 13/18 V)',
+          dcPass: true,
+        },
+        {
+          id: 'rf_in_sat2',
+          labelCa: 'Entrada FI SAT2 passiva (950–2150 MHz · −1,5 dB)',
+          labelEs: 'Entrada FI SAT2 pasiva (950–2150 MHz · −1,5 dB)',
+        },
+      ],
+      2,
+      ['TV + SAT1', 'TV + SAT2'],
+    ),
+    rfSpecs: {
+      freqRangeMhz: [47, 2150],
+      channelsSupported: [21, 69],
+      filterCount: 10,
+      nominalGainDb: 55,
+      gainRegulationRangeDb: [25, 55],
+      targetOutputRangeDbuv: [98, 118],
+      maxInputDbuv: 100,
+      maxOutputDbuv: 118,
+      maxOutputMethod: 'EN50083_DIN45004B_3T',
+      multichannelBackoffFormula: 'didactic_7_5_log',
+      noiseFigureDb: 6,
+    },
+    powerSpecs: { requiresExternalPsu: false, remotePreampMaxMa: 100 },
+    dimensionsMm: { width: 300, height: 250, depth: 40 },
+    price: {
+      amountEur: 295,
+      isDidactic: true,
+      source: 'Estimació d’aula: ONE 118 més el suplement SAT de la gamma Avant 12',
+      date: IKUSI_ONE_SAT_SOURCE.consultedAt,
+    },
+    datasheetUrl: IKUSI_ONE_SAT_SOURCE.url,
+    provenance: [
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'ports', value: 'SAT1 +40 dB / SAT2 −1,5 dB', unit: 'FI 950–2150 MHz' },
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'filterCount', value: 10, unit: 'filtres UHF' },
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'nominalGainDb', value: '35/55 commutable, regulació de 30', unit: 'dB' },
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'maxOutputDbuv', value: '118 (DIN 45004B, IMD3 −52 dBc)', unit: 'dBµV' },
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'targetOutputRangeDbuv', value: '98–118 (regulació de 20 dB)', unit: 'dBµV' },
+      { ...IKUSI_ONE_SAT_SOURCE, field: 'noiseFigureDb', value: '<6', unit: 'dB' },
+    ],
+    unknownFields: [
+      {
+        field: 'maxInputDbuv',
+        didacticFallbackValue: 100,
+        unit: 'dBµV',
+        reasonCa: 'S’utilitza el límit superior del marge òptim UHF (50–100 dBµV), no un màxim absolut publicat.',
       },
     ],
   },

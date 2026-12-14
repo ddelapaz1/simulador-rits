@@ -329,7 +329,6 @@ export const FILTER_AND_SPLITTER_ITEMS: CatalogEquipmentModel[] = [
     unknownFields: [],
   },
 
-  // ── Càrrega de 75 Ω per als mòduls Fagor ──────────────────────────────
   {
     id: 'fagor-cx-75f',
     family: 'passive',
@@ -340,7 +339,7 @@ export const FILTER_AND_SPLITTER_ITEMS: CatalogEquipmentModel[] = [
     nameCa: 'Càrrega coaxial 75 Ω F mascle (Fagor CX 75 F)',
     nameEs: 'Carga coaxial 75 Ω F macho (Fagor CX 75 F)',
     descriptionCa:
-      'Càrrega resistiva de 75 Ω amb connector F mascle per tancar les entrades i sortides lliures dels sistemes de desmescla i automescla (mòduls Fagor NEX).',
+      'Càrrega resistiva de 75 Ω amb connector F mascle per tancar qualsevol port F femella lliure, independentment del fabricant.',
     isDidactic: false,
     activeInPhase1: true,
     ports: buildLoad75OhmPorts(),

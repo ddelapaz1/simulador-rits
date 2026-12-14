@@ -214,13 +214,21 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
     [catalog],
   );
 
+  const systemCatalog = useMemo(() => {
+    if (system === 'all') return catalog;
+    const members = catalog.filter((item) => getCatalogSystems(item).includes(system));
+    return catalog.filter((item) => {
+      if (item.subtype !== 'load_75ohm') return members.includes(item);
+      return members.some((member) => getCompatibility(member, item) === 'compatible');
+    });
+  }, [catalog, system]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalog.filter((item) => {
+    return systemCatalog.filter((item) => {
       if (manufacturer !== 'all' && item.manufacturer !== manufacturer) return false;
       if (kind === 'commercial' && item.isDidactic) return false;
       if (kind === 'didactic' && !item.isDidactic) return false;
-      if (system !== 'all' && !getCatalogSystems(item).includes(system)) return false;
       if (!q) return true;
       return (
         item.reference.toLowerCase().includes(q) ||
@@ -230,7 +238,7 @@ export const CatalogPanel: React.FC<CatalogPanelProps> = ({
         item.descriptionCa.toLowerCase().includes(q)
       );
     });
-  }, [catalog, query, manufacturer, kind, system]);
+  }, [systemCatalog, query, manufacturer, kind]);
 
   const groups: { key: CatalogGroupKey; label: string; items: CatalogEquipmentModel[] }[] =
     useMemo(
