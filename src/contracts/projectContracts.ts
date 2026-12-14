@@ -88,6 +88,8 @@ export interface ProjectDocument {
   statementDate: string;
   student: StudentInfo;
   effectiveSeed: string;
+  /** Optional shareable statement code that parameterizes the scenario */
+  statementCode?: string;
   nodes: PlacedNode[];
   links: PlacedLink[];
   /** Active faults (empty in Fase 1; supported by domain engine and Fase 2) */

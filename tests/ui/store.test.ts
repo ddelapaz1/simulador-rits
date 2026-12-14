@@ -413,4 +413,43 @@ describe('useProjectStore reducer: undo/redo, recovery, actionLog, and seed/fing
     state = reducer(state, { type: 'UNDO' });
     expect(state.project.nodes.find((n) => n.id === 'mono-1')?.settings.gainDb).toBe(initialGain);
   });
+
+  it('persists and validates statementCode on JSON export/import and supports undo on statement changes', () => {
+    let state = createInitialStoreState(deps);
+    expect(state.scenario.statementCode).toBe('P1-4U96-S0-BASE');
+
+    state = reducer(state, {
+      type: 'SET_STATEMENT_CODE',
+      statementCode: 'P1-5U88-DS1-4K7M',
+    });
+    expect(state.project.statementCode).toBe('P1-5U88-DS1-4K7M');
+    expect(state.scenario.muxes).toHaveLength(5);
+    expect(state.scenario.muxes[0].targetHeadendOutputDbuv).toBe(88);
+    expect(state.scenario.requiredServices).toEqual({ fm: false, dab: true, satDishes: 1 });
+
+    // JSON round-trip preserves statementCode
+    const imported = validateImportedProjectJson(
+      JSON.stringify(state.project),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.project.statementCode).toBe('P1-5U88-DS1-4K7M');
+    }
+
+    // Invalid statementCode in JSON is rejected cleanly
+    const badCodeImport = validateImportedProjectJson(
+      JSON.stringify({ ...state.project, statementCode: 'INVALID-999' }),
+      CATALOG_MAP,
+      SCENARIOS_BY_ID,
+    );
+    expect(badCodeImport.ok).toBe(false);
+
+    // Undo restores previous statement
+    state = reducer(state, { type: 'UNDO' });
+    expect(state.project.statementCode).toBeUndefined();
+    expect(state.scenario.statementCode).toBe('P1-4U96-S0-BASE');
+    expect(state.scenario.muxes).toHaveLength(4);
+  });
 });

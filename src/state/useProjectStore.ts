@@ -15,13 +15,20 @@ import type {
   ProjectDocument,
   ProjectVerificationSummary,
   SimulationResult,
+  StatementConfig,
   StudentInfo,
 } from '../contracts';
 import {
   computeEvaluatedProjectFingerprint,
+  decodeStatementCode,
+  DEFAULT_STATEMENT_CODE,
   deriveEffectiveSeed,
+  encodeStatementCode,
   evaluateProject,
+  generateRandomStatementConfig,
+  getStatementConfigFromCode,
   loadIctProfileForDate,
+  resolveScenarioForStatementCode,
   simulateHeadend,
   validateLink,
 } from '../domain';
@@ -33,7 +40,11 @@ import {
   hasCompatibleRack,
   syncMountedPositions,
 } from '../domain/rack/rackLayout';
-import { buildPractica01ReferenceProject, PRACTICA_01, SCENARIOS_BY_ID } from '../scenarios';
+import {
+  buildReferenceProjectForScenario,
+  PRACTICA_01,
+  SCENARIOS_BY_ID,
+} from '../scenarios';
 import {
   createEmptyProject,
   loadActiveProject,
@@ -285,7 +296,8 @@ export function recomputeProjectBundle(
   deps: StoreDeps = DEFAULT_DEPS,
   touchUpdatedAt = true,
 ): ComputedProjectBundle {
-  const scenario = deps.scenariosById[project.scenarioId] ?? deps.defaultScenario;
+  const baseScenario = deps.scenariosById[project.scenarioId] ?? deps.defaultScenario;
+  const scenario = resolveScenarioForStatementCode(baseScenario, project.statementCode);
   const ictProfile = loadIctProfileForDate(project.statementDate || scenario.statementDate);
   const effectiveSeed = deriveEffectiveSeed(scenario.baseSeed, project.student.nameOrId);
 
@@ -330,7 +342,23 @@ export function recomputeProjectBundle(
   };
 }
 
+function readStatementCodeFromLocation(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('enunciat') ?? params.get('code');
+    if (!raw) return undefined;
+    const decoded = decodeStatementCode(raw);
+    if (!decoded) return undefined;
+    const canonical = encodeStatementCode(decoded);
+    return canonical === DEFAULT_STATEMENT_CODE ? undefined : canonical;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): ProjectStoreState {
+  const urlCode = readStatementCodeFromLocation();
   const { project: saved, error } = loadActiveProject(
     deps.catalogMap,
     deps.scenariosById,
@@ -338,7 +366,8 @@ export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): Project
   );
 
   if (saved) {
-    const bundle = recomputeProjectBundle(saved, deps, false);
+    const effectiveSaved = urlCode ? { ...saved, statementCode: urlCode } : saved;
+    const bundle = recomputeProjectBundle(effectiveSaved, deps, false);
     return {
       ...bundle,
       past: [],
@@ -348,10 +377,11 @@ export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): Project
     };
   }
 
-  const scenario = deps.defaultScenario;
+  const baseScenario = deps.defaultScenario;
+  const scenario = resolveScenarioForStatementCode(baseScenario, urlCode);
   const ictProfile = loadIctProfileForDate(scenario.statementDate);
   const seed = deriveEffectiveSeed(scenario.baseSeed, '');
-  const empty = createEmptyProject(scenario, seed, ictProfile.id);
+  const empty = createEmptyProject(scenario, seed, ictProfile.id, undefined, urlCode);
   const bundle = recomputeProjectBundle(empty, deps, false);
 
   return {
@@ -366,6 +396,8 @@ export function createInitialStoreState(deps: StoreDeps = DEFAULT_DEPS): Project
 export type ProjectStoreAction =
   | { type: 'UPDATE_STUDENT'; student: Partial<StudentInfo> }
   | { type: 'UPDATE_OBSERVATIONS'; observations: string }
+  | { type: 'SET_STATEMENT_CODE'; statementCode: string; summaryCa?: string }
+  | { type: 'UPDATE_STATEMENT_CONFIG'; patch: Partial<StatementConfig> }
   | {
       type: 'ADD_EQUIPMENT';
       modelId: string;
@@ -462,6 +494,53 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
           observations: action.observations,
         };
         return commitWithoutHistory(nextProject);
+      }
+
+      case 'SET_STATEMENT_CODE': {
+        const decoded = decodeStatementCode(action.statementCode);
+        if (!decoded) return state;
+        const canonical = encodeStatementCode(decoded);
+        const storedCode = canonical === DEFAULT_STATEMENT_CODE ? undefined : canonical;
+        if (state.project.statementCode === storedCode) return state;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          ...(storedCode ? { statementCode: storedCode } : {}),
+          actionLog: appendLog(
+            state.project.actionLog,
+            'setting_changed',
+            action.summaryCa ?? `Enunciat carregat amb codi ${canonical}.`,
+            { statementCode: canonical },
+          ),
+        };
+        if (!storedCode) {
+          delete nextProject.statementCode;
+        }
+        return commitWithHistory(nextProject);
+      }
+
+      case 'UPDATE_STATEMENT_CONFIG': {
+        const current = getStatementConfigFromCode(state.project.statementCode);
+        const nextConfig: StatementConfig = {
+          ...current,
+          ...action.patch,
+        };
+        const canonical = encodeStatementCode(nextConfig);
+        const storedCode = canonical === DEFAULT_STATEMENT_CODE ? undefined : canonical;
+        if (state.project.statementCode === storedCode) return state;
+        const nextProject: ProjectDocument = {
+          ...state.project,
+          ...(storedCode ? { statementCode: storedCode } : {}),
+          actionLog: appendLog(
+            state.project.actionLog,
+            'setting_changed',
+            `Configuració de l'enunciat actualitzada (${canonical}).`,
+            { statementCode: canonical },
+          ),
+        };
+        if (!storedCode) {
+          delete nextProject.statementCode;
+        }
+        return commitWithHistory(nextProject);
       }
 
       case 'ADD_EQUIPMENT': {
@@ -822,13 +901,21 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
       case 'LOAD_REFERENCE_EXAMPLE': {
         const studentName = state.project.student.nameOrId.trim() || 'Alumne Referència';
         const studentGroup = state.project.student.group.trim() || '2n STI';
-        const refProject = buildPractica01ReferenceProject(studentName, studentGroup);
+        const refProject = buildReferenceProjectForScenario(
+          state.scenario,
+          studentName,
+          studentGroup,
+        );
+        const codeSuffix =
+          state.scenario.statementCode && state.scenario.statementCode !== DEFAULT_STATEMENT_CODE
+            ? ` (${state.scenario.statementCode})`
+            : '';
         const withLog: ProjectDocument = {
           ...refProject,
           actionLog: appendLog(
             refProject.actionLog,
             'equipment_added',
-            'Carregat el muntatge de referència complet de la Pràctica 1.',
+            `Carregat el muntatge de referència complet de la Pràctica 1${codeSuffix}.`,
           ),
         };
         return commitWithHistory(withLog);
@@ -841,6 +928,7 @@ export function createProjectReducer(deps: StoreDeps = DEFAULT_DEPS) {
           seed,
           state.ictProfile.id,
           state.project.student,
+          state.project.statementCode,
         );
         return commitWithHistory(empty);
       }
@@ -905,6 +993,10 @@ export interface ProjectStoreContextValue {
   canRedo: boolean;
   updateStudent: (student: Partial<StudentInfo>) => void;
   updateObservations: (observations: string) => void;
+  updateStatementConfig: (patch: Partial<StatementConfig>) => void;
+  applyStatementCode: (rawCode: string) => { ok: boolean; code?: string; errorMessage?: string };
+  regenerateRandomStatement: () => string;
+  resetDefaultStatement: () => void;
   addEquipment: (
     modelId: string,
     position?: { x: number; y: number },
@@ -968,6 +1060,52 @@ export const ProjectStoreProvider: React.FC<{
 
   const updateObservations = useCallback((observations: string) => {
     dispatch({ type: 'UPDATE_OBSERVATIONS', observations });
+  }, []);
+
+  const updateStatementConfig = useCallback((patch: Partial<StatementConfig>) => {
+    dispatch({ type: 'UPDATE_STATEMENT_CONFIG', patch });
+  }, []);
+
+  const applyStatementCode = useCallback(
+    (rawCode: string): { ok: boolean; code?: string; errorMessage?: string } => {
+      const decoded = decodeStatementCode(rawCode);
+      if (!decoded) {
+        return {
+          ok: false,
+          errorMessage:
+            'Codi d’enunciat no vàlid. Format esperat: P1-5U92-FS1-4K7M (4–6 UHF, 80–105 dBµV, serveis i variant).',
+        };
+      }
+      const canonical = encodeStatementCode(decoded);
+      dispatch({
+        type: 'SET_STATEMENT_CODE',
+        statementCode: canonical,
+        summaryCa: `Enunciat recuperat amb codi ${canonical}.`,
+      });
+      return { ok: true, code: canonical };
+    },
+    [],
+  );
+
+  const regenerateRandomStatement = useCallback((): string => {
+    let nextCode = encodeStatementCode(generateRandomStatementConfig());
+    if (nextCode === (state.scenario.statementCode ?? DEFAULT_STATEMENT_CODE)) {
+      nextCode = encodeStatementCode(generateRandomStatementConfig());
+    }
+    dispatch({
+      type: 'SET_STATEMENT_CODE',
+      statementCode: nextCode,
+      summaryCa: `Enunciat aleatori regenerat (${nextCode}).`,
+    });
+    return nextCode;
+  }, [state.scenario.statementCode]);
+
+  const resetDefaultStatement = useCallback(() => {
+    dispatch({
+      type: 'SET_STATEMENT_CODE',
+      statementCode: DEFAULT_STATEMENT_CODE,
+      summaryCa: `Restaurat l'enunciat base (${DEFAULT_STATEMENT_CODE}).`,
+    });
   }, []);
 
   const addEquipment = useCallback(
@@ -1234,6 +1372,10 @@ export const ProjectStoreProvider: React.FC<{
       canRedo: state.future.length > 0,
       updateStudent,
       updateObservations,
+      updateStatementConfig,
+      applyStatementCode,
+      regenerateRandomStatement,
+      resetDefaultStatement,
       addEquipment,
       moveToSlot,
       flipZBridge,
@@ -1260,6 +1402,10 @@ export const ProjectStoreProvider: React.FC<{
       deps.catalogMap,
       updateStudent,
       updateObservations,
+      updateStatementConfig,
+      applyStatementCode,
+      regenerateRandomStatement,
+      resetDefaultStatement,
       addEquipment,
       moveToSlot,
       flipZBridge,

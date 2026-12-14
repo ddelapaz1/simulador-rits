@@ -14,6 +14,7 @@ import type {
 import { roundToStep } from '../rf/rounding';
 import { resolveScenarioMuxes } from '../seed/studentVariant';
 import { loadIctProfileById, loadIctProfileForDate } from './profileLoader';
+import { evaluateRequiredServices } from './serviceEvaluator';
 
 const TWO_CABLES_RULE_ID = 'distribution_two_cables_matv_sat';
 const TWO_CABLES_TITLE =
@@ -28,6 +29,7 @@ function evaluateDuplicatedDistribution(
   catalogMap: Record<string, CatalogEquipmentModel>,
   simulation: SimulationResult,
   muxes: { muxId: string; channel: number }[],
+  requiredSatDishes = 0,
 ): EvaluatedRule {
   const base = {
     id: TWO_CABLES_RULE_ID,
@@ -125,7 +127,9 @@ function evaluateDuplicatedDistribution(
     causeCa:
       problems.length > 0
         ? problems.join(' ')
-        : 'Baixen els dos coaxials amb tots els canals MATV. El SAT1/SAT2 no és obligatori i el simulador no en genera senyal.',
+        : requiredSatDishes > 0
+          ? 'Baixen els dos coaxials amb tots els canals MATV. El compliment dels serveis de satèl·lit sol·licitats es verifica als objectius de l’enunciat.'
+          : 'Baixen els dos coaxials amb tots els canals MATV. El SAT1/SAT2 no és obligatori i el simulador no en genera senyal.',
   };
 }
 
@@ -299,6 +303,16 @@ export function evaluateProject({
       causeCa,
     });
   }
+
+  // Additional required services (FM, DAB, 1–2 satellite dishes) when requested by the statement
+  rules.push(
+    ...evaluateRequiredServices({
+      project,
+      scenario,
+      catalogMap,
+      simulation,
+    }),
+  );
 
   // =========================================================================
   // LAYER 2: equipment_operation (Muntatge, alimentació i límits de fabricant)
@@ -1045,7 +1059,15 @@ export function evaluateProject({
   // cablejat i el contingut MATV de tots dos cables; el SAT no és obligatori (no cal
   // haver instal·lat parabòliques) i el simulador no en genera senyal.
   // -------------------------------------------------------------------------
-  rules.push(evaluateDuplicatedDistribution(project, catalogMap, simulation, resolvedMuxes));
+  rules.push(
+    evaluateDuplicatedDistribution(
+      project,
+      catalogMap,
+      simulation,
+      resolvedMuxes,
+      scenario.requiredServices?.satDishes ?? 0,
+    ),
+  );
 
   const counts: Record<RuleStatus, number> = {
     compleix: 0,

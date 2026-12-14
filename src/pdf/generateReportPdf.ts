@@ -254,6 +254,14 @@ function renderTitleAndSection1(
       label: 'Llavor efectiva',
       value: project.effectiveSeed,
     },
+    ...(scenario.statementCode
+      ? [
+          {
+            label: "Codi d'enunciat",
+            value: scenario.statementCode,
+          },
+        ]
+      : []),
     {
       label: 'Empremta SHA-256 completa',
       value: project.fingerprintSha256,

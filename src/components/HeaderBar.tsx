@@ -104,6 +104,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <span className="seed-pill" title={t("step1.effectiveSeedLabel")}>
                 {state.project.effectiveSeed}
               </span>
+              {state.scenario.statementCode && (
+                <span
+                  className="seed-pill"
+                  title={t("step1.statementCodeLabel")}
+                  data-testid="header-statement-code"
+                >
+                  {state.scenario.statementCode}
+                </span>
+              )}
             </div>
           </div>
         </div>

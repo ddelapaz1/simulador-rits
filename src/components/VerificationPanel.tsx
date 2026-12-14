@@ -37,7 +37,7 @@ interface BudgetItemRow {
 export const VerificationPanel: React.FC = () => {
   const { t } = useTranslation();
   const { state, catalogMap, runVerification } = useProjectStore();
-  const { project, verification, ictProfile } = state;
+  const { project, scenario, verification, ictProfile } = state;
   const [verifiedFlash, setVerifiedFlash] = useState(false);
 
   const groupedRules = useMemo(() => {
@@ -171,6 +171,11 @@ export const VerificationPanel: React.FC = () => {
               <span className="caption-muted">
                 {verification.profileVersion} · {t('step1.effectiveSeedLabel')}:{' '}
                 <code>{project.effectiveSeed}</code>
+                {scenario.statementCode && (
+                  <>
+                    {' '}· {t('step1.statementCodeLabel')}: <code>{scenario.statementCode}</code>
+                  </>
+                )}
               </span>
             </div>
           </div>

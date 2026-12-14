@@ -12,6 +12,11 @@ import {
   type PracticeScenario,
   type ProjectDocument,
 } from '../contracts';
+import {
+  decodeStatementCode,
+  DEFAULT_STATEMENT_CODE,
+  encodeStatementCode,
+} from '../domain/seed/statementConfig';
 
 export const AUTOSAVE_STORAGE_KEY = 'simulador-rits:active-project:v1';
 
@@ -56,7 +61,17 @@ export function createEmptyProject(
   effectiveSeed: string,
   ictProfileId: string,
   student = { nameOrId: '', group: '' },
+  statementCode?: string,
 ): ProjectDocument {
+  const normalizedCode = statementCode
+    ? (() => {
+        const decoded = decodeStatementCode(statementCode);
+        if (!decoded) return undefined;
+        const canonical = encodeStatementCode(decoded);
+        return canonical === DEFAULT_STATEMENT_CODE ? undefined : canonical;
+      })()
+    : undefined;
+
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     scenarioId: scenario.id,
@@ -69,6 +84,7 @@ export function createEmptyProject(
       group: student.group,
     },
     effectiveSeed,
+    ...(normalizedCode ? { statementCode: normalizedCode } : {}),
     nodes: [],
     links: [],
     activeFaults: [],
@@ -397,6 +413,21 @@ export function validateImportedProjectJson(
     }
   }
 
+  let validatedStatementCode: string | undefined;
+  if (parsed.statementCode !== undefined) {
+    if (typeof parsed.statementCode !== 'string') {
+      errors.push('El camp "statementCode" ha de ser un codi d’enunciat vàlid.');
+    } else {
+      const decoded = decodeStatementCode(parsed.statementCode);
+      if (!decoded) {
+        errors.push(`Codi d’enunciat desconegut o invàlid: "${parsed.statementCode}".`);
+      } else {
+        const canonical = encodeStatementCode(decoded);
+        validatedStatementCode = canonical === DEFAULT_STATEMENT_CODE ? undefined : canonical;
+      }
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, errors };
   }
@@ -431,6 +462,7 @@ export function validateImportedProjectJson(
       group: typeof rawStudent.group === 'string' ? rawStudent.group : '',
     },
     effectiveSeed: typeof parsed.effectiveSeed === 'string' ? parsed.effectiveSeed : '',
+    ...(validatedStatementCode ? { statementCode: validatedStatementCode } : {}),
     nodes: validatedNodes,
     links: validatedLinks,
     activeFaults: validatedFaults,

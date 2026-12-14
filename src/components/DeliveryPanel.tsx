@@ -161,6 +161,12 @@ export const DeliveryPanel: React.FC = () => {
               <span>{t('step1.effectiveSeedLabel')}:</span>
               <code data-testid="delivery-seed">{project.effectiveSeed}</code>
             </div>
+            {scenario.statementCode && (
+              <div className="kv-row">
+                <span>{t('step1.statementCodeLabel')}:</span>
+                <code data-testid="delivery-statement-code">{scenario.statementCode}</code>
+              </div>
+            )}
             <div className="kv-row">
               <span>{t('step1.ictProfileLabel')}:</span>
               <span>

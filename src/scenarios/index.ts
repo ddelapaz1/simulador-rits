@@ -5,6 +5,7 @@ export { PRACTICA_01_SCENARIO } from './practica01';
 export { PRACTICA_01_SCENARIO as PRACTICA_01 } from './practica01';
 export {
   buildPractica01ReferenceProject,
+  buildReferenceProjectForScenario,
   buildPractica01FailingProject,
   buildPractica01IncompleteProject,
 } from './practica01Builders';

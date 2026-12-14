@@ -312,4 +312,63 @@ describe('Simulador RITS UI integration', () => {
     fireEvent.click(screen.getByTestId('btn-prog-mode-auto'));
     expect(screen.getByTestId('inspector-programmable-filters-table')).toBeInTheDocument();
   });
+
+  it('supports varying UHF channels (4–6), output target (80–105 dBµV), FM/DAB/SAT, random regeneration, and statement code recovery', () => {
+    render(<App />);
+
+    // Starts with default statement code P1-4U96-S0-BASE and 4 mux rows
+    expect(screen.getByTestId('statement-code-display')).toHaveTextContent('P1-4U96-S0-BASE');
+    expect(within(screen.getByTestId('mux-table')).getAllByRole('row')).toHaveLength(5); // header + 4 rows
+
+    // Change UHF count to 6, target output to 104 dBµV, enable FM + DAB + 2 satellite dishes
+    fireEvent.click(screen.getByTestId('btn-uhf-count-6'));
+    fireEvent.change(screen.getByTestId('input-target-output'), { target: { value: '104' } });
+    fireEvent.click(screen.getByTestId('toggle-service-fm'));
+    fireEvent.click(screen.getByTestId('toggle-service-dab'));
+    fireEvent.click(screen.getByTestId('btn-sat-dishes-2'));
+
+    expect(screen.getByTestId('statement-code-display')).toHaveTextContent('P1-6U104-FDS2-BASE');
+    expect(screen.getByTestId('header-statement-code')).toHaveTextContent('P1-6U104-FDS2-BASE');
+    expect(within(screen.getByTestId('mux-table')).getAllByRole('row')).toHaveLength(7); // header + 6 rows
+    expect(screen.getByTestId('statement-body-text')).toHaveTextContent('104,0 dBµV');
+    expect(screen.getByTestId('statement-body-text')).toHaveTextContent('FM');
+    expect(screen.getByTestId('statement-body-text')).toHaveTextContent('DAB');
+    expect(screen.getByTestId('statement-body-text')).toHaveTextContent('2 antenes parabòliques');
+
+    // Load reference example for this custom statement and verify Step 5 passes 100%
+    fireEvent.click(screen.getByTestId('btn-load-reference'));
+    fireEvent.click(screen.getByTestId('step-tab-5'));
+    expect(screen.getByTestId('count-no-compleix')).toHaveTextContent('No compleix: 0');
+    expect(screen.getByTestId('rule-row-objective_service_fm')).toHaveTextContent('Compleix');
+    expect(screen.getByTestId('rule-row-objective_service_dab')).toHaveTextContent('Compleix');
+    expect(screen.getByTestId('rule-row-objective_service_sat')).toHaveTextContent('Compleix');
+
+    // Return to Step 1 and regenerate random statement
+    fireEvent.click(screen.getByTestId('step-tab-1'));
+    const beforeRandom = screen.getByTestId('statement-code-display').textContent;
+    fireEvent.click(screen.getByTestId('btn-regenerate-statement'));
+    const afterRandom = screen.getByTestId('statement-code-display').textContent ?? '';
+    expect(afterRandom).not.toBe(beforeRandom);
+    expect(afterRandom).toMatch(/^P1-[456]U\d{2,3}-F?D?S[012]-[2-9A-HJ-NP-Z]{4}$/);
+
+    // Invalid code shows error and keeps current statement intact
+    fireEvent.change(screen.getByTestId('input-statement-code'), { target: { value: 'BAD-CODE' } });
+    fireEvent.click(screen.getByTestId('btn-load-statement-code'));
+    expect(screen.getByTestId('statement-code-error')).toBeInTheDocument();
+    expect(screen.getByTestId('statement-code-display')).toHaveTextContent(afterRandom);
+
+    // Valid code recovers exact statement (case-insensitive)
+    fireEvent.change(screen.getByTestId('input-statement-code'), {
+      target: { value: 'p1-5u84-fs1-4k7m' },
+    });
+    fireEvent.click(screen.getByTestId('btn-load-statement-code'));
+    expect(screen.queryByTestId('statement-code-error')).not.toBeInTheDocument();
+    expect(screen.getByTestId('statement-code-display')).toHaveTextContent('P1-5U84-FS1-4K7M');
+    expect(within(screen.getByTestId('mux-table')).getAllByRole('row')).toHaveLength(6); // header + 5 rows
+    expect(screen.getByTestId('statement-body-text')).toHaveTextContent('84,0 dBµV');
+
+    // Reset back to default statement
+    fireEvent.click(screen.getByTestId('btn-reset-default-statement'));
+    expect(screen.getByTestId('statement-code-display')).toHaveTextContent('P1-4U96-S0-BASE');
+  });
 });
